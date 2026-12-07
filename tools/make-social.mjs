@@ -13,17 +13,23 @@ import { fileURLToPath } from 'node:url';
 const CONFIG = {
   name: 'HA Companion Desktop',
   tag: 'Your Windows or Linux PC as a device in Home Assistant, from the tray.',                       // same text as in the README header
-  sub: ['Sensors, notifications, quick actions', 'and PC commands, without MQTT.'],  // one or two short lines
-  foot: ['AGPL-3.0', 'Windows and Linux', 'Tauri'],  // shown after "Open source ·"
+  sub: ['Sensors, notifications and PC commands', 'via the official mobile_app integration.'],  // one or two short lines
+  foot: ['AGPL-3.0', 'Windows and Linux', 'Rust + Tauri'],  // shown after "Open source ·"
   icon: 'docs/icon.svg',
   colors: { bg: '#0f1514', glow: '#1c332d', text: '#e6efec', accent: '#18bcf2', muted: '#8fa39d', frame: '#34453f' },
   // phones: 1-3 phone screenshots, centre first | watches: 1-3 round watch screenshots, centre first
   // window: one screenshot in a window frame
   // terminal: text file shown in a terminal | icon: big icon and chips, only if there is nothing to show
-  variant: 'window',   // new projects have no screenshots yet; switch to 'phones' or 'window' once they exist
+  variant: 'stack',   // new projects have no screenshots yet; switch to 'phones' or 'window' once they exist
   phones: ['docs/screenshots/en/1.png', 'docs/screenshots/en/2.png', 'docs/screenshots/en/3.png'],
   watches: ['docs/screenshots/en/1.png', 'docs/screenshots/en/2.png', 'docs/screenshots/en/3.png'],
   window: { image: 'docs/screenshots/en/settings.png', title: 'HA Companion Desktop' },
+  // stack: several windows overlapping, back to front; no title = borderless popup
+  stack: [
+    { image: 'docs/screenshots/en/settings.png', title: 'Settings', x: 650, y: 40, w: 470 },
+    { image: 'docs/screenshots/en/dashboard.png', title: 'Dashboard', x: 760, y: 230, w: 380 },
+    { image: 'docs/screenshots/en/panel.png', x: 1040, y: 250, w: 200 },
+  ],
   terminal: { file: 'docs/social-terminal.txt', title: 'bash' },
   chips: ['Sensors', 'Notifications', 'PC commands'],
   out: 'docs/social-preview.png',
@@ -40,7 +46,7 @@ const BROWSERS = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromi
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 const browser = BROWSERS.find((b) => b && fs.existsSync(b));
 if (!browser) { console.error('No Chrome/Chromium/Edge found (set the CHROME environment variable).'); process.exit(1); }
-if (!['phones', 'watches', 'window', 'terminal', 'icon'].includes(variant)) { console.error(`Unknown variant: ${variant}`); process.exit(1); }
+if (!['phones', 'watches', 'window', 'stack', 'terminal', 'icon'].includes(variant)) { console.error(`Unknown variant: ${variant}`); process.exit(1); }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
@@ -72,6 +78,7 @@ const right = {
   },
   window: () => `<div class="win"><div class="bar"><i></i><i></i><i></i><span>${esc(CONFIG.window.title)}</span></div>
     <img class="winshot" src="${dataUri(CONFIG.window.image)}"></div>`,
+  stack: () => CONFIG.stack.map((w, i) => `<div class="sw" style="left:${w.x}px;top:${w.y}px;width:${w.w}px;z-index:${i + 1}">${w.title ? `<div class="bar"><i></i><i></i><i></i><span>${esc(w.title)}</span></div>` : ''}<img src="${dataUri(w.image)}"></div>`).join(''),
   terminal() {
     const text = fs.readFileSync(path.join(ROOT, CONFIG.terminal.file), 'utf8').replace(/\s+$/, '');
     const lines = text.split('\n').map((l) => l.startsWith('$ ') ? `<b>$</b> ${esc(l.slice(2))}` : esc(l)).join('\n');
@@ -100,6 +107,9 @@ h1{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1.1;margin-top
 .watch img{width:100%;height:100%;object-fit:cover}
 .win{position:absolute;left:660px;top:90px;width:572px;height:460px;border-radius:14px;border:2px solid ${c.frame};
   background:${c.bg};overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column}
+.sw{position:absolute;border-radius:12px;border:2px solid ${c.frame};background:${c.bg};overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.sw img{display:block;width:100%}
+.sw .bar{height:28px}
 .bar{height:34px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;background:rgba(255,255,255,.05);
   border-bottom:1px solid ${c.frame}}
 .bar i{width:12px;height:12px;border-radius:50%;background:${c.frame}}
