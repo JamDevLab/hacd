@@ -8,7 +8,7 @@
 
 [English](README.md) · **Deutsch**
 
-[![Release](https://img.shields.io/github/v/release/JamDevLab/hacd)](https://github.com/JamDevLab/hacd/releases/latest)
+[![Release](https://badgen.net/github/tag/JamDevLab/hacd?label=release)](https://github.com/JamDevLab/hacd/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
 [![CI](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml/badge.svg)](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml)
 
