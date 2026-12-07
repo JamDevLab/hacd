@@ -1,13 +1,11 @@
 //! Runs against the local docker test HA (dev/ha). Ignored by default:
 //! HA_TEST_URL=http://127.0.0.1:8123 HA_TEST_TOKEN=... cargo test -- --ignored
 
-use ha_companion_lib::ha::client::HaClient;
-use ha_companion_lib::ha::registration::RegistrationRequest;
-use ha_companion_lib::ha::webhook::{
-    not_registered_ids, register_sensor_body, update_sensor_states_body,
-};
-use ha_companion_lib::os::{SysinfoSystem, SystemInfo};
-use ha_companion_lib::sensors::system_sensors;
+use hacd_lib::ha::client::HaClient;
+use hacd_lib::ha::registration::RegistrationRequest;
+use hacd_lib::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
+use hacd_lib::os::{SysinfoSystem, SystemInfo};
+use hacd_lib::sensors::system_sensors;
 
 fn env() -> Option<(String, String)> {
     let url = std::env::var("HA_TEST_URL").ok()?;
@@ -70,9 +68,9 @@ async fn registers_device_and_sensors_in_test_ha() {
 #[tokio::test]
 #[ignore]
 async fn push_notification_arrives_over_websocket_and_action_is_accepted() {
-    use ha_companion_lib::ha::push::Push;
-    use ha_companion_lib::ha::webhook::notification_action_body;
-    use ha_companion_lib::ha::ws_client::{PushChannel, PushStatus};
+    use hacd_lib::ha::push::Push;
+    use hacd_lib::ha::webhook::notification_action_body;
+    use hacd_lib::ha::ws_client::{PushChannel, PushStatus};
     use std::time::Duration;
 
     let Some((url, token)) = env() else {
@@ -153,7 +151,7 @@ async fn push_notification_arrives_over_websocket_and_action_is_accepted() {
 #[tokio::test]
 #[ignore]
 async fn entity_subscription_delivers_sun_sun() {
-    use ha_companion_lib::ha::ws_client::{PushChannel, PushStatus};
+    use hacd_lib::ha::ws_client::{PushChannel, PushStatus};
     use std::time::Duration;
 
     let Some((url, token)) = env() else {
@@ -169,7 +167,7 @@ async fn entity_subscription_delivers_sun_sun() {
     );
     let reg = client.register(&token, &req).await.unwrap();
 
-    let link = ha_companion_lib::ha::link::HaLink::default();
+    let link = hacd_lib::ha::link::HaLink::default();
     let (tx, _rx) = tokio::sync::mpsc::channel(4);
     let (conn_tx, mut conn_rx) = tokio::sync::mpsc::unbounded_channel();
     let channel = PushChannel {

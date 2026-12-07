@@ -1,5 +1,5 @@
 [package]
-name = "ha-companion"
+name = "hacd"
 version = "0.1.0"
 description = "Desktop companion app for Home Assistant"
 repository = "https://github.com/JamDevLab/hacd"
@@ -9,7 +9,7 @@ edition = "2024"
 
 [lib]
 # The `_lib` suffix avoids a name clash with the bin target on Windows (cargo#8519).
-name = "ha_companion_lib"
+name = "hacd_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

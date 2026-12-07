@@ -160,6 +160,11 @@ pub fn run() {
         .setup(|app| {
             let settings_path = Settings::path(&app.path().app_config_dir()?);
             migrate::from_legacy(app, &settings_path, &[SECRET_TOKEN, SECRET_WEBHOOK_ID]);
+            // Rewrites the entry with the current executable path (it changed with the rename).
+            let autostart = tauri_plugin_autostart::ManagerExt::autolaunch(app);
+            if autostart.is_enabled().unwrap_or(false) {
+                let _ = autostart.enable();
+            }
             let settings = Settings::load(&settings_path);
             settings.save(&settings_path)?; // persists a newly generated device id
 
