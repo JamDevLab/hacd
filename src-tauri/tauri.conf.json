@@ -87,7 +87,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "PLACEHOLDER-run-npm-run-tauri-signer-generate-and-paste-the-public-key-here",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDREQ0I2Nzc3NTM2MjFGNTUKUldSVkgySlRkMmZMVFZJUVFjMXBRUlhTTkpRS3ZQTWVJTEw0Z0xYYysvVnBvaDk1eDhYakNWTysK",
       "endpoints": [
         "https://github.com/JamDevLab/hacd/releases/latest/download/latest.json"
       ]
