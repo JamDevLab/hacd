@@ -1,0 +1,179 @@
+# Konfiguration
+
+[English](CONFIGURATION.md) · **Deutsch**
+
+Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Einstellungen). Sie liegen in einer lokalen `settings.json`. Token und Webhook-ID liegen im Schlüsselbund des Betriebssystems.
+
+## Verbindung
+
+Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID.
+
+> **Hinweis:** Bei einer `http://`-URL wird das Token unverschlüsselt durchs Netzwerk gesendet. Auf dem PC, auf dem Home Assistant selbst läuft (`localhost`, `127.0.0.1`), ist das in Ordnung. Für jeden anderen Rechner nutze `https://`. Die App zeigt bei `http://`-Adressen auf anderen Rechnern eine Warnung.
+
+## Sensoren und Datenschutz
+
+Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die Sensoren für Kamera und Mikrofon melden nur „in Benutzung“ ja oder nein, nie welches Programm sie nutzt und nie ein Bild oder einen Ton. Linux: Kamera = ein Prozess deines Benutzers hat `/dev/video*` geöffnet, Mikrofon = ein ALSA-Aufnahmestrom läuft. Windows: die Nutzungsliste der Datenschutzeinstellungen in der Registry (kann unter manchen Windows-11-Versionen unzuverlässig sein). Sitzung gesperrt: Windows prüft den Eingabedesktop, Linux fragt logind (`loginctl`). Lautstärke und stumm: Windows Core Audio, Linux `wpctl` (PipeWire). Leerlaufzeit funktioniert unter Linux nur mit GNOME (Mutter über D-Bus).
+
+Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf 255 Zeichen gekürzt) und den Dateinamen des Programms an Home Assistant, das beides im Verlauf speichert. Titel können Dokumentnamen, Webseitentitel oder Chatpartner enthalten. Deshalb ist der Sensor standardmäßig aus und nur unter Windows verfügbar. Wer einen Sensor ausschaltet, deaktiviert seine Entität in Home Assistant.
+
+Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleibt nicht verfügbar, wenn nichts gefunden wird): Die CPU-Temperatur nutzt die Temperatursensoren des Betriebssystems (Linux hwmon, etwa k10temp oder coretemp; unter Windows braucht das oft Administratorrechte oder zeigt nichts). GPU-Temperatur und -Last nutzen sysfs bei AMD unter Linux und `nvidia-smi` bei NVIDIA unter Linux und Windows (wird nur gestartet, solange der Sensor an ist, und nach 5 Sekunden beendet). Es werden keine Treiber oder Dienste installiert. AMD- und Intel-GPUs unter Windows werden noch nicht unterstützt.
+
+Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attributen `media_title`, `media_artist`, `media_album`, `app` und `media_duration` (Sekunden). Windows: die Mediensitzung des Systems. Linux: jeder MPRIS-Player auf dem Session-Bus. Er wird alle paar Sekunden geprüft.
+
+## Benachrichtigungen
+
+HA sendet Benachrichtigungen mit `notify.mobile_app_<gerät>`. Sie erscheinen als Systembenachrichtigung oder im eigenen Toast-Fenster der App (Einstellung „Benachrichtigungen anzeigen als“). Aktionsbuttons melden sich als Event `mobile_app_notification_action` an HA zurück.
+
+Bilder: Ein Benachrichtigungsbild lädt die App, nie das Fenster. Gezeigt werden nur PNG, JPEG, GIF, WebP und BMP bis 5 MiB. Standardmäßig werden nur Bilder geladen, die Home Assistant selbst ausliefert (zum Beispiel `/api/camera_proxy/...`). „Bilder von anderen Servern laden“ erlaubt andere Rechner. Dann sieht dieser Rechner deine IP-Adresse. Das Zugriffstoken geht nie an andere Rechner.
+
+## PC-Befehle
+
+HA kann den PC über `notify.mobile_app_<gerät>` mit einer Nachricht `command_*` steuern. Jeder Befehl ist aus, bis du ihn in den Einstellungen („PC-Befehle“) aktivierst.
+
+> **Vertrauen:** Wer einen Befehl aktiviert, vertraut jedem Home-Assistant-Nutzer, der `notify.mobile_app_<gerät>` für diesen PC aufrufen kann. Aktiviere nur, was du brauchst, und halte eigene Programme kurz und fest. HA schickt nie Programmtext, nur die ID.
+
+Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit Abbrechen-Button. Derselbe Befehl läuft höchstens einmal alle 5 Sekunden. Nach jedem Befehl bekommt HA das Event `hacompanion_command_result` (`command`, `success`, `error`, `device_id`).
+
+| Nachricht | Daten | Linux | Windows |
+|---|---|---|---|
+| `command_lock` | | `loginctl lock-session` | `rundll32 user32.dll,LockWorkStation` |
+| `command_sleep` | | `systemctl suspend` | `rundll32 powrprof.dll,SetSuspendState` |
+| `command_shutdown` / `command_restart` | | `systemctl poweroff` / `reboot` | `shutdown.exe /s` bzw. `/r /t 0` |
+| `command_volume` | `level` 0-100 | `wpctl set-volume` (PipeWire) | Core Audio (Standard-Ausgabegerät) |
+| `command_mute` | | `wpctl set-mute` | Core Audio (Standard-Ausgabegerät) |
+| `command_unmute` | | `wpctl set-mute ... 0` | Core Audio (Standard-Ausgabegerät) |
+| `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
+| `command_logoff` | | `loginctl terminate-session $XDG_SESSION_ID` | `shutdown.exe /l` |
+| `command_monitor_off` | | nicht unterstützt (unter Wayland gibt es keinen verlässlichen Weg) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` an alle Fenster gesendet |
+| `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
+| `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
+| `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
+| `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |
+
+Eigene Programme (ID, Programm, Argumente) legst du nur in der App fest. HA sendet nur die ID. Es kann Programm und Argumente nie ändern, und nichts läuft über eine Shell.
+
+### Warum Befehle über `notify` laufen
+
+So macht es auch die offizielle HA-Android-App für ihre `command_*`-Nachrichten. Die Nachricht läuft über den WebSocket-Push-Kanal, den die App ohnehin offen hält, also braucht der PC keinen offenen Port. Sie geht an genau ein Gerät, die App bestätigt sie, und Duplikate werden gefiltert. `mobile_app` kann für ein Gerät keine Buttons oder Schalter anlegen, deshalb gibt es keine Entität zum Drücken. Ein Skript (unten) liefert dir eine.
+
+Der PC muss online und verbunden sein („Benachrichtigungen: verbunden“ in den Einstellungen). Befehle, die gesendet werden, während er offline ist, werden nicht gespeichert und laufen später nicht.
+
+### Beispiele
+
+Einen Befehl senden (Entwicklerwerkzeuge → Aktionen, oder in einer Automation):
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: command_volume
+  data:
+    level: 30
+```
+
+Verpacke Befehle in Skripte, um Buttons für Dashboards, Sprachassistenten und Automationen zu bekommen (Einstellungen → Automationen & Szenen → Skripte → In YAML bearbeiten):
+
+```yaml
+pc_lock:
+  alias: Lock PC
+  icon: mdi:monitor-lock
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_lock
+
+pc_open_dashboard:
+  alias: Open HA on the PC
+  icon: mdi:open-in-new
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_open_url
+        data:
+          url: "https://ha.example.org/lovelace/0"
+
+pc_backup:
+  alias: Start backup on the PC
+  icon: mdi:backup-restore
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_run
+        data:
+          id: backup   # must match the id of a custom command in the app
+```
+
+Lass dich informieren, wenn ein Befehl fehlschlägt (deaktiviert, unbekannte ID, zu oft, abgebrochen, Programm nicht gefunden):
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: hacompanion_command_result
+    event_data:
+      success: false
+actions:
+  - action: persistent_notification.create
+    data:
+      message: "PC command {{ trigger.event.data.command }} failed: {{ trigger.event.data.error }}"
+```
+
+Ersetze `my_pc` durch den Gerätenamen, wie HA ihn in `notify.mobile_app_...` zeigt (Kleinbuchstaben, Leerzeichen werden zu `_`).
+
+### Mediaplayer in HA
+
+Der `universal`-Mediaplayer von HA kann aus den Sensoren und Befehlen eine einzige `media_player`-Entität machen. In der App zeigt der Button „Mediaplayer-YAML“ neben „Gerade läuft“ (Seite Sensoren) das Beispiel mit deinem Gerätenamen. Schalte vorher die Sensoren „Gerade läuft“ und „Stumm geschaltet“ ein und aktiviere die Medien- und Lautstärke-Befehle. Trage es in die `configuration.yaml` ein und starte HA neu (YAML-Plattformen werden nicht live neu geladen).
+
+```yaml
+media_player:
+  - platform: universal
+    name: "My PC Media"
+    state_template: "{{ states('sensor.my_pc_now_playing') }}"
+    attributes:
+      media_title: sensor.my_pc_now_playing|media_title
+      media_artist: sensor.my_pc_now_playing|media_artist
+      is_volume_muted: binary_sensor.my_pc_volume_muted
+    commands:
+      media_play_pause:
+        action: notify.mobile_app_my_pc
+        data:
+          message: command_media_play_pause
+      # media_play, media_pause: same as media_play_pause
+      # media_next_track / media_previous_track / media_stop: command_media_next / _previous / _stop
+      volume_set:
+        action: notify.mobile_app_my_pc
+        data:
+          message: command_volume
+          data:
+            level: "{{ (volume_level * 100) | round(0) | int }}"
+      volume_mute:
+        action: notify.mobile_app_my_pc
+        data:
+          message: "{{ 'command_mute' if is_volume_muted else 'command_unmute' }}"
+```
+
+Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal` übernimmt `volume_level` unverändert aus einer anderen Entität und erwartet 0-1, der Sensor liefert aber 0-100.
+
+## Favoriten und Schnellzugriff
+
+Wähle auf der Seite Übersicht („Bearbeiten“) bis zu 12 Favoriten. Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: Favoriten als Kacheln (Klick schaltet), die letzten 3 Benachrichtigungen sowie CPU und Speicher. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
+
+Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Quick panel“. Er öffnet sich unten rechts auf dem Hauptmonitor.
+
+## Suche
+
+Mit `Strg+Umschalt+H` (auf der Seite Hotkeys änderbar oder abschaltbar) suchst du alle unterstützten Entitäten nach Name oder ID. Pfeiltasten wählen aus, Enter schaltet, Escape schließt. Bei leerer Suche stehen die Favoriten oben. Unter Linux funktionieren globale Hotkeys nur mit X11.
+
+## Hotkeys
+
+Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
+
+Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
+
+## Dashboard
+
+Optional (Einstellungen, „Dashboard“, standardmäßig aus): ein Fenster am Tray-Symbol, das dein Home-Assistant-Dashboard zeigt. Es ist ein eigenes kleines Fenster. Der Tray-Menüeintrag „Dashboard“ oder der Dashboard-Button im Schnellzugriff öffnet es, derselbe Klick noch einmal oder (optional) Fokusverlust blendet es aus. Ausgeblendet bleibt die Seite geladen, das erneute Öffnen geht also sofort.
+
+- Anmeldung: die normale Anmeldeseite von Home Assistant. Setze „Angemeldet bleiben“. Die Sitzung bleibt im Webview-Profil der App.
+- URL: leer öffnet die HA-Startseite. Nimm einen Pfad auf demselben Rechner, zum Beispiel `/lovelace/pc` für ein eigenes schlankes Dashboard, oder `?kiosk` mit [kiosk-mode](https://github.com/NemesisRE/kiosk-mode), um Kopfzeile und Seitenleiste von HA auszublenden.
+- Sicherheit: Das Fenster hat keinen Zugriff auf diese App (kein IPC) und kann nur auf dem HA-Host und -Port navigieren. Andere Links öffnen sich im Browser.
+- Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen. Die Fenstergröße wird gemerkt.
+- Es gibt keine Titelleiste. Die Größe änderst du an den Rändern. Das Fenster lässt sich noch nicht verschieben.

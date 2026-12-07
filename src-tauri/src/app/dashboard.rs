@@ -1,0 +1,278 @@
+//! Dashboard window: the HA web UI in a tray popup. Created on first open, afterwards only
+//! hidden (keeps the login, reopens fast) and paused; destroyed after `HIDDEN_LIFETIME`.
+//! It loads a remote page, so it has no capabilities (no IPC) and may only navigate on the
+//! HA origin; every other web link opens in the system browser.
+
+use super::{AppState, flyout};
+use crate::actions::Action;
+use crate::ha::dashboard::{self as rules, DEFAULT_SIZE, Nav, clamp_size};
+use crate::os;
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+use tauri::webview::NewWindowResponse;
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, Rect, State, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder, Window, WindowEvent,
+};
+use url::Url;
+
+pub const LABEL: &str = "dashboard";
+/// Hidden this long: destroy the window to free all of its RAM.
+const HIDDEN_LIFETIME: Duration = Duration::from_secs(30 * 60);
+/// Same idea as the popups in `windows`: ignore short blurs while the window opens.
+const BLUR_GRACE: Duration = Duration::from_millis(200);
+/// The tray click that blurred (and hid) the window must not reopen it.
+const REOPEN_GUARD: Duration = Duration::from_millis(400);
+const SAVE_DELAY: Duration = Duration::from_secs(1);
+
+/// Has had focus since it was shown; only then does a blur hide it.
+static ARMED: AtomicBool = AtomicBool::new(false);
+static HIDE_GEN: AtomicU64 = AtomicU64::new(0);
+static RESIZE_GEN: AtomicU64 = AtomicU64::new(0);
+static LAST_BLUR: Mutex<Option<Instant>> = Mutex::new(None);
+
+type Click = Option<(PhysicalPosition<f64>, Rect)>;
+
+#[derive(Serialize, Deserialize)]
+pub struct DashboardConfig {
+    enabled: bool,
+    url: String,
+    hide_on_blur: bool,
+    width: u32,
+    height: u32,
+}
+
+#[tauri::command]
+pub fn get_dashboard_config(state: State<'_, AppState>) -> DashboardConfig {
+    let s = state.settings.lock().unwrap();
+    let size = clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE));
+    DashboardConfig {
+        enabled: s.dashboard_enabled,
+        url: s.dashboard_url.clone(),
+        hide_on_blur: s.dashboard_hide_on_blur,
+        width: size.0,
+        height: size.1,
+    }
+}
+
+/// The error is a code from `ha::dashboard::DashboardError`, translated by the UI.
+#[tauri::command]
+pub fn set_dashboard_config(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    config: DashboardConfig,
+) -> Result<(), String> {
+    let url = config.url.trim().to_string();
+    let size = clamp_size((config.width, config.height));
+    let url_changed = {
+        let mut s = state.settings.lock().unwrap();
+        if config.enabled || !url.is_empty() {
+            rules::resolve(&s.ha_url, &url).map_err(|e| e.code().to_string())?;
+        }
+        let changed = s.dashboard_url != url;
+        s.dashboard_enabled = config.enabled;
+        s.dashboard_url = url;
+        s.dashboard_hide_on_blur = config.hide_on_blur;
+        s.dashboard_size = Some(size);
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+        changed
+    };
+    state.tray_dashboard.show(config.enabled);
+    if (!config.enabled || url_changed)
+        && let Some(w) = app.get_webview_window(LABEL)
+    {
+        let _ = w.destroy();
+    } else if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.set_size(tauri::LogicalSize::new(size.0, size.1));
+    }
+    Ok(())
+}
+
+/// Flyout button: show the dashboard, then close the calling flyout.
+#[tauri::command]
+pub fn open_dashboard(app: AppHandle, window: WebviewWindow) {
+    toggle_async(&app, None);
+    super::windows::close_popup(window);
+}
+
+/// Tray click (`Some`) or menu entry (`None`). Off the main thread: creating a window from
+/// there can deadlock on Windows.
+pub fn toggle_async(app: &AppHandle, click: Click) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || toggle(&app, click));
+}
+
+fn toggle(app: &AppHandle, click: Click) {
+    if !app
+        .state::<AppState>()
+        .settings
+        .lock()
+        .unwrap()
+        .dashboard_enabled
+    {
+        return;
+    }
+    let existing = app.get_webview_window(LABEL);
+    if existing
+        .as_ref()
+        .is_some_and(|w| w.is_visible().unwrap_or(false))
+    {
+        return hide(&existing.unwrap());
+    }
+    let just_blurred = LAST_BLUR
+        .lock()
+        .unwrap()
+        .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    if click.is_some() && just_blurred {
+        return;
+    }
+    match existing {
+        Some(w) => show(&w),
+        None => {
+            if let Err(e) = create(app, click) {
+                log::error!("could not open dashboard: {e}");
+            }
+        }
+    }
+}
+
+fn create(app: &AppHandle, click: Click) -> Result<(), String> {
+    let (url, size) = {
+        let s = app.state::<AppState>().settings.lock().unwrap().clone();
+        let url = rules::resolve(&s.ha_url, &s.dashboard_url).map_err(|e| e.to_string())?;
+        (url, clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE)))
+    };
+    let origin = url.origin();
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
+        .title("HA Companion Desktop – Dashboard")
+        .inner_size(f64::from(size.0), f64::from(size.1))
+        .min_inner_size(320.0, 240.0)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(true)
+        .shadow(true)
+        .devtools(false)
+        .visible(false)
+        .on_navigation(move |url| match rules::classify(&origin, url) {
+            Nav::Allow => true,
+            Nav::External => {
+                open_in_browser(url);
+                false
+            }
+            Nav::Block => false,
+        })
+        .on_new_window(|url, _| {
+            if rules::is_web(&url) {
+                open_in_browser(&url);
+            }
+            NewWindowResponse::Deny
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    flyout::position(app, &window, click)?;
+    show(&window);
+    Ok(())
+}
+
+fn open_in_browser(url: &Url) {
+    // Same validated path as the `command_open_url` command: fixed program, no shell.
+    if let Err(e) = os::command::execute(&Action::OpenUrl(url.to_string())) {
+        log::warn!("could not open link in the browser: {e}");
+    }
+}
+
+fn show(window: &WebviewWindow) {
+    HIDE_GEN.fetch_add(1, Ordering::SeqCst); // cancels the pending destroy timer
+    os::webview::set_paused(window, false);
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+fn hide(window: &WebviewWindow) {
+    ARMED.store(false, Ordering::SeqCst);
+    let _ = window.hide();
+    os::webview::set_paused(window, true);
+    let generation = HIDE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(HIDDEN_LIFETIME).await;
+        if HIDE_GEN.load(Ordering::SeqCst) == generation {
+            let _ = window.destroy();
+        }
+    });
+}
+
+pub fn on_event(window: &Window, event: &WindowEvent) {
+    if window.label() != LABEL {
+        return;
+    }
+    let app = window.app_handle().clone();
+    match event {
+        WindowEvent::Focused(true) => ARMED.store(true, Ordering::SeqCst),
+        WindowEvent::Focused(false) if ARMED.load(Ordering::SeqCst) => {
+            let hide_on_blur = app
+                .state::<AppState>()
+                .settings
+                .lock()
+                .unwrap()
+                .dashboard_hide_on_blur;
+            if !hide_on_blur {
+                return;
+            }
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(BLUR_GRACE).await;
+                let Some(w) = app.get_webview_window(LABEL) else {
+                    return;
+                };
+                if w.is_visible().unwrap_or(false) && !w.is_focused().unwrap_or(false) {
+                    *LAST_BLUR.lock().unwrap() = Some(Instant::now());
+                    hide(&w);
+                }
+            });
+        }
+        WindowEvent::Resized(_) => {
+            let generation = RESIZE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(SAVE_DELAY).await;
+                if RESIZE_GEN.load(Ordering::SeqCst) == generation {
+                    save_size(&app);
+                }
+            });
+        }
+        WindowEvent::CloseRequested { api, .. } => {
+            api.prevent_close();
+            if let Some(w) = app.get_webview_window(LABEL) {
+                hide(&w);
+            }
+        }
+        WindowEvent::Destroyed => ARMED.store(false, Ordering::SeqCst),
+        _ => {}
+    }
+}
+
+fn save_size(app: &AppHandle) {
+    let Some(w) = app.get_webview_window(LABEL) else {
+        return;
+    };
+    // Hidden or minimized windows report no useful size.
+    if !w.is_visible().unwrap_or(false) || w.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let (Ok(size), Ok(scale)) = (w.inner_size(), w.scale_factor()) else {
+        return;
+    };
+    let logical = size.to_logical::<f64>(scale);
+    let size = clamp_size((logical.width.round() as u32, logical.height.round() as u32));
+    let state = app.state::<AppState>();
+    let mut s = state.settings.lock().unwrap();
+    if s.dashboard_size != Some(size) {
+        s.dashboard_size = Some(size);
+        if let Err(e) = s.save(&state.settings_path) {
+            log::warn!("could not save dashboard size: {e}");
+        }
+    }
+}

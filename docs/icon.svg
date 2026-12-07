@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <!-- HA Companion Desktop app icon. Source for all PNG/ICO sizes: npm run tauri icon docs/icon.svg -->
+  <rect width="64" height="64" rx="14" fill="#18bcf2"/>
+  <path d="M12 27.5 30.2 14.3a3 3 0 0 1 3.6 0L52 27.5V41a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M25 52h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+</svg>

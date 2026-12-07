@@ -1,0 +1,92 @@
+/* Global element styles shared by all pages of the main window. Values come from theme.css. */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--font-md) / 1.4 var(--font-family);
+}
+h1 {
+  font-size: var(--font-xl);
+  font-weight: 600;
+  margin: 0 0 var(--space-4);
+}
+h2 {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-3);
+}
+h3 {
+  font-size: var(--font-md);
+  font-weight: 600;
+  margin: var(--space-4) 0 var(--space-1);
+}
+code {
+  font-size: var(--font-sm);
+}
+small,
+.hint {
+  font-size: var(--font-sm);
+  color: var(--muted);
+}
+.hint {
+  margin: 0 0 var(--space-2);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-height: 32px;
+  font-weight: 400;
+}
+input:not([type="checkbox"]),
+select {
+  font: inherit;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--fg);
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+button.secondary {
+  background: var(--surface);
+  color: var(--fg);
+  border-color: var(--border);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.error-text {
+  color: var(--err);
+}

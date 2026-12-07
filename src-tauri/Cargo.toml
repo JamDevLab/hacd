@@ -1,0 +1,72 @@
+[package]
+name = "ha-companion"
+version = "0.1.0"
+description = "Desktop companion app for Home Assistant"
+repository = "https://github.com/JamDevLab/hacd"
+authors = ["JamDevLab"]
+license = "AGPL-3.0-or-later"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix avoids a name clash with the bin target on Windows (cargo#8519).
+name = "ha_companion_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "time", "macros", "net", "rt"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "network", "component"] }
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+base64 = "0.23"
+tauri-plugin-single-instance = "2"
+tauri-plugin-log = "2"
+tauri-plugin-autostart = "2"
+log = "0.4.35"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-updater = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[target."cfg(windows)".dependencies]
+tauri-winrt-notification = "0.8"
+# Same versions as tauri/wry in Cargo.lock; pausing the hidden dashboard webview.
+webview2-com = "0.39.1"
+windows = { version = "0.62.2", default-features = false, features = [
+    "Foundation",
+    "Media_Control",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Win32_System_Power",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Already in Cargo.lock (transitive); camera/microphone consent registry keys.
+winreg = "0.56.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same version as in Cargo.lock (via notify-rust); idle time from the desktop.
+dbus = "0.9.12"
+notify-rust = { version = "4", default-features = false, features = ["d"] }

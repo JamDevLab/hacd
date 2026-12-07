@@ -1,0 +1,46 @@
+# Installation
+
+[English](INSTALLATION.md) · **Deutsch**
+
+Es gibt noch kein Release. Bis das erste erscheint, baue die App aus dem Quellcode (siehe [DEVELOPMENT.de.md](DEVELOPMENT.de.md)). Die folgenden Schritte beschreiben, wie Releases funktionieren werden.
+
+## Voraussetzungen
+
+- Home Assistant mit der Integration `mobile_app` (gehört zur Standardinstallation) und einem Langzeit-Zugriffstoken.
+- Windows 10 oder 11 (WebView2 ist Teil von Windows 11 und wird unter Windows 10 vom Installer nachgeladen) oder Linux mit GTK 3, WebKitGTK 4.1 und einem laufenden Secret Service (zum Beispiel gnome-keyring oder KWallet) für das Token.
+- Linux: Globale Hotkeys funktionieren nur mit X11. Medientasten brauchen `playerctl`, die Lautstärke PipeWire (`wpctl`). Für das Tray-Symbol braucht es einen AppIndicator- oder StatusNotifier-Host (GNOME: die AppIndicator-Erweiterung).
+
+## Herunterladen und prüfen
+
+Lade den Installer vom [neuesten Release](https://github.com/JamDevLab/hacd/releases/latest) zusammen mit `SHA256SUMS.txt` herunter und prüfe ihn:
+
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing    # Linux
+```
+
+```powershell
+Get-FileHash .\hacd-<version>-windows-x64-setup.exe -Algorithm SHA256   # mit SHA256SUMS.txt vergleichen
+```
+
+Mit der GitHub-CLI prüfst du außerdem, wo die Datei gebaut wurde: `gh attestation verify <datei> --repo JamDevLab/hacd`.
+
+## Installieren
+
+- **Windows:** Starte `hacd-<version>-windows-x64-setup.exe`. Der Installer ist noch nicht codesigniert, SmartScreen kann also warnen.
+- **Linux (Debian, Ubuntu):** `sudo apt install ./hacd-<version>-linux-x64.deb`
+- **Linux (andere):** Mache `hacd-<version>-linux-x64.AppImage` ausführbar und starte sie.
+
+Öffne danach über das Tray-Symbol das Einstellungsfenster, trage Home-Assistant-URL und Token ein und verbinde.
+
+## Updates
+
+Die App prüft beim Start (Schalter unter Allgemein) und auf der Seite Info die GitHub Releases (`releases/latest/download/latest.json`). Sie installiert nie ohne Klick, und das Update muss eine gültige Signatur tragen. Solange es kein signiertes Release gibt, meldet die Prüfung „keine Update-Informationen gefunden“.
+
+## Wo die Daten liegen
+
+- Einstellungen: `%APPDATA%\hacd` (Windows), `~/.config/hacd` (Linux).
+- Logdatei und Webview-Daten: `%LOCALAPPDATA%\hacd` (Log in `logs\`), `~/.local/share/hacd`.
+- Token und Webhook-ID: der Schlüsselbund des Betriebssystems, Dienst `hacd`.
+- Installationen von vor 0.1 (`de.jamdevlab.hacompanion`) werden beim ersten Start übernommen. Der alte Ordner bleibt liegen und kann gelöscht werden.
+
+Um den PC ganz zu entfernen, lösche das Gerät in Home Assistant (Einstellungen → Geräte & Dienste → Mobile App), deinstalliere die App und lösche die genannten Ordner.

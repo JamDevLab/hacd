@@ -1,0 +1,78 @@
+<script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import { t } from "./i18n";
+  import type { Info } from "./types";
+
+  let { info, onconnected }: { info: Info; onconnected: () => void } = $props();
+
+  // Initial values only; the form is the source of truth while the page is open.
+  /* svelte-ignore state_referenced_locally */
+  let haUrl = $state(info.ha_url || "http://127.0.0.1:8123");
+  let token = $state("");
+  /* svelte-ignore state_referenced_locally */
+  let deviceName = $state(info.device_name);
+  let busy = $state(false);
+  let formError = $state("");
+  // Plain http is fine on this machine; anywhere else the token travels unencrypted.
+  let insecure = $derived.by(() => {
+    try {
+      const u = new URL(haUrl.trim());
+      return u.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+    } catch {
+      return false;
+    }
+  });
+
+  async function connect(event: Event) {
+    event.preventDefault();
+    busy = true;
+    formError = "";
+    try {
+      await invoke("connect", { haUrl, token, deviceName });
+      token = ""; // stored in the OS keyring now, no need to keep it in the page
+      onconnected();
+    } catch (e) {
+      formError = String(e);
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<h1>{t.connection}</h1>
+
+<section class="card" aria-label={t.connection}>
+  <form onsubmit={connect}>
+    <label>
+      {t.haUrl}
+      <input bind:value={haUrl} type="url" required placeholder="http://homeassistant.local:8123" />
+    </label>
+    {#if insecure}<p class="warn" role="note">{t.httpWarning}</p>{/if}
+    <label>
+      {t.token}
+      <input bind:value={token} type="password" required autocomplete="off" />
+      <small>{t.tokenHint}</small>
+    </label>
+    <label>
+      {t.deviceName}
+      <input bind:value={deviceName} required />
+    </label>
+    <div><button type="submit" disabled={busy}>{busy ? t.connecting : t.connect}</button></div>
+    {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
+  </form>
+</section>
+
+<style>
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 480px;
+  }
+  p {
+    margin: 0 0 var(--space-1);
+  }
+  .warn {
+    color: var(--warn);
+  }
+</style>

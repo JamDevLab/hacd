@@ -1,0 +1,96 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HA Companion Desktop",
+  "version": "0.1.0",
+  "identifier": "de.jamdevlab.hacd",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
+  "app": {
+    "appDirectoriesOverride": {
+      "config": "$CONFIG/hacd",
+      "data": "$DATA/hacd",
+      "localData": "$LOCALDATA/hacd",
+      "cache": "$CACHE/hacd",
+      "log": "$LOCALDATA/hacd/logs"
+    },
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "HA Companion Desktop",
+        "width": 1000,
+        "height": 760,
+        "minWidth": 720,
+        "minHeight": 480,
+        "resizable": true,
+        "center": true
+      },
+      {
+        "label": "flyout",
+        "url": "/flyout",
+        "create": false,
+        "title": "HA Companion Desktop",
+        "width": 400,
+        "height": 560,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": true
+      },
+      {
+        "label": "overlay",
+        "url": "/overlay",
+        "create": false,
+        "title": "HA Companion Desktop",
+        "width": 640,
+        "height": 420,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": true
+      },
+      {
+        "label": "toast",
+        "url": "/toast",
+        "title": "HA Companion Desktop",
+        "width": 380,
+        "height": 120,
+        "visible": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "focus": false,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PLACEHOLDER-run-npm-run-tauri-signer-generate-and-paste-the-public-key-here",
+      "endpoints": [
+        "https://github.com/JamDevLab/hacd/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

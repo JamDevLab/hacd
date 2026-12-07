@@ -1,0 +1,101 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="96" alt="">
+
+# HA Companion Desktop
+
+### Dein Windows- oder Linux-PC als Gerät in Home Assistant, direkt aus dem Tray.
+
+[English](README.md) · **Deutsch**
+
+[![Release](https://img.shields.io/github/v/release/JamDevLab/hacd)](https://github.com/JamDevLab/hacd/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![CI](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml/badge.svg)](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml)
+
+</div>
+
+HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS später). Sie meldet deinen PC über die Integration `mobile_app` bei Home Assistant an, sodass der PC als Gerät mit Sensoren erscheint. Benachrichtigungen, Schnellaktionen und PC-Befehle laufen über dieselbe Verbindung, ohne MQTT und ohne offenen Port am PC. Gedacht ist sie für Home-Assistant-Nutzer, die den PC in ihren Automationen haben wollen.
+
+<p align="center">
+  <img src="docs/screenshots/de/settings.png" width="520" alt="Einstellungsfenster, Seite Sensoren">
+  <img src="docs/screenshots/de/panel.png" width="200" alt="Schnellzugriff am Tray-Icon">
+</p>
+
+<details>
+<summary>Weitere Screenshots</summary>
+
+<p align="center">
+  <img src="docs/screenshots/de/dashboard.png" width="420" alt="Dashboard-Fenster (Demo-Inhalt)">
+  <img src="docs/screenshots/de/overlay.png" width="420" alt="Suche">
+  <img src="docs/screenshots/en/toast.png" width="300" alt="Benachrichtigung mit Aktionsbuttons">
+</p>
+
+</details>
+
+> **Stand:** frühe Entwicklung, noch kein Release. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
+
+> **Hinweis:** Befehle, die Home Assistant an den PC schickt (Sperren, Herunterfahren, eigene Programme), sind standardmäßig aus. Wer einen Befehl aktiviert, vertraut jedem Home-Assistant-Nutzer, der `notify` für diesen PC aufrufen darf. Siehe [Haftungsausschluss](#haftungsausschluss).
+
+## Funktionen
+
+- **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, Leerlaufzeit, Kamera und Mikrofon in Benutzung, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest.
+- **Benachrichtigungen**: mit Bildern und Aktionsbuttons, als Systembenachrichtigung oder im eigenen Toast-Fenster der App.
+- **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
+- **Schnellzugriff und Suche**: Favoriten am Tray-Symbol und ein Hotkey, der alle Entitäten durchsucht.
+- **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
+- **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
+- **Sparsam**: Solange kein Fenster offen ist, läuft nur der Tray.
+- Oberfläche auf **Englisch und Deutsch**.
+
+## Datenschutz
+
+- Keine Werbung, kein Tracking, keine Analyse. Die App spricht nur mit deinem Home-Assistant-Server und für die Update-Prüfung mit GitHub (unter Allgemein abschaltbar).
+- Token und Webhook-ID liegen im Schlüsselbund des Betriebssystems, nie in einer Datei.
+- Sensoren außer CPU, Speicher und letztem Start sind standardmäßig aus. Kamera und Mikrofon melden nur „in Benutzung“, nie Inhalte. Details: [Konfiguration](docs/CONFIGURATION.de.md#sensoren-und-datenschutz).
+- Bei einer `http://`-Adresse läuft das Token unverschlüsselt durchs Netz. Die App warnt, wenn die Adresse nicht dieser PC ist.
+
+## Schnellstart
+
+1. Installiere die App (siehe [Installation](docs/INSTALLATION.de.md); bis zum ersten Release [selbst bauen](docs/DEVELOPMENT.de.md)).
+2. Erzeuge in Home Assistant ein Langzeit-Zugriffstoken (Profil → Sicherheit).
+3. Öffne über das Tray-Symbol das Einstellungsfenster, trage Home-Assistant-URL, Token und einen Gerätenamen ein und drücke Verbinden.
+
+Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App.
+
+## Dokumentation
+
+- [Installation](docs/INSTALLATION.de.md): Voraussetzungen, Download, Prüfsummen, Updates, Speicherorte.
+- [Konfiguration](docs/CONFIGURATION.de.md): Sensoren, Benachrichtigungen, PC-Befehle mit YAML-Beispielen, Hotkeys, Dashboard, Mediaplayer.
+- [Entwicklung](docs/DEVELOPMENT.de.md): Bauen, Tests, Projektstruktur, Release.
+
+## Entwicklung
+
+Voraussetzungen: Rust (stable), Node 20+ und unter Linux die [Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/).
+
+```sh
+npm ci
+npm run tauri dev
+cd src-tauri && cargo test && cargo clippy --all-targets -- -D warnings && cargo fmt --check
+```
+
+Mehr in [docs/DEVELOPMENT.de.md](docs/DEVELOPMENT.de.md).
+
+## Mitwirken
+
+Issues und Pull Requests sind willkommen, siehe [CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md). Sicherheitslücken bitte privat melden, wie in [SECURITY.md](SECURITY.md) beschrieben.
+
+## KI-Unterstützung
+
+Dieses Projekt wurde mit Hilfe von KI-Werkzeugen (Claude von Anthropic) entwickelt. Anforderungen, Designentscheidungen sowie Prüfung und Test der Ergebnisse liegen beim Maintainer. Der Code ist durch automatische Tests abgedeckt (`cargo test`), aber nicht unabhängig geprüft. Prüfe ihn selbst oder lass ihn prüfen, bevor du ihn mit Befehlen nutzt, die deinen PC herunterfahren oder Programme starten können. Fehler bitte als Issue, Sicherheitslücken privat melden (siehe [SECURITY.md](SECURITY.md)).
+
+## Lizenz
+
+HA Companion Desktop steht unter der [GNU Affero General Public License v3.0](LICENSE) oder später (AGPL-3.0-or-later). Copyright (C) 2026 JamDevLab. Fremde Komponenten: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+### Haftungsausschluss
+
+Die Software wird ohne jegliche Gewähr bereitgestellt (AGPL-3.0, Abschnitte 15 und 16). Du verantwortest, welche Befehle du aktivierst und wer sie über Home Assistant erreichen kann.
+
+### Marken
+
+Home Assistant ist eine Marke der Open Home Foundation. Dieses Projekt steht in keiner Verbindung zu Home Assistant oder der Open Home Foundation und wird weder von ihnen unterstützt noch gefördert.

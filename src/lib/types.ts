@@ -1,0 +1,42 @@
+// Mirrors the Rust types in src-tauri/src/app/ (status, sensors, notifications) and actions/mod.rs.
+export type Part =
+  | { state: "off" }
+  | { state: "ok" }
+  | { state: "pending"; message: string }
+  | { state: "error"; message: string };
+export type Status = { sensors: Part; push: Part };
+export type NotificationStyle = "system" | "window";
+export type TrayClick = "panel" | "dashboard";
+export type TrayIconStyle = "color" | "white";
+export type Info = {
+  ha_url: string;
+  device_name: string;
+  notification_style: NotificationStyle;
+  autostart: boolean;
+  check_updates_on_start: boolean;
+  allow_external_images: boolean;
+  dashboard_enabled: boolean;
+  tray_click: TrayClick;
+  tray_icon: TrayIconStyle;
+  configured: boolean;
+  status: Status;
+};
+export type SensorValue = {
+  unique_id: string;
+  name: string;
+  state: string | number | boolean | null;
+  unit_of_measurement?: string;
+  device_class?: string;
+};
+export type Sensors = { sent_at: number; sensors: SensorValue[] };
+// Mirrors `SensorEntry` (app/sensor_config.rs).
+export type SensorEntry = { id: string; group: string; enabled: boolean; available: boolean };
+export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
+export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "tray" | "search" | "general" | "info";
+// Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.
+export type Entity = { entity_id: string; domain: string; name: string; state: string };
+export type UpdateStatus =
+  | { kind: "up_to_date" }
+  | { kind: "available"; version: string }
+  | { kind: "no_info" }
+  | { kind: "error"; message: string };

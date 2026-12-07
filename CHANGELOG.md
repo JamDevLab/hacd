@@ -1,0 +1,32 @@
+# Changelog
+
+**English** · [Deutsch](CHANGELOG.de.md)
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - unreleased
+
+### Added
+
+- Registers the PC in Home Assistant through the `mobile_app` integration. The token and webhook id are stored in the OS keyring.
+- Sensors: CPU usage, memory usage and last boot are on by default. Disk usage, CPU and GPU temperature, battery, local IP, network rates, idle time, user active, camera and microphone in use, session locked, active window, volume, muted and now playing are optional.
+- Notifications over the WebSocket push channel, with images and action buttons. They show as system notifications or in the app's own toast window.
+- PC commands that Home Assistant can trigger (lock, sleep, shutdown, restart, volume, media keys, open URL and your own programs). All are off until you enable them, and shutdown and restart have a 30 second countdown.
+- Quick panel at the tray icon with favorites, the last notifications and CPU and memory.
+- Search overlay and global hotkeys that call a fixed service on a Home Assistant entity.
+- Optional dashboard window at the tray icon, without access to the app.
+- Update check against GitHub Releases, signed, never installs without a click.
+- English and German user interface, autostart, single instance.
+- Setting "Load images from other servers" (off by default) for notification images.
+- Warning on the Connection page when the Home Assistant URL uses `http://` on a host other than this PC.
+
+### Security
+
+- Notification images: only common image types, at most 5 MiB, and only from Home Assistant itself unless you allow other servers.
+- WebSocket messages are limited to 2 MiB.
+- `nvidia-smi` is stopped after 5 seconds.
+
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/JamDevLab/hacd/releases/tag/v0.1.0

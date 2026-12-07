@@ -1,0 +1,13 @@
+# Local test Home Assistant for development. Bound to localhost only.
+# Start: docker compose -f dev/ha/docker-compose.yml up -d  -> http://127.0.0.1:8123
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: hacompanion-test-ha
+    ports:
+      - "127.0.0.1:8123:8123"
+    volumes:
+      - ./config:/config
+    environment:
+      - TZ=Europe/Berlin
+    restart: unless-stopped

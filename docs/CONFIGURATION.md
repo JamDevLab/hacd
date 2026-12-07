@@ -1,0 +1,179 @@
+# Configuration
+
+**English** · [Deutsch](CONFIGURATION.de.md)
+
+All settings are in the app's settings window (tray icon → Settings). They are stored in a local `settings.json`; the token and webhook id are in the OS keyring.
+
+## Connection
+
+Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The token is only used once to register the PC; afterwards the app works with the webhook id.
+
+> **Note:** with an `http://` URL the token is sent unencrypted over the network. That is fine on the PC that runs Home Assistant (`localhost`, `127.0.0.1`). For any other host use `https://`. The app shows a warning for `http://` addresses on other hosts.
+
+## Sensors and privacy
+
+Every sensor beyond CPU, memory and last boot is off by default. The camera and microphone sensors only report "in use" yes or no, never which program uses them and never any picture or sound. Linux: camera = a process of your user has `/dev/video*` open, microphone = an ALSA capture stream is running. Windows: Windows' own privacy usage list in the registry (can be unreliable on some Windows 11 builds). Session locked: Windows checks the input desktop, Linux asks logind (`loginctl`). Volume and muted: Windows Core Audio, Linux `wpctl` (PipeWire). Idle time on Linux works on GNOME only (Mutter via D-Bus).
+
+The **active window** sensor sends the title of the focused window (cut at 255 characters) and the program's file name to Home Assistant, which stores it in its history. Titles can contain document names, web page titles or chat partners, so it is off by default and Windows only. Switching a sensor off disables its entity in Home Assistant.
+
+Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
+
+The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
+
+## Notifications
+
+HA sends notifications with `notify.mobile_app_<device>`. They show as system notifications or in the app's own toast window (setting "Show notifications as"). Action buttons report back to HA as the event `mobile_app_notification_action`.
+
+Images: a notification image is loaded by the app, never by the window. Only PNG, JPEG, GIF, WebP and BMP up to 5 MiB are shown. By default only images that Home Assistant itself serves (for example `/api/camera_proxy/...`) are loaded. "Load images from other servers" allows other hosts; then that host sees your IP address. The access token is never sent to other hosts.
+
+## PC commands
+
+HA can control the PC through `notify.mobile_app_<device>` with a `command_*` message. Every command is off until you enable it in the settings ("PC commands").
+
+> **Trust:** enabling a command trusts every Home Assistant user who can call `notify.mobile_app_<device>` for this PC. Enable only what you need, and keep custom programs short and fixed. HA never sends program text, only the id.
+
+Shutdown, restart and log off show a 30 second countdown with a Cancel button. Same command at most once per 5 seconds. After each command HA gets the event `hacompanion_command_result` (`command`, `success`, `error`, `device_id`).
+
+| Message | Data | Linux | Windows |
+|---|---|---|---|
+| `command_lock` | | `loginctl lock-session` | `rundll32 user32.dll,LockWorkStation` |
+| `command_sleep` | | `systemctl suspend` | `rundll32 powrprof.dll,SetSuspendState` |
+| `command_shutdown` / `command_restart` | | `systemctl poweroff` / `reboot` | `shutdown.exe /s` or `/r /t 0` |
+| `command_volume` | `level` 0-100 | `wpctl set-volume` (PipeWire) | Core Audio (default output device) |
+| `command_mute` | | `wpctl set-mute` | Core Audio (default output device) |
+| `command_unmute` | | `wpctl set-mute ... 0` | Core Audio (default output device) |
+| `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
+| `command_logoff` | | `loginctl terminate-session $XDG_SESSION_ID` | `shutdown.exe /l` |
+| `command_monitor_off` | | not supported (no reliable way on Wayland) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` posted to all windows |
+| `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
+| `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
+| `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
+| `command_run` | `id` of a custom entry | your program | your program |
+
+Custom programs (id, program, arguments) are defined only in the app. HA sends just the id; it can never change the program or its arguments, and nothing runs through a shell.
+
+### Why commands go through `notify`
+
+This is the same mechanism the official HA Android app uses for its `command_*` messages. The message travels over the WebSocket push channel the app already holds open, so the PC needs no open port. It is addressed to exactly one device, confirmed by the app, and deduplicated. `mobile_app` cannot register buttons or switches for a device, so there is no entity to press. A script (below) gives you one.
+
+The PC must be online and connected ("Notifications: connected" in the settings). Commands sent while it is offline are not queued and do not run later.
+
+### Examples
+
+Send a command (Developer tools → Actions, or in an automation):
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: command_volume
+  data:
+    level: 30
+```
+
+Wrap commands in scripts to get buttons for dashboards, voice assistants and automations (Settings → Automations & scenes → Scripts → Edit in YAML):
+
+```yaml
+pc_lock:
+  alias: Lock PC
+  icon: mdi:monitor-lock
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_lock
+
+pc_open_dashboard:
+  alias: Open HA on the PC
+  icon: mdi:open-in-new
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_open_url
+        data:
+          url: "https://ha.example.org/lovelace/0"
+
+pc_backup:
+  alias: Start backup on the PC
+  icon: mdi:backup-restore
+  sequence:
+    - action: notify.mobile_app_my_pc
+      data:
+        message: command_run
+        data:
+          id: backup   # must match the id of a custom command in the app
+```
+
+Get told when a command fails (disabled, unknown id, rate limited, cancelled, program not found):
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: hacompanion_command_result
+    event_data:
+      success: false
+actions:
+  - action: persistent_notification.create
+    data:
+      message: "PC command {{ trigger.event.data.command }} failed: {{ trigger.event.data.error }}"
+```
+
+Replace `my_pc` with your device name as HA shows it in `notify.mobile_app_...` (lower case, spaces become `_`).
+
+### Media player in HA
+
+HA's `universal` media player can turn the sensors and commands into one `media_player` entity. In the app, Sensors, next to "Now playing", the button "Media player YAML" shows this with your device name filled in. Switch on the sensors "Now playing" and "Volume muted" and enable the media and volume commands first. Put it in `configuration.yaml` and restart HA (YAML platforms are not reloaded live).
+
+```yaml
+media_player:
+  - platform: universal
+    name: "My PC Media"
+    state_template: "{{ states('sensor.my_pc_now_playing') }}"
+    attributes:
+      media_title: sensor.my_pc_now_playing|media_title
+      media_artist: sensor.my_pc_now_playing|media_artist
+      is_volume_muted: binary_sensor.my_pc_volume_muted
+    commands:
+      media_play_pause:
+        action: notify.mobile_app_my_pc
+        data:
+          message: command_media_play_pause
+      # media_play, media_pause: same as media_play_pause
+      # media_next_track / media_previous_track / media_stop: command_media_next / _previous / _stop
+      volume_set:
+        action: notify.mobile_app_my_pc
+        data:
+          message: command_volume
+          data:
+            level: "{{ (volume_level * 100) | round(0) | int }}"
+      volume_mute:
+        action: notify.mobile_app_my_pc
+        data:
+          message: "{{ 'command_mute' if is_volume_muted else 'command_unmute' }}"
+```
+
+The volume slider works but shows no current value: `universal` copies `volume_level` from another entity unchanged and expects 0-1, while the sensor is 0-100.
+
+## Favorites and quick panel
+
+Pick up to 12 favorite entities on the Overview page ("Edit"). Lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. A left click on the tray icon opens the quick panel next to it: favorites as tiles (click to switch), the last 3 notifications and CPU/RAM. It closes on Escape or when it loses focus, and does not exist while closed.
+
+Linux: some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
+
+## Search overlay
+
+Press `Ctrl+Shift+H` (changeable or off on the Hotkeys page) to search all supported entities by name or id. Arrow keys select, Enter switches, Escape closes. With an empty search the favorites come first. On Linux global hotkeys work on X11 only.
+
+## Hotkeys
+
+In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. Single keys and `F13`-`F24` work without a modifier. If a call fails, a short notification shows the error.
+
+On Linux, global hotkeys work on X11 only, not on Wayland.
+
+## Dashboard
+
+Optional (Settings, "Dashboard", off by default): a window at the tray icon that shows your Home Assistant dashboard. It is its own small window: tray menu "Dashboard" or the dashboard button in the quick panel opens it, the same again or losing focus (optional) hides it. Hiding keeps the page loaded, so reopening is instant.
+
+- Login: the normal Home Assistant login page. Tick "Keep me logged in"; the session stays in the app's webview profile.
+- URL: empty opens the HA start page. Use a path on the same host, for example `/lovelace/pc` for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
+- Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
+- Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open. The window size is remembered.
+- There is no title bar. Resize at the edges; the window cannot be dragged yet.

@@ -1,0 +1,241 @@
+//! Tauri glue: tray, windows, IPC commands, sensor loop and push channel. Logic lives in
+//! `ha`, `sensors` and `os`; this file only wires them together.
+
+mod commands;
+mod connect;
+mod dashboard;
+mod favorites;
+mod flyout;
+mod history;
+mod hotkeys;
+mod migrate;
+mod notifications;
+mod overlay;
+mod search;
+mod sensor_config;
+mod sensor_loop;
+mod settings;
+mod status;
+mod tray;
+mod ui_commands;
+mod updater;
+mod util;
+mod windows;
+
+use crate::ha::client::HaClient;
+use crate::ha::link::HaLink;
+use crate::ha::webhook::Sensor;
+use crate::os::{KeyringStore, SecretStore};
+use connect::start_services;
+use serde::Serialize;
+use settings::Settings;
+use status::{Part, Status, set_sensor_status};
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::menu::MenuItem;
+use tauri::{Manager, RunEvent, Wry};
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
+use windows::{MAIN_WINDOW, show_main};
+
+const SECRET_TOKEN: &str = "token";
+const SECRET_WEBHOOK_ID: &str = "webhook_id";
+const EVENT_STATUS: &str = "status-changed";
+const EVENT_SENSORS: &str = "sensors-updated";
+const EVENT_ENTITIES: &str = "entities-changed";
+
+/// What the background tasks need to talk to HA. The token stays in memory only.
+struct Conn {
+    client: HaClient,
+    webhook_id: String,
+    token: String,
+}
+
+struct AppState {
+    settings_path: PathBuf,
+    settings: Mutex<Settings>,
+    secrets: Box<dyn SecretStore>,
+    status: Mutex<Status>,
+    status_item: MenuItem<Wry>,
+    tray_dashboard: tray::DashboardEntry,
+    conn: Mutex<Option<Conn>>,
+    /// Entities and service calls of the running WebSocket session.
+    link: HaLink,
+    tasks: Mutex<Vec<tauri::async_runtime::JoinHandle<()>>>,
+    rate_limit: Mutex<crate::actions::RateLimiter>,
+    /// Cancels the running shutdown/restart countdown, if any.
+    pending: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+    /// Last values HA accepted. Not persisted.
+    sensors: Mutex<Option<SensorsView>>,
+    /// Wakes the sensor loop when a switch changed.
+    sensor_wake: tokio::sync::Notify,
+    /// Set by `command_resend_sensors`: the next round sends every value, changed or not.
+    resend_sensors: AtomicBool,
+    /// shortcut: notification history lives in memory only; persist it if users ask for it.
+    notifications: Mutex<history::Ring<notifications::NotificationEntry>>,
+}
+
+impl AppState {
+    fn device_id(&self) -> String {
+        util::lock(&self.settings).device_id.clone()
+    }
+}
+
+/// Sensor values as last sent to HA (no secrets), `sent_at` in unix seconds.
+#[derive(Clone, Serialize)]
+struct SensorsView {
+    sent_at: u64,
+    sensors: Vec<Sensor>,
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        // Must be the first plugin: a second start only brings up the main window.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main(app);
+        }))
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .targets([
+                    Target::new(TargetKind::Stdout),
+                    Target::new(TargetKind::LogDir { file_name: None }),
+                ])
+                .max_file_size(1_000_000)
+                .rotation_strategy(RotationStrategy::KeepOne)
+                .build(),
+        )
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            ui_commands::get_status,
+            ui_commands::open_project_page,
+            ui_commands::get_sensors,
+            sensor_config::get_sensor_config,
+            sensor_config::set_sensor_enabled,
+            connect::connect,
+            ui_commands::set_notification_style,
+            ui_commands::set_allow_external_images,
+            ui_commands::set_tray_click,
+            ui_commands::set_tray_icon,
+            ui_commands::set_autostart,
+            updater::check_for_updates,
+            updater::get_pending_update,
+            updater::install_update,
+            updater::set_check_updates_on_start,
+            commands::get_commands_config,
+            commands::set_commands_config,
+            commands::cancel_pending_command,
+            hotkeys::get_entities,
+            hotkeys::get_hotkeys,
+            hotkeys::hotkey_supported,
+            hotkeys::get_overlay_hotkey,
+            hotkeys::set_hotkeys,
+            search::get_search_domains,
+            search::set_search_domains,
+            search::get_search_entities,
+            favorites::get_favorites,
+            favorites::set_favorites,
+            favorites::toggle_entity,
+            dashboard::get_dashboard_config,
+            dashboard::set_dashboard_config,
+            dashboard::open_dashboard,
+            windows::close_popup,
+            windows::open_main_window,
+            notifications::get_notifications,
+            notifications::notification_action,
+            notifications::toast_layout
+        ])
+        .setup(|app| {
+            let settings_path = Settings::path(&app.path().app_config_dir()?);
+            migrate::from_legacy(app, &settings_path, &[SECRET_TOKEN, SECRET_WEBHOOK_ID]);
+            let settings = Settings::load(&settings_path);
+            settings.save(&settings_path)?; // persists a newly generated device id
+
+            let (status_item, tray_dashboard) =
+                tray::setup(app, settings.dashboard_enabled, settings.tray_icon)?;
+
+            app.manage(updater::Pending::default());
+            app.manage(AppState {
+                settings_path,
+                settings: Mutex::new(settings.clone()),
+                secrets: Box::new(KeyringStore::app()),
+                status: Mutex::new(Status {
+                    sensors: Part::Off,
+                    push: Part::Off,
+                }),
+                status_item,
+                tray_dashboard,
+                conn: Mutex::new(None),
+                link: HaLink::default(),
+                tasks: Mutex::new(Vec::new()),
+                rate_limit: Mutex::default(),
+                pending: Mutex::new(None),
+                sensors: Mutex::new(None),
+                sensor_wake: tokio::sync::Notify::new(),
+                resend_sensors: AtomicBool::new(false),
+                notifications: Mutex::new(history::Ring::new(50)),
+            });
+
+            if let Err(e) =
+                hotkeys::apply(app.handle(), &settings.hotkeys, &settings.overlay_hotkey)
+            {
+                log::warn!("hotkeys: {e}");
+            }
+
+            // Resume a previous registration, otherwise ask for setup.
+            let handle = app.handle().clone();
+            let secrets = &app.state::<AppState>().secrets;
+            let stored = secrets
+                .get(SECRET_WEBHOOK_ID)
+                .and_then(|id| Ok(id.zip(secrets.get(SECRET_TOKEN)?)));
+            match (HaClient::new(&settings.ha_url), stored) {
+                (Ok(client), Ok(Some((id, token)))) => start_services(&handle, client, id, token),
+                (_, Err(e)) => {
+                    set_sensor_status(&handle, Part::Error(e.to_string()));
+                    show_main(&handle);
+                }
+                _ => show_main(&handle),
+            }
+            updater::check_on_start(&handle);
+            // Dev builds: some Linux desktops have no tray area, so the window is the only visible sign of life.
+            if cfg!(debug_assertions) {
+                show_main(&handle);
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            windows::on_popup_event(window, event);
+            dashboard::on_event(window, event);
+            // The toast window is only hidden; the main window really closes.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event
+                && window.label() != MAIN_WINDOW
+                && window.label() != dashboard::LABEL
+            {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            // Tray app: closing the last window must not end the process (Quit calls exit(0)).
+            if let RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+            {
+                api.prevent_exit();
+            }
+        });
+}

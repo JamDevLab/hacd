@@ -1,0 +1,13 @@
+{
+  "message": "Someone is at the door",
+  "title": "Doorbell",
+  "data": {
+    "tag": "door",
+    "image": "/api/camera_proxy/camera.front_door",
+    "actions": [
+      {"action": "OPEN_DOOR", "title": "Open"},
+      {"action": "IGNORE"}
+    ]
+  },
+  "hass_confirm_id": "8b1f0c6e2a4d4f7e9c3b5a1d0e2f4a6b"
+}

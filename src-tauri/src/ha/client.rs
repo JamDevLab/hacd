@@ -1,0 +1,275 @@
+//! Thin HTTP client. Payloads and response rules live in `registration` and `webhook`.
+
+use super::HaError;
+use super::registration::{RegistrationRequest, RegistrationResponse};
+use super::webhook::parse_webhook_response;
+use serde_json::Value;
+use std::time::Duration;
+use url::Url;
+
+/// reqwest errors include the URL, which can contain the webhook id (a credential).
+fn net_err(e: reqwest::Error) -> HaError {
+    HaError::Network(e.without_url().to_string())
+}
+
+#[derive(Debug)]
+pub struct Image {
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+impl Image {
+    /// For the toast window, which has no network access of its own.
+    pub fn data_url(&self) -> String {
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&self.bytes);
+        format!("data:{};base64,{b64}", self.mime)
+    }
+
+    /// File extension for saving it for OS notifications (they need a local file).
+    pub fn extension(&self) -> &'static str {
+        match self.mime.split(';').next().unwrap_or_default().trim() {
+            "image/png" => "png",
+            "image/jpeg" => "jpg",
+            "image/gif" => "gif",
+            "image/webp" => "webp",
+            "image/bmp" => "bmp",
+            _ => "img",
+        }
+    }
+}
+
+/// Only these are shown; anything else (SVG, HTML, ...) is ignored.
+fn image_mime(content_type: &str) -> Option<&'static str> {
+    let essence = content_type.split(';').next()?.trim().to_ascii_lowercase();
+    [
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/bmp",
+    ]
+    .into_iter()
+    .find(|m| *m == essence)
+}
+
+const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
+
+/// A path (`/api/camera_proxy/...`) is resolved against HA. Returns the URL and whether it is HA itself.
+pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
+    let url = base
+        .join(image)
+        .map_err(|e| HaError::InvalidUrl(e.to_string()))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(HaError::InvalidUrl("image must be http(s)".into()));
+    }
+    let same_origin = url.origin() == base.origin();
+    Ok((url, same_origin))
+}
+
+#[derive(Clone)]
+pub struct HaClient {
+    base: Url,
+    http: reqwest::Client,
+}
+
+/// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`.
+pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
+    let url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
+    if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
+        return Err(HaError::InvalidUrl("must be http(s)://host[:port]".into()));
+    }
+    Ok(url)
+}
+
+impl HaClient {
+    pub fn new(base_url: &str) -> Result<Self, HaError> {
+        let http = reqwest::Client::builder()
+            .timeout(Duration::from_secs(15))
+            // The webhook id is the credential; never send it to a redirect target.
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(net_err)?;
+        Ok(Self {
+            base: parse_base_url(base_url)?,
+            http,
+        })
+    }
+
+    fn endpoint(&self, path: &str) -> Result<Url, HaError> {
+        self.base
+            .join(path)
+            .map_err(|e| HaError::InvalidUrl(e.to_string()))
+    }
+
+    pub async fn register(
+        &self,
+        token: &str,
+        req: &RegistrationRequest,
+    ) -> Result<RegistrationResponse, HaError> {
+        let resp = self
+            .http
+            .post(self.endpoint("api/mobile_app/registrations")?)
+            .bearer_auth(token)
+            .json(req)
+            .send()
+            .await
+            .map_err(net_err)?;
+        match resp.status().as_u16() {
+            200 | 201 => resp
+                .json()
+                .await
+                .map_err(|e| HaError::InvalidResponse(e.to_string())),
+            401 | 403 => Err(HaError::Unauthorized),
+            status => Err(HaError::UnexpectedStatus { status }),
+        }
+    }
+
+    pub fn base_url(&self) -> &Url {
+        &self.base
+    }
+
+    /// Loads a notification image. The token is only sent to the HA server itself, and other
+    /// hosts are contacted only if `allow_external` is set.
+    pub async fn fetch_image(
+        &self,
+        token: &str,
+        image: &str,
+        allow_external: bool,
+    ) -> Result<Image, HaError> {
+        let (url, same_origin) = resolve_image(&self.base, image)?;
+        if !same_origin && !allow_external {
+            return Err(HaError::InvalidUrl(
+                "external image URLs are disabled".into(),
+            ));
+        }
+        let mut req = self.http.get(url);
+        if same_origin {
+            req = req.bearer_auth(token);
+        }
+        let mut resp = req.send().await.map_err(net_err)?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            return Err(HaError::UnexpectedStatus { status });
+        }
+        let mime = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(image_mime)
+            .ok_or_else(|| HaError::InvalidResponse("not a supported image type".into()))?;
+        let too_large = || HaError::InvalidResponse("image too large".into());
+        if resp.content_length().unwrap_or(0) > MAX_IMAGE_BYTES {
+            return Err(too_large());
+        }
+        // Content-Length can be missing or wrong, so count what actually arrives.
+        let mut bytes = Vec::new();
+        while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
+            if (bytes.len() + chunk.len()) as u64 > MAX_IMAGE_BYTES {
+                return Err(too_large());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(Image {
+            mime: mime.into(),
+            bytes,
+        })
+    }
+
+    pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {
+        let resp = self
+            .http
+            .post(self.endpoint(&format!("api/webhook/{webhook_id}"))?)
+            .json(body)
+            .send()
+            .await
+            .map_err(net_err)?;
+        let status = resp.status().as_u16();
+        let text = resp.text().await.map_err(net_err)?;
+        parse_webhook_response(status, &text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_http_and_https_only() {
+        assert!(parse_base_url("http://127.0.0.1:8123").is_ok());
+        assert!(parse_base_url(" https://ha.example.org/ ").is_ok());
+        assert!(parse_base_url("file:///etc/passwd").is_err());
+        assert!(parse_base_url("ha.local:8123").is_err());
+    }
+
+    #[test]
+    fn image_paths_resolve_against_ha_and_only_ha_gets_the_token() {
+        let base = parse_base_url("http://127.0.0.1:8123").unwrap();
+        let (u, own) = resolve_image(&base, "/api/camera_proxy/camera.door").unwrap();
+        assert_eq!(
+            u.as_str(),
+            "http://127.0.0.1:8123/api/camera_proxy/camera.door"
+        );
+        assert!(own);
+        let (_, own) = resolve_image(&base, "https://example.org/cat.png").unwrap();
+        assert!(!own);
+        let (_, own) = resolve_image(&base, "http://127.0.0.1:9999/x.png").unwrap();
+        assert!(!own, "other port is another origin");
+        assert!(resolve_image(&base, "file:///etc/passwd").is_err());
+    }
+
+    #[test]
+    fn only_raster_image_types_are_accepted() {
+        assert_eq!(image_mime("image/PNG; charset=binary"), Some("image/png"));
+        assert_eq!(image_mime("image/jpeg"), Some("image/jpeg"));
+        assert_eq!(image_mime("image/svg+xml"), None);
+        assert_eq!(image_mime("text/html"), None);
+        assert_eq!(image_mime(""), None);
+    }
+
+    #[tokio::test]
+    async fn external_image_urls_are_refused_unless_allowed() {
+        let c = HaClient::new("http://127.0.0.1:1").unwrap();
+        let err = c
+            .fetch_image("t", "https://example.org/cat.png", false)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, HaError::InvalidUrl(_)), "{err}");
+    }
+
+    #[test]
+    fn image_data_url_and_extension() {
+        let img = Image {
+            mime: "image/png".into(),
+            bytes: vec![1, 2, 3],
+        };
+        assert_eq!(img.data_url(), "data:image/png;base64,AQID");
+        assert_eq!(img.extension(), "png");
+        let jpg = Image {
+            mime: "image/jpeg; charset=binary".into(),
+            bytes: vec![],
+        };
+        assert_eq!(jpg.extension(), "jpg");
+    }
+
+    #[tokio::test]
+    async fn network_errors_do_not_contain_the_webhook_id() {
+        // Port 1 on localhost is closed, so this fails fast with a connect error.
+        let c = HaClient::new("http://127.0.0.1:1").unwrap();
+        let err = c
+            .webhook("secret-webhook-id", &serde_json::json!({}))
+            .await
+            .unwrap_err();
+        assert!(matches!(err, HaError::Network(_)));
+        assert!(!err.to_string().contains("secret-webhook-id"), "{err}");
+    }
+
+    #[test]
+    fn endpoint_joins_without_double_slash() {
+        let c = HaClient::new("http://127.0.0.1:8123/").unwrap();
+        assert_eq!(
+            c.endpoint("api/webhook/abc").unwrap().as_str(),
+            "http://127.0.0.1:8123/api/webhook/abc"
+        );
+    }
+}

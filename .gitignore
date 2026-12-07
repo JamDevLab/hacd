@@ -1,0 +1,20 @@
+# Tools, temp files, cloned inspiration repos
+.tools/
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+# Node / Svelte
+node_modules/
+dist/
+.svelte-kit/
+# Local test HA state (contains its own tokens)
+dev/ha/config/
+# Editors / OS
+.vscode/
+.idea/
+*:Zone.Identifier
+.DS_Store
+build/
+.claude/worktrees/
+# Personal notes for the maintainer / agents
+CLAUDE.local.md

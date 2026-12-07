@@ -1,0 +1,280 @@
+//! Reads only what the user switched on and builds the sensor payloads.
+
+use super::desktop::{active_window_sensor, locked_sensor, volume_sensors};
+use super::hardware::{cpu_temperature_sensor, gpu_sensors};
+use super::media::now_playing_sensor;
+use super::network::{local_ip_sensor, rate_sensors};
+use super::power::battery_sensors;
+use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
+use super::system::{disk_sensor, system_sensors};
+use super::{FAST_IDS, SensorToggles};
+use crate::ha::webhook::Sensor;
+use crate::os::audio::{Audio, SystemAudio};
+use crate::os::battery::{BatteryInfo, SystemBattery};
+use crate::os::cpu_temp::{CpuTemperature, SysinfoCpuTemp};
+use crate::os::disk::{DiskUsage, SysinfoDisks};
+use crate::os::gpu::{GpuInfo, SystemGpu};
+use crate::os::idle::{IdleTime, SystemIdle};
+use crate::os::media::{NowPlaying, SystemMedia};
+use crate::os::network::{NetworkInfo, SysinfoNetwork};
+use crate::os::presence::{Presence, SystemPresence};
+use crate::os::session::{Session, SystemSession};
+use crate::os::window::{ActiveWindow, SystemWindow};
+use crate::os::{OsError, SysinfoSystem, SystemInfo};
+
+/// All OS readers. A sensor whose reader fails or finds no hardware is simply left out.
+pub struct Sources {
+    pub system: Box<dyn SystemInfo>,
+    pub idle: Box<dyn IdleTime>,
+    pub battery: Box<dyn BatteryInfo>,
+    pub disk: Box<dyn DiskUsage>,
+    pub cpu_temp: Box<dyn CpuTemperature>,
+    pub gpu: Box<dyn GpuInfo>,
+    pub network: Box<dyn NetworkInfo>,
+    pub presence: Box<dyn Presence>,
+    pub session: Box<dyn Session>,
+    pub window: Box<dyn ActiveWindow>,
+    pub audio: Box<dyn Audio>,
+    pub media: Box<dyn NowPlaying>,
+}
+
+impl Sources {
+    pub fn real() -> Result<Self, OsError> {
+        Ok(Self {
+            system: Box::new(SysinfoSystem::new()?),
+            idle: Box::new(SystemIdle),
+            battery: Box::new(SystemBattery),
+            disk: Box::new(SysinfoDisks::new()?),
+            cpu_temp: Box::new(SysinfoCpuTemp::default()),
+            gpu: Box::new(SystemGpu::default()),
+            network: Box::new(SysinfoNetwork::new()?),
+            presence: Box::new(SystemPresence),
+            session: Box::new(SystemSession),
+            window: Box::new(SystemWindow),
+            audio: Box::new(SystemAudio),
+            media: Box::new(SystemMedia),
+        })
+    }
+
+    /// Enabled sensors that this system can report. `slow` adds everything except camera and
+    /// microphone and now playing, which are cheap to poll and always included when enabled.
+    pub fn collect(&mut self, on: &SensorToggles, slow: bool) -> Vec<Sensor> {
+        let wants = |ids: &[&str]| ids.iter().any(|id| on.is_on(id));
+        let mut out = Vec::new();
+        if slow {
+            if wants(&["cpu_usage", "memory_usage", "last_boot"]) {
+                out.extend(system_sensors(&self.system.read()));
+            }
+            if wants(&["disk_usage"]) {
+                out.extend(self.disk.system_disk().map(|d| disk_sensor(&d)));
+            }
+            if wants(&["cpu_temperature"]) {
+                out.extend(self.cpu_temp.celsius().map(cpu_temperature_sensor));
+            }
+            if wants(&["gpu_temperature", "gpu_load"]) {
+                out.extend(self.gpu.read().iter().flat_map(gpu_sensors));
+            }
+            if wants(&["battery_level", "battery_charging"])
+                && let Ok(Some(b)) = self.battery.read()
+            {
+                out.extend(battery_sensors(&b));
+            }
+            if wants(&["local_ip"]) {
+                out.extend(self.network.local_ipv4().map(local_ip_sensor));
+            }
+            if wants(&["network_received", "network_sent"]) {
+                out.extend(self.network.rates().iter().flat_map(rate_sensors));
+            }
+            if wants(&["idle_time", "user_active"])
+                && let Ok(secs) = self.idle.idle_seconds()
+            {
+                out.extend(idle_sensors(secs));
+            }
+            if wants(&["session_locked"])
+                && let Ok(locked) = self.session.is_locked()
+            {
+                out.push(locked_sensor(locked));
+            }
+            if wants(&["active_window"])
+                && let Ok(w) = self.window.read()
+            {
+                out.push(active_window_sensor(&w));
+            }
+            if wants(&["volume_level", "volume_muted"])
+                && let Ok(v) = self.audio.read()
+            {
+                out.extend(volume_sensors(&v));
+            }
+        }
+        if wants(&FAST_IDS) {
+            if let Ok(v) = self.presence.camera_in_use() {
+                out.push(camera_sensor(v));
+            }
+            if let Ok(v) = self.presence.microphone_in_use() {
+                out.push(microphone_sensor(v));
+            }
+            if on.is_on("now_playing")
+                && let Ok(m) = self.media.read()
+            {
+                out.push(now_playing_sensor(m.as_ref()));
+            }
+        }
+        out.retain(|s| on.is_on(s.unique_id));
+        out
+    }
+
+    /// Ids this system can report, independent of what is switched on (for the sensor list).
+    pub fn available_ids(&mut self) -> Vec<&'static str> {
+        self.collect(&SensorToggles::all_on(), true)
+            .iter()
+            .map(|s| s.unique_id)
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::os::SystemReading;
+    use crate::os::audio::{MockAudio, VolumeReading};
+    use crate::os::battery::{BatteryReading, MockBattery};
+    use crate::os::cpu_temp::MockCpuTemp;
+    use crate::os::disk::{DiskReading, MockDisk};
+    use crate::os::gpu::{GpuReading, MockGpu};
+    use crate::os::idle::MockIdle;
+    use crate::os::media::MockMedia;
+    use crate::os::network::{MockNetwork, NetRates};
+    use crate::os::presence::MockPresence;
+    use crate::os::session::MockSession;
+    use crate::os::window::{MockWindow, WindowInfo};
+
+    struct FixedSystem;
+    impl SystemInfo for FixedSystem {
+        fn read(&mut self) -> SystemReading {
+            SystemReading {
+                cpu_percent: 1.0,
+                memory_used_percent: 2.0,
+                boot_time: Some(0),
+            }
+        }
+    }
+
+    fn sources() -> Sources {
+        Sources {
+            system: Box::new(FixedSystem),
+            idle: Box::new(MockIdle(Some(10))),
+            battery: Box::new(MockBattery(Some(BatteryReading {
+                percent: 50,
+                charging: false,
+            }))),
+            disk: Box::new(MockDisk(Some(DiskReading {
+                total_bytes: 100,
+                free_bytes: 40,
+            }))),
+            cpu_temp: Box::new(MockCpuTemp(Some(50.0))),
+            gpu: Box::new(MockGpu(Some(GpuReading {
+                temp_c: Some(60.0),
+                load_percent: Some(10.0),
+            }))),
+            network: Box::new(MockNetwork {
+                ip: Some([10, 0, 0, 2].into()),
+                rates: Some(NetRates {
+                    received_kbps: 1.0,
+                    sent_kbps: 2.0,
+                }),
+            }),
+            presence: Box::new(MockPresence {
+                camera: Some(true),
+                microphone: Some(false),
+            }),
+            session: Box::new(MockSession(Some(false))),
+            window: Box::new(MockWindow(Some(WindowInfo {
+                title: "Doc".into(),
+                process: "app.exe".into(),
+            }))),
+            audio: Box::new(MockAudio(Some(VolumeReading {
+                percent: 40,
+                muted: false,
+            }))),
+            media: Box::new(MockMedia(Some(None))),
+        }
+    }
+
+    fn ids(v: &[Sensor]) -> Vec<&str> {
+        v.iter().map(|s| s.unique_id).collect()
+    }
+
+    #[test]
+    fn defaults_read_only_the_old_three() {
+        let v = sources().collect(&SensorToggles::default(), true);
+        assert_eq!(ids(&v), ["cpu_usage", "memory_usage", "last_boot"]);
+    }
+
+    #[test]
+    fn everything_on_gives_every_catalog_sensor() {
+        let mut s = sources();
+        let mut got = s.available_ids();
+        got.sort();
+        let mut want: Vec<_> = super::super::CATALOG.iter().map(|d| d.id).collect();
+        want.sort();
+        assert_eq!(got, want);
+    }
+
+    #[test]
+    fn single_toggle_returns_only_that_sensor() {
+        let mut t = SensorToggles::default();
+        t.set("cpu_usage", false);
+        t.set("memory_usage", false);
+        t.set("last_boot", false);
+        t.set("battery_charging", true);
+        assert_eq!(ids(&sources().collect(&t, true)), ["battery_charging"]);
+    }
+
+    #[test]
+    fn fast_round_only_reads_the_fast_sensors() {
+        let mut t = SensorToggles::all_on();
+        t.set("microphone_in_use", false);
+        let v = sources().collect(&t, false);
+        assert_eq!(ids(&v), ["camera_in_use", "now_playing"]);
+        assert_eq!(v[0].state, serde_json::json!(true));
+    }
+
+    #[test]
+    fn unsupported_and_missing_hardware_are_left_out() {
+        let mut s = sources();
+        s.idle = Box::new(MockIdle(None));
+        s.battery = Box::new(MockBattery(None));
+        s.disk = Box::new(MockDisk(None));
+        s.cpu_temp = Box::new(MockCpuTemp(None));
+        s.gpu = Box::new(MockGpu(None));
+        s.presence = Box::new(MockPresence {
+            camera: None,
+            microphone: None,
+        });
+        s.session = Box::new(MockSession(None));
+        s.window = Box::new(MockWindow(None));
+        s.audio = Box::new(MockAudio(None));
+        s.media = Box::new(MockMedia(None));
+        let got = s.available_ids();
+        for id in [
+            "session_locked",
+            "active_window",
+            "volume_level",
+            "volume_muted",
+            "now_playing",
+            "idle_time",
+            "user_active",
+            "battery_level",
+            "battery_charging",
+            "disk_usage",
+            "cpu_temperature",
+            "gpu_temperature",
+            "gpu_load",
+            "camera_in_use",
+            "microphone_in_use",
+        ] {
+            assert!(!got.contains(&id), "{id}");
+        }
+        assert!(got.contains(&"local_ip"));
+    }
+}

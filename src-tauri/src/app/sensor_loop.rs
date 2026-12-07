@@ -1,0 +1,155 @@
+//! Periodic sensor sending: register once, then send only changed values.
+
+use super::status::{Part, set_sensor_status};
+use super::util::lock;
+use super::{AppState, EVENT_SENSORS, SensorsView, unix_now, windows};
+use crate::ha::HaError;
+use crate::ha::client::HaClient;
+use crate::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
+use crate::ha::ws::resumed_from_sleep;
+use crate::sensors::{ChangeTracker, Registrations, SensorToggles, Sources};
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant, SystemTime};
+use tauri::{AppHandle, Manager};
+
+const SLOW_INTERVAL: Duration = Duration::from_secs(30);
+/// Camera and microphone are checked this often, but only while one of them is switched on.
+const FAST_INTERVAL: Duration = Duration::from_secs(5);
+
+fn toggles(app: &AppHandle) -> SensorToggles {
+    lock(&app.state::<AppState>().settings).sensors.clone()
+}
+
+pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
+    let sources = match Sources::real() {
+        Ok(s) => s,
+        Err(e) => return set_sensor_status(&app, Part::Error(e.to_string())),
+    };
+    // Readers do blocking OS calls (/proc, registry), so they live in a blocking task per round.
+    let mut sources = Some(sources);
+    let mut tracker = ChangeTracker::default();
+    let mut regs = Registrations::default();
+    let mut last_slow: Option<Instant> = None;
+    let mut last_toggles = SensorToggles::default();
+    let mut last_round = SystemTime::now();
+    let mut last_ok = true;
+    loop {
+        let on = toggles(&app);
+        let slow = last_slow.is_none_or(|t| t.elapsed() >= SLOW_INTERVAL) || on != last_toggles;
+        let mut src = match sources.take() {
+            Some(s) => s,
+            // The previous round panicked and took its readers with it.
+            None => match Sources::real() {
+                Ok(s) => s,
+                Err(e) => return set_sensor_status(&app, Part::Error(e.to_string())),
+            },
+        };
+        let on_read = on.clone();
+        let read = tauri::async_runtime::spawn_blocking(move || {
+            let built = src.collect(&on_read, slow);
+            (src, built)
+        })
+        .await;
+        let Ok((src_back, built)) = read else {
+            log::error!("sensors: reading panicked, skipping this round");
+            set_sensor_status(&app, Part::Error("sensor reading failed".into()));
+            tokio::time::sleep(SLOW_INTERVAL).await;
+            continue;
+        };
+        sources = Some(src_back);
+        if slow {
+            last_slow = Some(Instant::now());
+        }
+        last_toggles = on.clone();
+
+        let result = async {
+            for s in regs.plan(&built, &on) {
+                client
+                    .webhook(&webhook_id, &register_sensor_body(&s))
+                    .await?;
+                regs.confirm(&s);
+            }
+            let changed = tracker.changed(built);
+            if changed.is_empty() {
+                return Ok(());
+            }
+            let resp = client
+                .webhook(&webhook_id, &update_sensor_states_body(&changed))
+                .await?;
+            if !not_registered_ids(&resp).is_empty() {
+                // HA lost some sensors (e.g. deleted by the user): register again next round.
+                regs.forget_registered();
+                tracker.reset();
+            }
+            Ok::<(), HaError>(())
+        }
+        .await;
+
+        match result {
+            Ok(()) => {
+                if !last_ok {
+                    log::info!("sensors: sending again");
+                }
+                last_ok = true;
+                let view = SensorsView {
+                    sent_at: unix_now(),
+                    sensors: regs.current(&on),
+                };
+                *lock(&app.state::<AppState>().sensors) = Some(view.clone());
+                windows::emit_ui(&app, EVENT_SENSORS, view);
+                set_sensor_status(&app, Part::Ok);
+            }
+            // HA answers the same way while it is still starting (webhook not yet loaded), so
+            // keep retrying instead of giving up: a real removal just stays in this state.
+            Err(HaError::RegistrationGone) => {
+                if last_ok {
+                    log::warn!(
+                        "sensors: webhook unknown to Home Assistant (restarting or device removed)"
+                    );
+                }
+                last_ok = false;
+                tracker.reset();
+                regs.forget_registered();
+                set_sensor_status(
+                    &app,
+                    Part::Error(
+                        "Home Assistant does not know this device right now (restarting, or removed: then connect again)".into(),
+                    ),
+                );
+            }
+            Err(e) => {
+                // Network hiccup: resend everything once HA is reachable again.
+                tracker.reset();
+                if last_ok {
+                    log::warn!("sensors: {e}");
+                }
+                last_ok = false;
+                set_sensor_status(&app, Part::Error(e.to_string()));
+            }
+        }
+        let tick = if on.any_fast() {
+            FAST_INTERVAL
+        } else {
+            SLOW_INTERVAL
+        };
+        let wake = &app.state::<AppState>().sensor_wake;
+        tokio::select! {
+            () = tokio::time::sleep(tick) => {}
+            () = wake.notified() => {}
+        }
+        if app
+            .state::<AppState>()
+            .resend_sensors
+            .swap(false, Ordering::Relaxed)
+        {
+            tracker.reset();
+        }
+        let now = SystemTime::now();
+        if resumed_from_sleep(last_round, now, tick) {
+            log::info!("sensors: resumed from sleep, resending all values");
+            tracker.reset();
+            last_slow = None;
+        }
+        last_round = now;
+    }
+}

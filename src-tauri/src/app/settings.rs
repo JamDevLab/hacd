@@ -1,0 +1,234 @@
+//! Non-secret settings, stored as JSON in the app config dir. Add fields with
+//! `#[serde(default)]`, never rename (see CLAUDE.md "Must not break").
+
+use crate::actions::{CustomAction, EnabledCommands};
+use crate::sensors::SensorToggles;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Where pushed notifications appear.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationStyle {
+    /// OS notification center; falls back to `Window` where none is available.
+    #[default]
+    System,
+    /// Our own toast window.
+    Window,
+}
+
+/// What a left click on the tray icon opens.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum TrayClick {
+    #[default]
+    Panel,
+    Dashboard,
+}
+
+/// Tray icon look: the blue app icon or a white glyph for dark taskbars.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum TrayIconStyle {
+    #[default]
+    Color,
+    White,
+}
+
+/// A global key (combination) that calls one fixed service on an HA entity.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Hotkey {
+    /// Accelerator in the format of `tauri-plugin-global-shortcut`, e.g. `Pause` or `Ctrl+Alt+KeyL`.
+    pub keys: String,
+    pub entity_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Settings {
+    #[serde(default)]
+    pub ha_url: String,
+    #[serde(default)]
+    pub device_name: String,
+    /// Generated once per install; HA dedupes the device on it.
+    #[serde(default)]
+    pub device_id: String,
+    #[serde(default)]
+    pub notification_style: NotificationStyle,
+    /// Built-in PC commands HA may trigger. All off by default.
+    #[serde(default)]
+    pub commands: EnabledCommands,
+    /// Programs HA may start by id (`command_run`).
+    #[serde(default)]
+    pub custom_commands: Vec<CustomAction>,
+    #[serde(default)]
+    pub hotkeys: Vec<Hotkey>,
+    /// Entity ids shown in the overview, the quick panel and first in the search overlay.
+    #[serde(default)]
+    pub favorites: Vec<String>,
+    /// Domains the search overlay lists; empty = all supported domains. Favorites always show.
+    #[serde(default)]
+    pub search_domains: Vec<String>,
+    /// Opens the search overlay; empty = off.
+    #[serde(default = "default_overlay_hotkey")]
+    pub overlay_hotkey: String,
+    /// The tray dashboard window; never created while off.
+    #[serde(default)]
+    pub dashboard_enabled: bool,
+    /// Empty = the HA URL. Relative (`/lovelace/pc`, `?kiosk`) or absolute on the HA origin.
+    #[serde(default)]
+    pub dashboard_url: String,
+    /// Logical pixels; `None` = default size.
+    #[serde(default)]
+    pub dashboard_size: Option<(u32, u32)>,
+    #[serde(default = "default_true")]
+    pub dashboard_hide_on_blur: bool,
+    #[serde(default)]
+    pub tray_click: TrayClick,
+    #[serde(default)]
+    pub tray_icon: TrayIconStyle,
+    /// Which sensors are sent; the first three are on by default, all others off.
+    #[serde(default)]
+    pub sensors: SensorToggles,
+    /// Notification images from other hosts than HA; off = only images served by HA itself.
+    #[serde(default)]
+    pub allow_external_images: bool,
+    /// One background update check per start.
+    #[serde(default = "default_true")]
+    pub check_updates_on_start: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_overlay_hotkey() -> String {
+    "Ctrl+Shift+KeyH".into()
+}
+
+impl Default for Settings {
+    /// Same as an empty settings file, so fresh installs get the serde defaults too.
+    fn default() -> Self {
+        serde_json::from_str("{}").expect("all settings fields have defaults")
+    }
+}
+
+impl Settings {
+    pub fn path(config_dir: &Path) -> PathBuf {
+        config_dir.join("settings.json")
+    }
+
+    /// Missing or unreadable file gives defaults with a fresh device id.
+    pub fn load(path: &Path) -> Self {
+        let mut s: Settings = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        if s.device_id.is_empty() {
+            s.device_id = uuid::Uuid::new_v4().to_string();
+        }
+        s
+    }
+
+    pub fn save(&self, path: &Path) -> std::io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_string_pretty(self)?)?;
+        // Rename is atomic, so a crash never leaves a half-written file.
+        std::fs::rename(tmp, path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_file_gives_defaults_with_device_id() {
+        let s = Settings::load(Path::new("/nonexistent/settings.json"));
+        assert_eq!(s.ha_url, "");
+        assert_eq!(s.device_id.len(), 36);
+    }
+
+    #[test]
+    fn save_and_load_roundtrip_keeps_device_id() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.tools/test-tmp")
+            .join(uuid::Uuid::new_v4().to_string());
+        let path = Settings::path(&dir);
+        let s = Settings {
+            ha_url: "http://127.0.0.1:8123".into(),
+            device_name: "PC".into(),
+            device_id: "abc".into(),
+            notification_style: NotificationStyle::Window,
+            commands: EnabledCommands {
+                lock: true,
+                ..Default::default()
+            },
+            custom_commands: vec![CustomAction {
+                id: "backup".into(),
+                program: "backup.sh".into(),
+                args: vec!["--fast".into()],
+            }],
+            hotkeys: vec![Hotkey {
+                keys: "Pause".into(),
+                entity_id: "light.desk".into(),
+            }],
+            favorites: vec!["light.desk".into()],
+            search_domains: vec!["light".into(), "scene".into()],
+            overlay_hotkey: String::new(),
+            dashboard_enabled: true,
+            dashboard_url: "?kiosk".into(),
+            dashboard_size: Some((800, 600)),
+            dashboard_hide_on_blur: false,
+            tray_click: TrayClick::Dashboard,
+            tray_icon: TrayIconStyle::White,
+            sensors: {
+                let mut t = SensorToggles::default();
+                t.set("idle_time", true);
+                t.set("cpu_usage", false);
+                t
+            },
+            check_updates_on_start: false,
+            allow_external_images: true,
+        };
+        s.save(&path).unwrap();
+        assert_eq!(Settings::load(&path), s);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn external_images_are_off_by_default() {
+        assert!(!Settings::default().allow_external_images);
+    }
+
+    #[test]
+    fn update_check_on_start_defaults_to_true() {
+        assert!(Settings::default().check_updates_on_start);
+        let s: Settings = serde_json::from_str(r#"{"check_updates_on_start":false}"#).unwrap();
+        assert!(!s.check_updates_on_start);
+    }
+
+    #[test]
+    fn unknown_and_missing_fields_are_tolerated() {
+        let s: Settings = serde_json::from_str(r#"{"ha_url":"x","future":1}"#).unwrap();
+        assert_eq!(s.ha_url, "x");
+        assert_eq!(s.device_name, "");
+        assert_eq!(s.notification_style, NotificationStyle::System);
+        assert_eq!(s.commands, EnabledCommands::default());
+        assert!(s.custom_commands.is_empty());
+        assert!(s.hotkeys.is_empty());
+        assert!(s.favorites.is_empty());
+        assert!(s.search_domains.is_empty());
+        assert_eq!(s.overlay_hotkey, "Ctrl+Shift+KeyH");
+        assert!(!s.dashboard_enabled);
+        assert_eq!(s.dashboard_url, "");
+        assert_eq!(s.dashboard_size, None);
+        assert!(s.dashboard_hide_on_blur);
+        assert_eq!(s.tray_click, TrayClick::Panel);
+        assert_eq!(s.tray_icon, TrayIconStyle::Color);
+        assert!(s.sensors.is_on("cpu_usage") && !s.sensors.is_on("idle_time"));
+        assert_eq!(Settings::default().overlay_hotkey, "Ctrl+Shift+KeyH");
+    }
+}

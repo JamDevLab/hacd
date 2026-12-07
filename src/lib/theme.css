@@ -1,0 +1,50 @@
+/* Design tokens. Every color, spacing, radius and font size lives here; components only use var(--...). */
+:root {
+  --brand: #18bcf2; /* app icon tile; decorative only (too light for text) */
+
+  --bg: #f3f5f7;
+  --sidebar: #e8ecf0;
+  --surface: #ffffff;
+  --fg: #1c1f24;
+  --muted: #566070;
+  --border: #d0d6de;
+  --accent: #0a6fa8;
+  --on-accent: #ffffff;
+  --ok: #17702f;
+  --warn: #8a5a00;
+  --err: #b3261e;
+  --shadow: 0 1px 3px rgb(0 0 0 / 15%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --radius-control: 4px;
+  --radius-card: 8px;
+
+  --font-sm: 12px;
+  --font-md: 14px;
+  --font-lg: 16px;
+  --font-xl: 20px;
+  --font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1d21;
+    --sidebar: #141619;
+    --surface: #26292e;
+    --fg: #e8eaed;
+    --muted: #a0a7b0;
+    --border: #3c4048;
+    --accent: #4fc3f7;
+    --on-accent: #0b1620;
+    --ok: #6fcf8a;
+    --warn: #f2c260;
+    --err: #f28b82;
+    --shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  }
+}

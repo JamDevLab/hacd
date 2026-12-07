@@ -1,0 +1,122 @@
+//! Which sensors HA has been told about, so switching one off re-registers it as disabled
+//! (`register_sensor` with `disabled: true`, docs/research/ha-protocol.md `register_sensor`).
+
+use super::{CATALOG, SensorToggles};
+use crate::ha::webhook::Sensor;
+use std::collections::{HashMap, HashSet};
+
+#[derive(Default)]
+pub struct Registrations {
+    /// Newest reading per sensor; needed to re-register a sensor that was switched off.
+    latest: HashMap<&'static str, Sensor>,
+    /// Registered as enabled in this session.
+    enabled: HashSet<&'static str>,
+}
+
+impl Registrations {
+    /// Registrations to send before the next update: newly enabled sensors with `disabled: false`
+    /// (lifts a disable by us, never a disable by the user) and, only for sensors HA already
+    /// knows, switched-off ones with `disabled: true`.
+    pub fn plan(&mut self, built: &[Sensor], toggles: &SensorToggles) -> Vec<Sensor> {
+        for s in built {
+            self.latest.insert(s.unique_id, s.clone());
+        }
+        let mut plan: Vec<Sensor> = built
+            .iter()
+            .filter(|s| !self.enabled.contains(s.unique_id))
+            .map(|s| s.clone().disabled(false))
+            .collect();
+        plan.extend(
+            CATALOG
+                .iter()
+                .filter(|d| self.enabled.contains(d.id) && !toggles.is_on(d.id))
+                .filter_map(|d| self.latest.get(d.id))
+                .map(|s| s.clone().disabled(true)),
+        );
+        plan
+    }
+
+    /// Call after HA accepted the registration.
+    pub fn confirm(&mut self, sensor: &Sensor) {
+        if sensor.disabled == Some(true) {
+            self.enabled.remove(sensor.unique_id);
+        } else {
+            self.enabled.insert(sensor.unique_id);
+        }
+    }
+
+    /// HA lost the sensors (or we reconnected): register everything again.
+    pub fn forget_registered(&mut self) {
+        self.enabled.clear();
+    }
+
+    /// Latest values of the switched-on sensors in catalog order, for the UI.
+    pub fn current(&self, toggles: &SensorToggles) -> Vec<Sensor> {
+        CATALOG
+            .iter()
+            .filter(|d| toggles.is_on(d.id))
+            .filter_map(|d| self.latest.get(d.id).cloned())
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ha::webhook::SensorType;
+    use serde_json::json;
+
+    fn s(id: &'static str) -> Sensor {
+        Sensor::new(SensorType::Sensor, id, id, "mdi:x", json!(1))
+    }
+
+    #[test]
+    fn first_round_registers_enabled_sensors_once() {
+        let mut r = Registrations::default();
+        let t = SensorToggles::default();
+        let plan = r.plan(&[s("cpu_usage")], &t);
+        assert_eq!(plan.len(), 1);
+        assert_eq!(plan[0].disabled, Some(false));
+        r.confirm(&plan[0]);
+        assert!(r.plan(&[s("cpu_usage")], &t).is_empty());
+    }
+
+    #[test]
+    fn switching_off_registers_as_disabled_once() {
+        let mut r = Registrations::default();
+        let mut t = SensorToggles::default();
+        for p in r.plan(&[s("cpu_usage"), s("memory_usage")], &t) {
+            r.confirm(&p);
+        }
+        t.set("memory_usage", false);
+        let plan = r.plan(&[s("cpu_usage")], &t);
+        assert_eq!(
+            (plan[0].unique_id, plan[0].disabled),
+            ("memory_usage", Some(true))
+        );
+        r.confirm(&plan[0]);
+        assert!(r.plan(&[s("cpu_usage")], &t).is_empty());
+        assert_eq!(r.current(&t).len(), 1);
+    }
+
+    #[test]
+    fn never_registered_sensor_is_not_registered_as_disabled() {
+        let mut r = Registrations::default();
+        assert!(
+            r.plan(&[s("cpu_usage")], &SensorToggles::default())
+                .iter()
+                .all(|p| p.disabled == Some(false))
+        );
+    }
+
+    #[test]
+    fn forgetting_registers_again() {
+        let mut r = Registrations::default();
+        let t = SensorToggles::default();
+        for p in r.plan(&[s("cpu_usage")], &t) {
+            r.confirm(&p);
+        }
+        r.forget_registered();
+        assert_eq!(r.plan(&[s("cpu_usage")], &t).len(), 1);
+    }
+}

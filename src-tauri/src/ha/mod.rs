@@ -1,0 +1,31 @@
+//! Home Assistant protocol: mobile_app registration and webhook payloads.
+//! No Tauri imports here; field names follow docs/research/ha-protocol.md.
+
+pub mod client;
+pub mod dashboard;
+pub mod entities;
+pub mod link;
+pub mod push;
+pub mod registration;
+pub mod webhook;
+pub mod ws;
+pub mod ws_client;
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum HaError {
+    #[error("invalid Home Assistant URL: {0}")]
+    InvalidUrl(String),
+    #[error("Home Assistant rejected the token (HTTP 401)")]
+    Unauthorized,
+    /// Webhook answered 410 or an empty 200: the device was removed in HA or re-registered.
+    #[error("registration is no longer valid in Home Assistant")]
+    RegistrationGone,
+    #[error("unexpected response from Home Assistant: HTTP {status}")]
+    UnexpectedStatus { status: u16 },
+    #[error("network error: {0}")]
+    Network(String),
+    #[error("invalid response: {0}")]
+    InvalidResponse(String),
+}

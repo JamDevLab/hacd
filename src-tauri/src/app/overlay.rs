@@ -1,0 +1,59 @@
+//! Search overlay: created on its global hotkey, destroyed on Escape, focus loss or an action.
+
+use super::windows::{Area, OVERLAY_WINDOW, builder, monitor_at};
+use tauri::{AppHandle, Manager, PhysicalPosition};
+
+/// Hotkey handler: runs off the main thread (creating a window there can deadlock on Windows).
+pub fn open_async(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(e) = toggle(&app) {
+            log::error!("could not open overlay: {e}");
+        }
+    });
+}
+
+fn toggle(app: &AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(OVERLAY_WINDOW) {
+        let _ = w.destroy();
+        return Ok(());
+    }
+    let window = builder(app, OVERLAY_WINDOW)?
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let cursor = app.cursor_position().ok();
+    if let Some(monitor) = monitor_at(app, cursor) {
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        let (x, y) = center(
+            (f64::from(size.width), f64::from(size.height)),
+            Area::work_area(&monitor),
+        );
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+    }
+    window.show().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())
+}
+
+fn center(size: (f64, f64), work: Area) -> (f64, f64) {
+    (
+        work.x + (work.w - size.0) / 2.0,
+        work.y + (work.h - size.1) / 2.0,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn centers_on_monitor_with_offset_origin() {
+        let work = Area {
+            x: 1920.0,
+            y: 0.0,
+            w: 1920.0,
+            h: 1040.0,
+        };
+        assert_eq!(center((640.0, 420.0), work), (1920.0 + 640.0, 310.0));
+    }
+}

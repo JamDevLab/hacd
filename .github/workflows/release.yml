@@ -1,0 +1,127 @@
+# For a tag vX.Y.Z: tests, builds the installers, signs them for the updater, and publishes
+# the release with SHA256SUMS.txt and latest.json. The release stays a draft until every file
+# is uploaded (needed for immutable releases).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check that the tag matches all versions and the updater key is set
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for v in "$(node -p "require('./package.json').version")" \
+                   "$(node -p "require('./src-tauri/tauri.conf.json').version")" \
+                   "$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)"; do
+            if [ "$v" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match version $v"
+              exit 1
+            fi
+          done
+          if grep -q PLACEHOLDER src-tauri/tauri.conf.json; then
+            echo "::error::plugins.updater.pubkey in tauri.conf.json is still a placeholder"
+            exit 1
+          fi
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh tools/release-notes.sh "${GITHUB_REF_NAME#v}" > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "HA Companion Desktop ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  build:
+    needs: draft
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundles: deb,appimage
+          - os: windows-latest
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Tauri system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libxdo-dev
+      - run: npm ci
+      - run: npm run check
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Build the installers
+        shell: bash
+        run: npm run tauri -- build --bundles ${{ matrix.bundles }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+      - name: Collect files with fixed names
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          out=release-files
+          mkdir "$out"
+          b=src-tauri/target/release/bundle
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "$b"/nsis/*-setup.exe "$out/hacd-$v-windows-x64-setup.exe"
+            cp "$b"/nsis/*-setup.exe.sig "$out/hacd-$v-windows-x64-setup.exe.sig"
+          else
+            cp "$b"/appimage/*.AppImage "$out/hacd-$v-linux-x64.AppImage"
+            cp "$b"/appimage/*.AppImage.sig "$out/hacd-$v-linux-x64.AppImage.sig"
+            cp "$b"/deb/*.deb "$out/hacd-$v-linux-x64.deb"
+          fi
+          ls -l "$out"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: |
+            release-files/*.exe
+            release-files/*.AppImage
+            release-files/*.deb
+      - name: Upload to the draft release
+        shell: bash
+        run: gh release upload "$GITHUB_REF_NAME" release-files/* --clobber
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - name: Checksums and updater manifest
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          mkdir assets
+          gh release download "$GITHUB_REF_NAME" --dir assets
+          node tools/latest-json.mjs "$v" assets > latest.json
+          (cd assets && sha256sum $(ls | grep -v '\.sig$') > ../SHA256SUMS.txt)
+          gh release upload "$GITHUB_REF_NAME" latest.json SHA256SUMS.txt --clobber
+      - name: Publish
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false

@@ -1,0 +1,1 @@
+{"cpu_usage": {"success": true}, "ram_usage": {"success": false, "error": {"code": "not_registered", "message": "Entity is not registered"}}}

@@ -1,0 +1,163 @@
+<script lang="ts">
+  // Toast window: shows notifications pushed by Home Assistant.
+  // Rust sends "toast-show"/"toast-clear" events; we report our height so Rust can size
+  // and place the window (height 0 hides it).
+  import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
+  import { onMount, tick } from "svelte";
+  import { t } from "$lib/i18n";
+
+  type Toast = {
+    id: number;
+    title: string;
+    message: string;
+    tag: string | null;
+    image_data: string | null;
+    actions: { action: string; title: string }[];
+  };
+
+  const MAX_VISIBLE = 3;
+  const AUTO_HIDE_MS = 10_000;
+
+  let toasts = $state<Toast[]>([]);
+  let stack: HTMLElement;
+
+  async function relayout() {
+    await tick(); // wait until Svelte has updated the DOM
+    await invoke("toast_layout", { height: toasts.length ? stack.offsetHeight : 0 });
+  }
+
+  function remove(id: number) {
+    toasts = toasts.filter((x) => x.id !== id);
+    relayout();
+  }
+
+  function add(toast: Toast) {
+    // Same tag replaces the older notification, like on the phone apps.
+    const rest = toast.tag ? toasts.filter((x) => x.tag !== toast.tag) : toasts;
+    toasts = [toast, ...rest].slice(0, MAX_VISIBLE);
+    // Notifications with buttons wait for the user, others disappear on their own.
+    if (toast.actions.length === 0) setTimeout(() => remove(toast.id), AUTO_HIDE_MS);
+    relayout();
+  }
+
+  async function press(toast: Toast, action: string) {
+    remove(toast.id);
+    // The countdown toast of a shutdown/restart: Cancel stays local and is not sent to HA.
+    if (action === "__cancel_command") return invoke("cancel_pending_command");
+    await invoke("notification_action", { action, tag: toast.tag });
+  }
+
+  onMount(() => {
+    const subs = [
+      listen<Toast>("toast-show", (e) => add(e.payload)),
+      listen<string>("toast-clear", (e) => {
+        toasts = toasts.filter((x) => x.tag !== e.payload);
+        relayout();
+      }),
+    ];
+    return () => subs.forEach((s) => s.then((off) => off()));
+  });
+</script>
+
+<div class="stack" bind:this={stack}>
+  {#each toasts as toast (toast.id)}
+    <article class="toast" role="alert">
+      <button class="close" aria-label={t.dismiss} onclick={() => remove(toast.id)}>×</button>
+      {#if toast.title}<h2>{toast.title}</h2>{/if}
+      <p>{toast.message}</p>
+      {#if toast.image_data}<img src={toast.image_data} alt="" />{/if}
+      {#if toast.actions.length}
+        <div class="actions">
+          {#each toast.actions as a}
+            <button onclick={() => press(toast, a.action)}>{a.title}</button>
+          {/each}
+        </div>
+      {/if}
+    </article>
+  {/each}
+</div>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1c1f24;
+    --muted: #5c6470;
+    --border: #c9ced6;
+    --accent: #03a9f4;
+    font-family: system-ui, sans-serif;
+    font-size: 14px;
+    color: var(--fg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #26292e;
+      --fg: #e8eaed;
+      --muted: #9aa0a8;
+      --border: #3c4048;
+    }
+  }
+  :global(body) {
+    margin: 0;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+  }
+  .toast {
+    position: relative;
+    padding: 12px 36px 12px 14px;
+    border-bottom: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+  }
+  h2 {
+    font-size: 1rem;
+    margin: 0 0 4px;
+  }
+  p {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+    max-height: 200px;
+    margin-top: 8px;
+    border-radius: 4px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+  .actions button {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .close {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+</style>

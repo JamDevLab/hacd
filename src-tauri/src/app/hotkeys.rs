@@ -1,0 +1,264 @@
+//! Global hotkeys bound to HA entities: a key press calls one fixed service (see
+//! `ha::entities::toggle_service`). The entity id comes from the local settings only.
+//!
+//! shortcut: Linux global hotkeys work on X11 only, not on Wayland (the compositor does not
+//! allow them); upgrade via the xdg-desktop-portal GlobalShortcuts API if Wayland matters.
+
+use super::settings::Hotkey;
+use super::{AppState, notifications, overlay, windows};
+use crate::ha::entities::{Entity, toggle_service};
+use crate::ha::link::HaLink;
+use crate::ha::push::Notification;
+use std::collections::HashSet;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
+/// Holding a key makes the OS repeat the press; one toggle per this window is enough.
+const DEBOUNCE: Duration = Duration::from_millis(500);
+
+/// Every `keys` must parse, be unique (also against the overlay key) and point at a supported
+/// entity domain. An empty overlay key means off.
+fn validate(hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    if !overlay.is_empty() {
+        let shortcut: Shortcut = overlay
+            .parse()
+            .map_err(|_| format!("Overlay hotkey (\"{overlay}\"): this key is not supported."))?;
+        seen.insert(shortcut.id());
+    }
+    for (i, h) in hotkeys.iter().enumerate() {
+        let n = i + 1;
+        let shortcut: Shortcut = h
+            .keys
+            .parse()
+            .map_err(|_| format!("Hotkey {n} (\"{}\"): this key is not supported.", h.keys))?;
+        if !seen.insert(shortcut.id()) {
+            return Err(format!(
+                "Hotkey {n} (\"{}\") is used twice (or equals the overlay hotkey).",
+                h.keys
+            ));
+        }
+        if toggle_service(&h.entity_id).is_none() {
+            return Err(format!(
+                "Hotkey {n}: \"{}\" is not a supported entity (light, switch, fan, input_boolean, automation, cover, media_player, scene, script, button, input_button).",
+                h.entity_id
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Registers `on_press` for `keys`, ignoring OS key repeat.
+fn bind(
+    app: &AppHandle,
+    keys: &str,
+    on_press: impl Fn(&AppHandle) + Send + Sync + 'static,
+) -> Result<(), String> {
+    let shortcut: Shortcut = keys.parse().map_err(|_| "invalid keys".to_string())?;
+    let last = Mutex::new(None::<Instant>);
+    app.global_shortcut()
+        .on_shortcut(shortcut, move |app, _, event| {
+            if event.state != ShortcutState::Pressed {
+                return;
+            }
+            let mut last = last.lock().unwrap();
+            if last.is_some_and(|t| t.elapsed() < DEBOUNCE) {
+                return;
+            }
+            *last = Some(Instant::now());
+            on_press(app);
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Replaces all registered hotkeys with the configured ones. Unparseable entries are skipped.
+pub fn apply(app: &AppHandle, hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
+    app.global_shortcut()
+        .unregister_all()
+        .map_err(|e| e.to_string())?;
+    let mut failed = Vec::new();
+    if !overlay.is_empty()
+        && let Err(e) = bind(app, overlay, overlay::open_async)
+    {
+        failed.push(format!("{overlay}: {e}"));
+    }
+    for h in hotkeys {
+        let (keys, entity_id) = (h.keys.clone(), h.entity_id.clone());
+        let result = bind(app, &h.keys, move |app| {
+            tauri::async_runtime::spawn(press(app.clone(), keys.clone(), entity_id.clone()));
+        });
+        if let Err(e) = result {
+            failed.push(format!("{}: {e}", h.keys));
+        }
+    }
+    if failed.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("could not register {}", failed.join("; ")))
+    }
+}
+
+async fn press(app: AppHandle, keys: String, entity_id: String) {
+    let link = app.state::<AppState>().link.clone();
+    match link.toggle(&entity_id).await {
+        Ok(()) => log::info!("hotkey {keys}: {entity_id} done"),
+        Err(e) => {
+            log::warn!("hotkey {keys}: {entity_id}: {e}");
+            let failure = Notification {
+                title: "HA Companion Desktop".into(),
+                message: format!("Hotkey {keys} ({entity_id}): {e}"),
+                tag: Some("hotkey-error".into()),
+                image: None,
+                actions: Vec::new(),
+            };
+            notifications::show(&app, failure).await;
+        }
+    }
+}
+
+/// Tells the open windows that entities changed, at most once per second (resource principle).
+pub async fn entities_feed(app: AppHandle, link: HaLink) {
+    loop {
+        link.changed.notified().await;
+        windows::emit_ui(&app, super::EVENT_ENTITIES, ());
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
+/// Entities a hotkey can control, for the picker. Empty while HA is not connected.
+#[tauri::command]
+pub fn get_entities(state: State<'_, AppState>) -> Vec<Entity> {
+    state
+        .link
+        .entities()
+        .into_iter()
+        .filter(|e| toggle_service(&e.entity_id).is_some())
+        .collect()
+}
+
+/// The recorder asks before taking a key: some (e.g. `IntlBackslash`, the <> key) cannot be global hotkeys.
+#[tauri::command]
+pub fn hotkey_supported(keys: String) -> bool {
+    keys.parse::<Shortcut>().is_ok()
+}
+
+#[tauri::command]
+pub fn get_hotkeys(state: State<'_, AppState>) -> Vec<Hotkey> {
+    state.settings.lock().unwrap().hotkeys.clone()
+}
+
+#[tauri::command]
+pub fn get_overlay_hotkey(state: State<'_, AppState>) -> String {
+    state.settings.lock().unwrap().overlay_hotkey.clone()
+}
+
+#[tauri::command]
+pub fn set_hotkeys(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    hotkeys: Vec<Hotkey>,
+    overlay_hotkey: String,
+) -> Result<(), String> {
+    let overlay_hotkey = overlay_hotkey.trim().to_string();
+    let hotkeys: Vec<Hotkey> = hotkeys
+        .into_iter()
+        .map(|h| Hotkey {
+            keys: h.keys.trim().into(),
+            entity_id: h.entity_id.trim().into(),
+        })
+        .collect();
+    validate(&hotkeys, &overlay_hotkey)?;
+    {
+        let mut s = state.settings.lock().unwrap();
+        s.hotkeys = hotkeys.clone();
+        s.overlay_hotkey = overlay_hotkey.clone();
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
+    apply(&app, &hotkeys, &overlay_hotkey).map_err(|e| format!("Saved, but {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hk(keys: &str, entity_id: &str) -> Hotkey {
+        Hotkey {
+            keys: keys.into(),
+            entity_id: entity_id.into(),
+        }
+    }
+
+    #[test]
+    fn single_keys_and_combinations_parse() {
+        for keys in [
+            "Pause",
+            "F13",
+            "F24",
+            "Ctrl+Alt+KeyL",
+            "Ctrl+Shift+Super+Digit1",
+            "MediaPlayPause",
+        ] {
+            assert!(keys.parse::<Shortcut>().is_ok(), "{keys}");
+        }
+        // Modifiers must come first, and a key is required.
+        for keys in ["", "Ctrl+", "KeyL+Ctrl", "Ctrl+Alt", "Banana"] {
+            assert!(keys.parse::<Shortcut>().is_err(), "{keys:?}");
+        }
+        let pause: Shortcut = "Pause".parse().unwrap();
+        assert_eq!(pause.mods, Default::default(), "Pause needs no modifier");
+    }
+
+    #[test]
+    fn validate_accepts_good_list() {
+        assert!(
+            validate(
+                &[
+                    hk("Pause", "light.desk"),
+                    hk("Ctrl+Alt+KeyL", "scene.movie")
+                ],
+                "Ctrl+Shift+KeyH"
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn validate_rejects_duplicates_even_if_spelled_differently() {
+        let err = validate(&[hk("Ctrl+KeyL", "light.a"), hk("ctrl+l", "light.b")], "").unwrap_err();
+        assert!(err.contains("used twice"), "{err}");
+    }
+
+    #[test]
+    fn validate_rejects_bad_keys_and_unsupported_entities() {
+        assert!(
+            validate(&[hk("Ctrl+", "light.a")], "")
+                .unwrap_err()
+                .contains("Hotkey 1")
+        );
+        assert!(
+            validate(&[hk("Pause", "sun.sun")], "")
+                .unwrap_err()
+                .contains("not a supported entity")
+        );
+    }
+
+    #[test]
+    fn overlay_hotkey_must_parse_and_not_collide() {
+        let keys = [hk("Ctrl+Shift+KeyH", "light.a")];
+        assert!(
+            validate(&keys, "ctrl+shift+h")
+                .unwrap_err()
+                .contains("overlay")
+        );
+        assert!(
+            validate(&keys, "Ctrl+")
+                .unwrap_err()
+                .contains("Overlay hotkey")
+        );
+        assert!(validate(&keys, "").is_ok(), "empty means off");
+        assert!(validate(&keys, "Ctrl+Alt+KeyH").is_ok());
+    }
+}

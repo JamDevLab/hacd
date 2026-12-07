@@ -1,0 +1,126 @@
+//! PC commands from HA: validate (`actions`), rate limit, countdown for shutdown/restart,
+//! run (`os::command`) and report the outcome to HA. Thin glue, the rules live in `actions`.
+
+use super::AppState;
+use super::notifications::{clear_countdown, show_countdown};
+use super::util::{lock, send_webhook};
+use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
+use crate::ha::webhook::command_result_body;
+use crate::os;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, State};
+use tokio::sync::oneshot;
+
+const COUNTDOWN: Duration = Duration::from_secs(30);
+
+#[derive(Serialize, Deserialize)]
+pub struct CommandsConfig {
+    enabled: EnabledCommands,
+    custom: Vec<CustomAction>,
+}
+
+#[tauri::command]
+pub fn get_commands_config(state: State<'_, AppState>) -> CommandsConfig {
+    let s = lock(&state.settings);
+    CommandsConfig {
+        enabled: s.commands,
+        custom: s.custom_commands.clone(),
+    }
+}
+
+#[tauri::command]
+pub fn set_commands_config(
+    state: State<'_, AppState>,
+    config: CommandsConfig,
+) -> Result<(), String> {
+    actions::validate_allowlist(&config.custom)?;
+    let mut s = lock(&state.settings);
+    s.commands = config.enabled;
+    s.custom_commands = config.custom;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+/// Cancel button of the countdown toast.
+#[tauri::command]
+pub fn cancel_pending_command(state: State<'_, AppState>) {
+    if let Some(cancel) = lock(&state.pending).take() {
+        let _ = cancel.send(());
+    }
+}
+
+/// Handles one `command_*` push from start to the result event.
+pub async fn handle(app: AppHandle, name: String, data: Value) {
+    let result = run(&app, &name, &data).await;
+    match &result {
+        Ok(()) => log::info!("command {name}: done"),
+        Err(e) => log::warn!("command {name}: {e}"),
+    }
+    report(&app, &name, result).await;
+}
+
+async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let action = {
+        let s = lock(&state.settings);
+        actions::resolve(name, data, &s.commands, &s.custom_commands).map_err(|e| e.to_string())?
+    };
+    // One key per command; custom programs are limited per id.
+    let key = format!("{name}:{}", data["id"].as_str().unwrap_or_default());
+    if action.is_rate_limited() && !lock(&state.rate_limit).allow(&key, Instant::now()) {
+        return Err(Rejection::RateLimited.to_string());
+    }
+    if action == Action::ResendSensors {
+        state.resend_sensors.store(true, Ordering::Relaxed);
+        state.sensor_wake.notify_one();
+        return Ok(());
+    }
+    if action.is_destructive() && !countdown(app, &action).await? {
+        return Err("cancelled".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || os::command::execute(&action))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
+}
+
+/// True if the countdown ran out, false if the user cancelled.
+async fn countdown(app: &AppHandle, action: &Action) -> Result<bool, String> {
+    let (tx, rx) = oneshot::channel();
+    let state = app.state::<AppState>();
+    {
+        let mut pending = lock(&state.pending);
+        if pending.is_some() {
+            return Err("another command is already waiting".into());
+        }
+        *pending = Some(tx);
+    }
+    let what = match action {
+        Action::Restart => "Restarting",
+        Action::Logoff => "Logging off",
+        _ => "Shutting down",
+    };
+    show_countdown(app, format!("{what} in {} s", COUNTDOWN.as_secs()));
+    // A dropped sender also counts as cancelled: the safe direction.
+    let ran_out = tokio::select! {
+        _ = tokio::time::sleep(COUNTDOWN) => true,
+        _ = rx => false,
+    };
+    lock(&state.pending).take();
+    clear_countdown(app);
+    Ok(ran_out)
+}
+
+async fn report(app: &AppHandle, name: &str, result: Result<(), String>) {
+    let error = result.as_ref().err().map(String::as_str);
+    let sent = send_webhook(app, |id| {
+        command_result_body(name, result.is_ok(), error, id)
+    })
+    .await;
+    if let Err(e) = sent {
+        log::warn!("could not report command result: {e}");
+    }
+}

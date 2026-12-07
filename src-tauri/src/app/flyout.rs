@@ -1,0 +1,165 @@
+//! Quick panel at the tray icon: created on tray click, destroyed on focus loss (see `windows`).
+
+use super::util::lock;
+use super::windows::{Area, FLYOUT_WINDOW, builder, monitor_at};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, PhysicalPosition, Rect, WebviewWindow};
+
+const GAP: f64 = 8.0;
+/// A tray click first blurs (and so closes) the flyout; that same click must not reopen it.
+const REOPEN_GUARD: Duration = Duration::from_millis(400);
+
+static LAST_BLUR: Mutex<Option<Instant>> = Mutex::new(None);
+
+pub fn note_blur(label: &str) {
+    if label == FLYOUT_WINDOW {
+        *lock(&LAST_BLUR) = Some(Instant::now());
+    }
+}
+
+/// Top-left corner for a window of `size` inside `work`: next to the tray icon `anchor` (above it
+/// when the icon sits in the lower half, e.g. a bottom taskbar), always clamped into `work`.
+/// Without an anchor: bottom right.
+pub fn place(anchor: Option<Area>, size: (f64, f64), work: Area) -> (f64, f64) {
+    let (w, h) = size;
+    let (x, y) = match anchor {
+        None => (work.x + work.w - w - GAP, work.y + work.h - h - GAP),
+        Some(a) => {
+            let below = a.y + a.h / 2.0 < work.y + work.h / 2.0;
+            let y = if below {
+                a.y + a.h + GAP
+            } else {
+                a.y - h - GAP
+            };
+            (a.x + a.w / 2.0 - w / 2.0, y)
+        }
+    };
+    (
+        x.min(work.x + work.w - w).max(work.x),
+        y.min(work.y + work.h - h).max(work.y),
+    )
+}
+
+/// Tray click (`Some`) or menu entry (`None`). Runs off the main thread: creating a window
+/// from there can deadlock on Windows.
+pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || toggle(&app, click));
+}
+
+fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
+    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+        let _ = w.destroy();
+        return;
+    }
+    let just_closed = lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    if click.is_some() && just_closed {
+        return;
+    }
+    if let Err(e) = open(app, click) {
+        log::error!("could not open quick panel: {e}");
+    }
+}
+
+/// Moves `window` next to the tray icon (`click`), or bottom right without one.
+pub fn position(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    click: Option<(PhysicalPosition<f64>, Rect)>,
+) -> Result<(), String> {
+    if let Some(monitor) = monitor_at(app, click.as_ref().map(|(p, _)| *p)) {
+        let scale = monitor.scale_factor();
+        let anchor = click.map(|(_, r)| {
+            let (p, s) = (
+                r.position.to_physical::<f64>(scale),
+                r.size.to_physical::<f64>(scale),
+            );
+            Area {
+                x: p.x,
+                y: p.y,
+                w: s.width,
+                h: s.height,
+            }
+        });
+        let size = window.outer_size().map_err(|e| e.to_string())?;
+        let (x, y) = place(
+            anchor,
+            (f64::from(size.width), f64::from(size.height)),
+            Area::work_area(&monitor),
+        );
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+    }
+    Ok(())
+}
+
+fn open(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Result<(), String> {
+    let window = builder(app, FLYOUT_WINDOW)?
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    position(app, &window, click)?;
+    window.show().map_err(|e| e.to_string())?;
+    let _ = window.set_focus();
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WORK: Area = Area {
+        x: 0.0,
+        y: 0.0,
+        w: 1920.0,
+        h: 1040.0,
+    };
+    const SIZE: (f64, f64) = (400.0, 560.0);
+
+    fn icon(x: f64, y: f64) -> Option<Area> {
+        Some(Area {
+            x,
+            y,
+            w: 24.0,
+            h: 40.0,
+        })
+    }
+
+    #[test]
+    fn bottom_taskbar_puts_panel_above_icon_centered() {
+        // Icon in the taskbar below the work area.
+        let (x, y) = place(icon(1000.0, 1040.0), SIZE, WORK);
+        assert_eq!((x, y), (1012.0 - 200.0, 1040.0 - 560.0 - GAP));
+    }
+
+    #[test]
+    fn top_taskbar_puts_panel_below_icon() {
+        let work = Area {
+            y: 40.0,
+            h: 1040.0,
+            ..WORK
+        };
+        let (_, y) = place(icon(1000.0, 0.0), SIZE, work);
+        assert_eq!(y, 40.0 + GAP);
+    }
+
+    #[test]
+    fn panel_is_clamped_into_the_work_area() {
+        let (x, _) = place(icon(1900.0, 1040.0), SIZE, WORK);
+        assert_eq!(x, 1920.0 - 400.0);
+        let (x, _) = place(icon(0.0, 1040.0), SIZE, WORK);
+        assert_eq!(x, 0.0);
+        // Secondary monitor with a negative origin.
+        let left = Area { x: -1920.0, ..WORK };
+        let (x, y) = place(icon(-1900.0, 1040.0), SIZE, left);
+        assert!(x >= -1920.0 && y >= 0.0);
+    }
+
+    #[test]
+    fn without_anchor_goes_bottom_right() {
+        assert_eq!(
+            place(None, SIZE, WORK),
+            (1920.0 - 400.0 - GAP, 1040.0 - 560.0 - GAP)
+        );
+    }
+}
