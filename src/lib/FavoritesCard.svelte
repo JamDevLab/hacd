@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "./events";
   import { mdiClose, mdiStarOutline } from "@mdi/js";
   import { onMount } from "svelte";
   import EntityPicker from "./EntityPicker.svelte";

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "./events";
   import { onMount } from "svelte";
   import { t } from "./i18n";
   import type { Entity } from "./types";

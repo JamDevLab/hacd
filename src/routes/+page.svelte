@@ -2,7 +2,7 @@
   // Main window: sidebar + one page. Display only: all logic runs in Rust (src-tauri/src/app/).
   // The window is created on demand, so every state is loaded here on mount and kept fresh by events.
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "#lib/events.ts";
   import { onMount } from "svelte";
   import "#lib/theme.css";
   import "#lib/base.css";

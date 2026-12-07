@@ -1,7 +1,7 @@
 <script lang="ts">
   // Quick panel at the tray icon. Display only; Rust creates the window on tray click and destroys it on blur.
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "#lib/events.ts";
   import { mdiCog, mdiViewDashboard } from "@mdi/js";
   import { onMount } from "svelte";
   import "#lib/theme.css";
