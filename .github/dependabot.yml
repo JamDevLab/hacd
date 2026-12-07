@@ -1,4 +1,4 @@
-# Actions are pinned by commit SHA with the version in a comment; Dependabot updates both.
+# Majors of cargo/npm are updated by hand. Actions are pinned by commit SHA with the version in a comment; Dependabot updates both.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -15,6 +15,11 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # Major versions break APIs (e.g. windows, SvelteKit, TypeScript); update them by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -22,3 +27,8 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # Major versions break APIs (e.g. windows, SvelteKit, TypeScript); update them by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
