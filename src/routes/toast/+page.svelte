@@ -5,7 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import { onMount, tick } from "svelte";
-  import { t } from "$lib/i18n";
+  import { t } from "#lib/i18n.ts";
 
   type Toast = {
     id: number;

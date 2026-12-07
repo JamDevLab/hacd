@@ -4,12 +4,12 @@
   import { listen } from "@tauri-apps/api/event";
   import { mdiCog, mdiViewDashboard } from "@mdi/js";
   import { onMount } from "svelte";
-  import "$lib/theme.css";
-  import "$lib/base.css";
-  import Icon from "$lib/Icon.svelte";
-  import { domainIcon, domainOf, isOn } from "$lib/domainIcons";
-  import { stateLabel, t } from "$lib/i18n";
-  import type { Entity, Info, NotificationEntry } from "$lib/types";
+  import "#lib/theme.css";
+  import "#lib/base.css";
+  import Icon from "#lib/Icon.svelte";
+  import { domainIcon, domainOf, isOn } from "#lib/domainIcons.ts";
+  import { stateLabel, t } from "#lib/i18n.ts";
+  import type { Entity, Info, NotificationEntry } from "#lib/types.ts";
 
   let info = $state<Info | null>(null);
   let favorites = $state<string[]>([]);
