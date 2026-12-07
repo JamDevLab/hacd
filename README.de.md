@@ -19,13 +19,14 @@ HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS spä
 <p align="center">
   <img src="docs/screenshots/de/settings.png" width="520" alt="Einstellungsfenster, Seite Sensoren">
   <img src="docs/screenshots/de/panel.png" width="200" alt="Schnellzugriff am Tray-Icon">
+  <img src="docs/screenshots/de/dashboard.png" width="420" alt="Dashboard-Fenster (Demo-Inhalt)">
 </p>
+<p align="center"><sub>Einstellungen · Schnellzugriff · Dashboard: deine Home-Assistant-Oberfläche als Tray-Popup (Webview, Demo-Inhalt)</sub></p>
 
 <details>
 <summary>Weitere Screenshots</summary>
 
 <p align="center">
-  <img src="docs/screenshots/de/dashboard.png" width="420" alt="Dashboard-Fenster (Demo-Inhalt)">
   <img src="docs/screenshots/de/overlay.png" width="420" alt="Suche">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Benachrichtigung mit Aktionsbuttons">
 </p>

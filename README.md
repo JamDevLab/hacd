@@ -19,13 +19,14 @@ HA Companion Desktop is a small tray app for Windows and Linux (macOS later). It
 <p align="center">
   <img src="docs/screenshots/en/settings.png" width="520" alt="Settings window, sensors page">
   <img src="docs/screenshots/en/panel.png" width="200" alt="Quick panel at the tray icon">
+  <img src="docs/screenshots/en/dashboard.png" width="420" alt="Dashboard window (demo content)">
 </p>
+<p align="center"><sub>Settings window · Quick panel · Dashboard: your Home Assistant web UI in a tray popup (webview, demo content)</sub></p>
 
 <details>
 <summary>More screenshots</summary>
 
 <p align="center">
-  <img src="docs/screenshots/en/dashboard.png" width="420" alt="Dashboard window (demo content)">
   <img src="docs/screenshots/en/overlay.png" width="420" alt="Search overlay">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Notification with action buttons">
 </p>
