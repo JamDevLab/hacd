@@ -50,7 +50,7 @@ strip = true
 tauri-winrt-notification = "0.8"
 # Same versions as tauri/wry in Cargo.lock; pausing the hidden dashboard webview.
 webview2-com = "0.39.1"
-windows = { version = "0.62.2", default-features = false, features = [
+windows = { version = "0.101.0", default-features = false, features = [
     "Foundation",
     "Media_Control",
     "Win32_Media_Audio",
