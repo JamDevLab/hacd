@@ -76,6 +76,12 @@ pub struct RegistrationResponse {
     pub webhook_id: String,
 }
 
+/// The webhook id is a credential and ends up in a URL path: HA sends 64 hex characters.
+/// Anything else is refused so it cannot steer the request to another path.
+pub fn valid_webhook_id(id: &str) -> bool {
+    (32..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,5 +135,25 @@ mod tests {
         let body = include_str!("../../tests/fixtures/ha/registration_response.json");
         let resp: RegistrationResponse = serde_json::from_str(body).unwrap();
         assert_eq!(resp.webhook_id.len(), 64);
+    }
+
+    #[test]
+    fn webhook_id_must_be_plain_alphanumeric() {
+        let body = include_str!("../../tests/fixtures/ha/registration_response.json");
+        let resp: RegistrationResponse = serde_json::from_str(body).unwrap();
+        assert!(valid_webhook_id(&resp.webhook_id));
+
+        let long = "a".repeat(32);
+        assert!(valid_webhook_id(&long));
+        for bad in [
+            String::new(),
+            "short".into(),
+            format!("{long}?x"),
+            format!("{long}/../admin"),
+            format!("{long}#frag"),
+            format!("{long} "),
+        ] {
+            assert!(!valid_webhook_id(&bad), "{bad}");
+        }
     }
 }

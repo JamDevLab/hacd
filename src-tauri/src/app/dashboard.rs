@@ -3,6 +3,7 @@
 //! It loads a remote page, so it has no capabilities (no IPC) and may only navigate on the
 //! HA origin; every other web link opens in the system browser.
 
+use super::util::lock;
 use super::{AppState, flyout};
 use crate::actions::Action;
 use crate::ha::dashboard::{self as rules, DEFAULT_SIZE, Nav, clamp_size};
@@ -46,7 +47,7 @@ pub struct DashboardConfig {
 
 #[tauri::command]
 pub fn get_dashboard_config(state: State<'_, AppState>) -> DashboardConfig {
-    let s = state.settings.lock().unwrap();
+    let s = lock(&state.settings);
     let size = clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE));
     DashboardConfig {
         enabled: s.dashboard_enabled,
@@ -67,7 +68,7 @@ pub fn set_dashboard_config(
     let url = config.url.trim().to_string();
     let size = clamp_size((config.width, config.height));
     let url_changed = {
-        let mut s = state.settings.lock().unwrap();
+        let mut s = lock(&state.settings);
         if config.enabled || !url.is_empty() {
             rules::resolve(&s.ha_url, &url).map_err(|e| e.code().to_string())?;
         }
@@ -106,13 +107,8 @@ pub fn toggle_async(app: &AppHandle, click: Click) {
 }
 
 fn toggle(app: &AppHandle, click: Click) {
-    if !app
-        .state::<AppState>()
-        .settings
-        .lock()
-        .unwrap()
-        .dashboard_enabled
-    {
+    let enabled = lock(&app.state::<AppState>().settings).dashboard_enabled;
+    if !enabled {
         return;
     }
     let existing = app.get_webview_window(LABEL);
@@ -122,10 +118,7 @@ fn toggle(app: &AppHandle, click: Click) {
     {
         return hide(&existing.unwrap());
     }
-    let just_blurred = LAST_BLUR
-        .lock()
-        .unwrap()
-        .is_some_and(|t| t.elapsed() < REOPEN_GUARD);
+    let just_blurred = lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if click.is_some() && just_blurred {
         return;
     }
@@ -141,7 +134,7 @@ fn toggle(app: &AppHandle, click: Click) {
 
 fn create(app: &AppHandle, click: Click) -> Result<(), String> {
     let (url, size) = {
-        let s = app.state::<AppState>().settings.lock().unwrap().clone();
+        let s = lock(&app.state::<AppState>().settings).clone();
         let url = rules::resolve(&s.ha_url, &s.dashboard_url).map_err(|e| e.to_string())?;
         (url, clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE)))
     };
@@ -229,7 +222,7 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
                     return;
                 };
                 if w.is_visible().unwrap_or(false) && !w.is_focused().unwrap_or(false) {
-                    *LAST_BLUR.lock().unwrap() = Some(Instant::now());
+                    *lock(&LAST_BLUR) = Some(Instant::now());
                     hide(&w);
                 }
             });
@@ -268,7 +261,7 @@ fn save_size(app: &AppHandle) {
     let logical = size.to_logical::<f64>(scale);
     let size = clamp_size((logical.width.round() as u32, logical.height.round() as u32));
     let state = app.state::<AppState>();
-    let mut s = state.settings.lock().unwrap();
+    let mut s = lock(&state.settings);
     if s.dashboard_size != Some(size) {
         s.dashboard_size = Some(size);
         if let Err(e) = s.save(&state.settings_path) {

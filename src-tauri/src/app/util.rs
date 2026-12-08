@@ -2,12 +2,18 @@
 
 use super::AppState;
 use serde_json::Value;
-use std::sync::{Mutex, MutexGuard};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
-/// Locks, ignoring poisoning: our guarded data stays valid after a panic elsewhere.
-pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
+pub use crate::sync::lock;
+
+/// Sensitive commands (allowlist, updates, connection, hotkeys, autostart) may only come from
+/// the settings window. The small popups show less code, so an XSS there must not reach them.
+pub fn require_main(window: &WebviewWindow) -> Result<(), String> {
+    if window.label() == super::windows::MAIN_WINDOW {
+        Ok(())
+    } else {
+        Err("not allowed from this window".into())
+    }
 }
 
 /// Posts a webhook body built from this device's id. `Err` if not connected or HA refuses.

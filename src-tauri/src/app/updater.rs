@@ -1,7 +1,7 @@
 //! Update check against GitHub Releases (tauri-plugin-updater). Never installs without a click.
 
 use super::AppState;
-use super::util::lock;
+use super::util::{lock, require_main};
 use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
@@ -55,12 +55,7 @@ fn classify(e: &tauri_plugin_updater::Error) -> UpdateStatus {
 
 /// Background check on start; the result goes to the log and `Pending`.
 pub fn check_on_start(app: &AppHandle) {
-    let enabled = app
-        .state::<AppState>()
-        .settings
-        .lock()
-        .unwrap()
-        .check_updates_on_start;
+    let enabled = lock(&app.state::<AppState>().settings).check_updates_on_start;
     if !enabled {
         return;
     }
@@ -100,7 +95,8 @@ pub fn get_pending_update(pending: State<'_, Pending>) -> Option<String> {
 
 /// Downloads and installs the update, then restarts. The plugin verifies the signature.
 #[tauri::command]
-pub async fn install_update(app: AppHandle) -> Result<(), String> {
+pub async fn install_update(app: AppHandle, window: tauri::WebviewWindow) -> Result<(), String> {
+    require_main(&window)?;
     let update = app
         .updater()
         .map_err(|e| e.to_string())?
@@ -117,7 +113,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn set_check_updates_on_start(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    let mut s = state.settings.lock().unwrap();
+    let mut s = lock(&state.settings);
     s.check_updates_on_start = enabled;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))

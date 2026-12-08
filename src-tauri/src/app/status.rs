@@ -1,5 +1,6 @@
 //! Connection status shown in the tray and the main window.
 
+use super::util::lock;
 use super::{AppState, EVENT_STATUS};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -44,7 +45,7 @@ impl Status {
 pub(super) fn update_status(app: &AppHandle, change: impl FnOnce(&mut Status)) {
     let state = app.state::<AppState>();
     let status = {
-        let mut s = state.status.lock().unwrap();
+        let mut s = lock(&state.status);
         change(&mut s);
         s.clone()
     };

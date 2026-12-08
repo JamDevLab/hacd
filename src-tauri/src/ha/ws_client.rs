@@ -3,6 +3,7 @@
 use super::link::{HaLink, ServiceCall};
 use super::push::{Push, RecentIds, parse_push};
 use super::ws::{self, Incoming};
+use crate::sync::lock;
 use futures_util::{SinkExt, StreamExt};
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
@@ -142,7 +143,7 @@ impl PushChannel {
         // Fresh store on every session: the first event carries all entities again.
         self.link.reset();
         let (call_tx, mut call_rx) = mpsc::channel::<ServiceCall>(8);
-        *self.link.calls.lock().unwrap() = Some(call_tx);
+        *lock(&self.link.calls) = Some(call_tx);
         let mut pending: HashMap<u64, oneshot::Sender<Result<(), String>>> = HashMap::new();
         let mut next_id = ENTITIES_SUBSCRIPTION_ID + 1;
         let mut ping = tokio::time::interval_at(Instant::now() + PING_EVERY, PING_EVERY);
@@ -181,7 +182,7 @@ impl PushChannel {
                         log::warn!("entity subscription refused ({e})");
                     }
                     Some(Incoming::Event { id: ENTITIES_SUBSCRIPTION_ID, event }) => {
-                        self.link.entities.lock().unwrap().apply(&event);
+                        lock(&self.link.entities).apply(&event);
                         self.link.changed.notify_one();
                     }
                     Some(Incoming::Result { id, success, error }) if pending.contains_key(&id) => {
