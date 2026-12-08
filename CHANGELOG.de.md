@@ -6,6 +6,14 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Sicherheit
+
+- Die API- und WebSocket-Clients vertrauen jetzt dem Zertifikatsspeicher des Betriebssystems, damit ein Zertifikat aus einer lokalen CA funktioniert.
+- `settings.json` wird unter Linux mit Modus 0600 geschrieben; die Home-Assistant-URL darf keinen Benutzernamen und kein Passwort mehr enthalten.
+- Die von Home Assistant gelieferte Webhook-ID wird geprüft, bevor sie in einem Anfragepfad landet.
+- Verbindung, Befehls-Allowlist, Update-Installation, Hotkeys, Autostart und externe Bilder lassen sich nur noch im Einstellungsfenster ändern.
+- Die CI prüft die Rust- und npm-Abhängigkeiten auf bekannte Schwachstellen.
+
 ## [0.1.0] - 2026-12-07
 
 ### Neu
