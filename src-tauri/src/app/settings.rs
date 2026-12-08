@@ -134,10 +134,31 @@ impl Settings {
             std::fs::create_dir_all(dir)?;
         }
         let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(self)?)?;
+        write_private(&tmp, serde_json::to_string_pretty(self)?.as_bytes())?;
         // Rename is atomic, so a crash never leaves a half-written file.
         std::fs::rename(tmp, path)
     }
+}
+
+/// No secrets are stored here, but other users have no business reading the paths and URLs.
+fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600); // no window where the file is readable by others
+    }
+    let mut file = opts.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // Also fixes an existing file from an older version.
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    file.write_all(data)
 }
 
 #[cfg(test)]
@@ -195,6 +216,21 @@ mod tests {
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn settings_file_is_not_readable_by_other_users() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.tools/test-tmp")
+            .join(uuid::Uuid::new_v4().to_string());
+        let path = Settings::path(&dir);
+        Settings::default().save(&path).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

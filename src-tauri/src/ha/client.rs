@@ -73,11 +73,17 @@ pub struct HaClient {
     http: reqwest::Client,
 }
 
-/// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`.
+/// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`. Credentials are refused:
+/// the token is the only credential, and it must not end up in the settings file.
 pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
     let url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
     if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
         return Err(HaError::InvalidUrl("must be http(s)://host[:port]".into()));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(HaError::InvalidUrl(
+            "must not contain a user name or password".into(),
+        ));
     }
     Ok(url)
 }
@@ -200,6 +206,12 @@ mod tests {
         assert!(parse_base_url(" https://ha.example.org/ ").is_ok());
         assert!(parse_base_url("file:///etc/passwd").is_err());
         assert!(parse_base_url("ha.local:8123").is_err());
+    }
+
+    #[test]
+    fn refuses_credentials_in_the_base_url() {
+        assert!(parse_base_url("https://user:pass@ha.example.org").is_err());
+        assert!(parse_base_url("https://user@ha.example.org").is_err());
     }
 
     #[test]
