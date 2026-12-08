@@ -14,7 +14,7 @@ const CONFIG = {
   name: 'HA Companion Desktop',
   tag: 'Your Windows or Linux PC as a device in Home Assistant, from the tray.',                       // same text as in the README header
   sub: ['Sensors, notifications, PC commands', 'and your dashboard as a webview,', 'via the official Mobile App integration.'],  // one to three short lines
-  foot: ['AGPL-3.0', 'Windows and Linux', 'Rust', 'Tauri'],  // shown after "Open source ·"
+  foot: ['Apache-2.0', 'Windows and Linux', 'Rust', 'Tauri'],  // shown after "Open source ·"
   icon: 'docs/icon.svg',
   colors: { bg: '#0f1514', glow: '#1c332d', text: '#e6efec', accent: '#18bcf2', muted: '#8fa39d', frame: '#34453f' },
   // phones: 1-3 phone screenshots, centre first | watches: 1-3 round watch screenshots, centre first

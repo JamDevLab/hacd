@@ -9,7 +9,7 @@
 **English** · [Deutsch](README.de.md)
 
 [![Release](https://badgen.net/github/tag/JamDevLab/hacd?label=release)](https://github.com/JamDevLab/hacd/releases/latest)
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
 [![CI](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml/badge.svg)](https://github.com/JamDevLab/hacd/actions/workflows/ci.yml)
 
 </div>
@@ -91,11 +91,11 @@ This project was developed with the help of AI tools (Claude by Anthropic). The 
 
 ## License
 
-HA Companion Desktop is licensed under the [GNU Affero General Public License v3.0](LICENSE) or later (AGPL-3.0-or-later). Copyright (C) 2026 JamDevLab. Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+HA Companion Desktop is licensed under the [Apache License 2.0](LICENSE). Copyright (C) 2026 JamDevLab. Third-party components: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### Disclaimer
 
-The software is provided without warranty of any kind (AGPL-3.0 sections 15 and 16). You are responsible for which commands you enable and who can reach them through Home Assistant.
+The software is provided without warranty of any kind (Apache-2.0 sections 7 and 8). You are responsible for which commands you enable and who can reach them through Home Assistant.
 
 ### Trademarks
 

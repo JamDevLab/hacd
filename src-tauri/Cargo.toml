@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Desktop companion app for Home Assistant"
 repository = "https://github.com/JamDevLab/hacd"
 authors = ["JamDevLab"]
-license = "AGPL-3.0-or-later"
+license = "Apache-2.0"
 edition = "2024"
 
 [lib]

@@ -1,8 +1,8 @@
 # Third-party notices / Fremde Komponenten
 
-**English:** HA Companion Desktop includes the following third-party components in the Windows installer and the Linux packages. All licenses are compatible with the AGPL-3.0.
+**English:** HA Companion Desktop includes the following third-party components in the Windows installer and the Linux packages. All licenses are compatible with the Apache-2.0 license.
 
-**Deutsch:** HA Companion Desktop enthält im Windows-Installer und in den Linux-Paketen die folgenden fremden Komponenten. Alle Lizenzen sind mit der AGPL-3.0 vereinbar.
+**Deutsch:** HA Companion Desktop enthält im Windows-Installer und in den Linux-Paketen die folgenden fremden Komponenten. Alle Lizenzen sind mit der Apache-2.0-Lizenz vereinbar.
 
 The list is generated from `cargo tree -e normal` (for `x86_64-pc-windows-msvc` and `x86_64-unknown-linux-gnu`) and `package-lock.json`. The license column is the SPDX expression the crate declares; where it offers a choice (`OR`), the project uses the permissive option. The full license text of each component is in its source repository. Copyright holders are named there, too.
 

@@ -41,7 +41,7 @@
 <section class="card" aria-label={t.info}>
   <p>{t.version}: {version}</p>
   <p>{t.copyright}</p>
-  <p>{t.license}: AGPL-3.0-or-later</p>
+  <p>{t.license}: Apache-2.0</p>
   <p>
     {t.project}:
     <button type="button" class="link" onclick={() => invoke("open_project_page")}>github.com/JamDevLab/hacd</button>
