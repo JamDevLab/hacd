@@ -37,10 +37,8 @@
       {/if}
     </div>
     {#if position !== null}
-      <div class="row slider">
-        <input type="range" min="0" max="100" value={position} aria-label={t.positionOf(name)} onchange={(e) => act("position", Number(e.currentTarget.value))} />
-        <small>{position}%</small>
-      </div>
+      <input type="range" min="0" max="100" value={position} aria-label={t.positionOf(name)} onchange={(e) => act("position", Number(e.currentTarget.value))} />
+      <small class="pct">{position}%</small>
     {/if}
   </div>
 {/snippet}
@@ -61,9 +59,9 @@
     background: currentColor;
     opacity: 0.8;
   }
-  .slider small {
-    min-width: 4ch;
-    text-align: right;
+  .pct {
+    text-align: center;
+    line-height: 1;
   }
   button[aria-pressed="true"] {
     background: var(--accent);
