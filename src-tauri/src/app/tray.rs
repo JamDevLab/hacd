@@ -101,10 +101,13 @@ fn left_click(app: &AppHandle, click: (PhysicalPosition<f64>, Rect)) {
             s.dashboard_enabled,
         )
     };
-    // Second click while the quick panel is up: swap it for the dashboard.
+    // Second click while the first-choice popup is up: swap it for the other one.
     if dashboard_on && !dashboard && flyout::was_open(app) {
         flyout::close(app);
         dashboard::toggle_async(app, Some(click));
+    } else if dashboard && dashboard::was_open(app) {
+        dashboard::close(app);
+        flyout::toggle_async(app, Some(click));
     } else if dashboard {
         dashboard::toggle_async(app, Some(click));
     } else {

@@ -192,6 +192,23 @@ fn show(window: &WebviewWindow) {
     popup_geometry::note_opened(LABEL);
 }
 
+/// True while the dashboard is shown, or a blur hid it an instant ago (the tray click that
+/// reached us is what blurred it).
+pub fn was_open(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL)
+        .is_some_and(|w| w.is_visible().unwrap_or(false))
+        || lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
+}
+
+pub fn close(app: &AppHandle) {
+    if let Some(w) = app
+        .get_webview_window(LABEL)
+        .filter(|w| w.is_visible().unwrap_or(false))
+    {
+        hide(&w);
+    }
+}
+
 fn hide(window: &WebviewWindow) {
     ARMED.store(false, Ordering::SeqCst);
     let _ = window.hide();

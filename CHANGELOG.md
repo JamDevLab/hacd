@@ -9,6 +9,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - The quick panel is larger by default (460 x 640 px).
+- A second tray click now swaps the popups in both directions: with the dashboard as left-click target it closes the dashboard and opens the quick panel.
 - Quick panel editor: drag cards by the grip to reorder them (the arrow buttons stay).
 - A system notification names the error when the sensors or the push channel stop working (can be switched off under General). The tray menu no longer grows wide with long error texts; the full text is in the tray tooltip.
 - Quick panel and dashboard can optionally be moved and resized (Tray page, off by default). Position and size are remembered, with a reset button.
