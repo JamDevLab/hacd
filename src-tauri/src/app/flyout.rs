@@ -18,6 +18,19 @@ pub fn note_blur(label: &str) {
     }
 }
 
+/// True while the panel is open, or a blur closed it an instant ago (the tray click that
+/// reached us is what blurred it).
+pub fn was_open(app: &AppHandle) -> bool {
+    app.get_webview_window(FLYOUT_WINDOW).is_some()
+        || lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
+}
+
+pub fn close(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+        let _ = w.destroy();
+    }
+}
+
 /// Top-left corner for a window of `size` inside `work`: next to the tray icon `anchor` (above it
 /// when the icon sits in the lower half, e.g. a bottom taskbar), always clamped into `work`.
 /// Without an anchor: bottom right.

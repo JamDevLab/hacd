@@ -1,4 +1,4 @@
-//! Tray icon: status line, left click opens the quick panel or the dashboard, menu as fallback
+//! Tray icon: status line, left click opens the quick panel or the dashboard (a second click on the open panel opens the dashboard), menu as fallback
 //! (some Linux trays never send click events).
 
 use super::AppState;
@@ -89,16 +89,23 @@ pub fn icon(app: &AppHandle, style: TrayIconStyle) -> Image<'static> {
 /// Opens the dashboard if the user chose it and it is enabled, else the quick panel.
 fn left_click(app: &AppHandle, click: (PhysicalPosition<f64>, Rect)) {
     let state = app.state::<AppState>();
-    let dashboard = {
+    let (dashboard, dashboard_on) = {
         let s = lock(&state.settings);
         log::info!(
             "tray left click: setting {:?}, dashboard enabled {}",
             s.tray_click,
             s.dashboard_enabled
         );
-        s.tray_click == TrayClick::Dashboard && s.dashboard_enabled
+        (
+            s.tray_click == TrayClick::Dashboard && s.dashboard_enabled,
+            s.dashboard_enabled,
+        )
     };
-    if dashboard {
+    // Second click while the quick panel is up: swap it for the dashboard.
+    if dashboard_on && !dashboard && flyout::was_open(app) {
+        flyout::close(app);
+        dashboard::toggle_async(app, Some(click));
+    } else if dashboard {
         dashboard::toggle_async(app, Some(click));
     } else {
         flyout::toggle_async(app, Some(click));
