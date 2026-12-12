@@ -16,6 +16,7 @@ pub struct StatusView {
     notification_style: settings::NotificationStyle,
     dashboard_enabled: bool,
     dashboard_keep_loaded: bool,
+    person_map: bool,
     tray_click: settings::TrayClick,
     tray_icon: settings::TrayIconStyle,
     autostart: bool,
@@ -50,6 +51,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         notification_style: s.notification_style,
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,
+        person_map: s.person_map,
         tray_click: s.tray_click,
         tray_icon: s.tray_icon,
         // The OS is the source of truth (asked without holding a lock); unreadable means "off".
@@ -92,6 +94,28 @@ pub fn set_allow_external_images(
     s.allow_external_images = allow;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
+}
+
+#[tauri::command]
+pub fn set_person_map(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.person_map = enabled;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+/// Opens the fixed OSM copyright page (the map's attribution link).
+#[tauri::command]
+pub fn open_osm_copyright() -> Result<(), String> {
+    os::command::execute(&crate::actions::Action::OpenUrl(
+        "https://www.openstreetmap.org/copyright".into(),
+    ))
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

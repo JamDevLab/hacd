@@ -60,7 +60,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - mDNS discovery, OAuth login, macOS.
-- Person card mini map like the HA app's person dialog (dark tiles, zoom buttons, marker, no "create zone" link). Plan: Rust fetches the tiles with its own User-Agent and a small cache (so the CSP stays `img-src 'self' data:`), the UI lays out a 3x3 tile grid with the Web-Mercator formula (no Leaflet unless panning is wanted), opt-in because the tile server sees the location. First read the terms of the tile providers (CARTO, OSM) and show the required attribution. Optional later: avatar (`entity_picture`) fetched through the HA client, accuracy circle.
+- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). Open: avatar marker (`entity_picture` through the HA client), accuracy circle, dragging.
 - Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).

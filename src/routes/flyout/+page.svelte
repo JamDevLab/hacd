@@ -124,7 +124,7 @@
       <p class="hint">{t.noFavoritesHint}</p>
       <button type="button" onclick={openMain}>{t.chooseFavorites}</button>
     {:else}
-      <PanelGrid {layout} entities={shown} pending={Object.keys(pending)} onaction={act} />
+      <PanelGrid {layout} entities={shown} map={!!info?.person_map} pending={Object.keys(pending)} onaction={act} />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   </section>

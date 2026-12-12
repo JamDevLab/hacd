@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Person cards can show a small map (OpenStreetMap tiles, zoom buttons). Off by default; the tile server sees your IP address and the map area.
+
 ## [0.1.1] - 2026-12-12
 
 ### Added

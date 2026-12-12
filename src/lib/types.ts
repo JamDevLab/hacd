@@ -19,6 +19,7 @@ export type Info = {
   notification_sound: string;
   dashboard_enabled: boolean;
   dashboard_keep_loaded: boolean;
+  person_map: boolean;
   tray_click: TrayClick;
   tray_icon: TrayIconStyle;
   configured: boolean;

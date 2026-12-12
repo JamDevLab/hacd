@@ -8,6 +8,7 @@ mod favorites;
 mod flyout;
 mod history;
 mod hotkeys;
+mod map;
 mod migrate;
 mod notifications;
 mod overlay;
@@ -141,6 +142,9 @@ pub fn run() {
             ui_commands::get_sound_names,
             ui_commands::set_tray_click,
             ui_commands::set_dashboard_keep_loaded,
+            ui_commands::set_person_map,
+            ui_commands::open_osm_copyright,
+            map::get_person_map,
             reset::reset_settings,
             ui_commands::set_tray_icon,
             ui_commands::set_autostart,

@@ -112,6 +112,9 @@ pub struct Settings {
     /// Keep the hidden dashboard window alive instead of destroying it after a while.
     #[serde(default)]
     pub dashboard_keep_loaded: bool,
+    /// Person cards show a map (tiles from openstreetmap.org); off because the tile server sees the area.
+    #[serde(default)]
+    pub person_map: bool,
     #[serde(default)]
     pub flyout_style: PopupStyle,
     #[serde(default)]
@@ -316,6 +319,7 @@ mod tests {
             dashboard_size: Some((800, 600)),
             dashboard_hide_on_blur: false,
             dashboard_keep_loaded: true,
+            person_map: true,
             flyout_style: PopupStyle {
                 movable: true,
                 resizable: true,

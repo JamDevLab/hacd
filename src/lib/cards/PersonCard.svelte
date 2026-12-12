@@ -3,14 +3,16 @@
   import { domainIcon, isOn } from "../domainIcons";
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
+  import PersonMap from "./PersonMap.svelte";
   import CardShell from "./CardShell.svelte";
   import { cardName } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity }: { card: Card; entity: Entity } = $props();
+  let { card, entity, map = false }: { card: Card; entity: Entity; map?: boolean } = $props();
 
   const name = $derived(cardName(card, entity));
   const num = (v: unknown) => (typeof v === "number" ? v : null);
+  const hasPosition = $derived(num(entity.attrs.latitude) !== null && num(entity.attrs.longitude) !== null);
   const meters = $derived(num(entity.attrs.distance_home_m));
   const distance = $derived(meters === null ? "" : meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`);
 </script>
@@ -24,14 +26,18 @@
 </CardShell>
 
 {#snippet layer()}
-  <div class="bar">{stateLabel(entity.state)}</div>
-  <div class="body info">
-    {#if distance}
-      <span>{t.distanceHome(distance)}</span>
-    {:else}
-      <span>{t.noLocation}</span>
-    {/if}
-  </div>
+  <div class="bar">{stateLabel(entity.state)}{map && distance ? ` · ${t.distanceHome(distance)}` : ""}</div>
+  {#if map && hasPosition}
+    <PersonMap cardId={card.id} />
+  {:else}
+    <div class="body info">
+      {#if distance}
+        <span>{t.distanceHome(distance)}</span>
+      {:else}
+        <span>{t.noLocation}</span>
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 <style>

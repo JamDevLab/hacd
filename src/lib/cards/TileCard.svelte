@@ -7,7 +7,7 @@
   import { cardName, type Act } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, act }: { card: Card; entity: Entity; act: Act } = $props();
+  let { card, entity, act, map = false }: { card: Card; entity: Entity; act: Act; map?: boolean } = $props();
 </script>
 
 {#snippet body()}
@@ -17,7 +17,7 @@
 {/snippet}
 
 {#if card.type === "person"}
-  <PersonCard {card} {entity} />
+  <PersonCard {card} {entity} {map} />
 {:else}
   <button type="button" class="pcard" class:on={isOn(entity.state)} onclick={() => act("toggle")}>{@render body()}</button>
 {/if}
