@@ -181,6 +181,7 @@ pub fn run() {
             panel::panel_action,
             panel::get_camera_image,
             panel::get_media_art,
+            panel::get_sensor_history,
             favorites::toggle_entity,
             dashboard::get_dashboard_config,
             dashboard::set_dashboard_config,

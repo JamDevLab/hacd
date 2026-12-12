@@ -260,6 +260,26 @@ impl HaClient {
         })
     }
 
+    /// GETs a JSON document from HA itself (`path` is relative to the base URL), capped at 2 MiB.
+    pub async fn get_json(&self, token: &str, path: &str) -> Result<Value, HaError> {
+        let resp = self
+            .http
+            .get(self.endpoint(path)?)
+            .bearer_auth(token)
+            .send()
+            .await
+            .map_err(net_err)?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            return Err(HaError::UnexpectedStatus { status });
+        }
+        if resp.content_length().unwrap_or(0) > 2 * 1024 * 1024 {
+            return Err(HaError::InvalidResponse("answer too large".into()));
+        }
+        let bytes = resp.bytes().await.map_err(net_err)?;
+        serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
+    }
+
     pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {
         if !valid_webhook_id(webhook_id) {
             return Err(HaError::InvalidResponse("malformed webhook id".into()));

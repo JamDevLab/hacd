@@ -75,6 +75,33 @@ pub async fn get_camera_image(
     Ok(image.data_url())
 }
 
+/// `[unix seconds, value]` points of a sensor card's last `hours` from HA's history.
+#[tauri::command]
+pub async fn get_sensor_history(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    card_id: String,
+) -> Result<Vec<[f64; 2]>, String> {
+    let (entity, hours) = {
+        let s = lock(&state.settings);
+        let card = s.panel_layout.as_ref().and_then(|l| l.card(&card_id));
+        card.filter(|c| c.kind == CardType::Sensor)
+            .map(|c| (c.entity.clone(), c.hours))
+            .ok_or("not a sensor card")?
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    let path = crate::ha::history::path(&entity, now - i64::from(hours) * 3600, now)
+        .ok_or("invalid entity")?;
+    let (client, token, _) = conn_parts(&app).ok_or("not connected to Home Assistant")?;
+    let body = client
+        .get_json(&token, &path)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(crate::ha::history::points(&body))
+}
+
 /// Cover art of a media player card (its `entity_picture`) as a data URL; same rules as camera images.
 #[tauri::command]
 pub async fn get_media_art(

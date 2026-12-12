@@ -287,3 +287,13 @@ fn new_card_types_call_their_own_domain_only() {
     let lock = new_card("lock.door", None, &[]).unwrap();
     assert!(request(&lock, "arm_home", None).is_err());
 }
+
+#[test]
+fn sensor_cards_default_to_a_day_of_history() {
+    let c = new_card("sensor.temp", None, &[]).unwrap();
+    assert_eq!((c.kind, c.hours), (CardType::Sensor, 24));
+    let mut bad = c.clone();
+    bad.hours = 500;
+    assert!(bad.check().is_err());
+    assert!(request(&c, "toggle", None).is_err());
+}

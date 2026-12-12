@@ -22,7 +22,7 @@ pub struct Entity {
 }
 
 /// Attributes the quick panel cards read (names from HA core: light, cover, climate, person).
-const KEPT_ATTRS: [&str; 39] = [
+const KEPT_ATTRS: [&str; 40] = [
     "brightness",
     "hs_color",
     "rgb_color",
@@ -62,6 +62,7 @@ const KEPT_ATTRS: [&str; 39] = [
     "max_humidity",
     "wind_speed",
     "temperature_unit",
+    "unit_of_measurement",
 ];
 
 #[derive(Debug, Default)]

@@ -192,6 +192,7 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Alarm panel | The layer arms home, away, night or disarms. Panels that need a code are refused by HA. |
 | Weather | Display only: condition, temperature, humidity, wind. |
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
+| Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. Numeric states only. |
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 

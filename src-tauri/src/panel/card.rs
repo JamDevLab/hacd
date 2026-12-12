@@ -24,6 +24,7 @@ pub enum CardType {
     Alarm,
     Weather,
     MediaPlayer,
+    Sensor,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -51,6 +52,9 @@ pub struct Card {
     /// Camera: seconds between reloads.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub interval: u32,
+    /// Sensor: hours of history in the graph.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub hours: u32,
     /// Climate and cover: a click opens a popup with all controls instead of switching or showing a small layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detail: bool,
@@ -78,6 +82,7 @@ const MAX_PRESETS: usize = 6;
 const COLORS: [&str; 8] = [
     "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink",
 ];
+pub const HISTORY_HOURS: std::ops::RangeInclusive<u32> = 1..=168;
 pub const CAMERA_INTERVAL: std::ops::RangeInclusive<u32> = 5..=300;
 
 fn slug(s: &str, max: usize) -> bool {
@@ -100,6 +105,7 @@ impl Card {
             service: String::new(),
             data: Map::new(),
             interval: 0,
+            hours: 0,
             detail: false,
             presets: Vec::new(),
             color: String::new(),
@@ -112,11 +118,12 @@ impl Card {
             CardType::Light | CardType::Cover | CardType::Switch => (2, 1),
             CardType::Climate => (2, 2),
             CardType::Camera => (3, 2),
-            CardType::MediaPlayer | CardType::Weather => (2, 1),
+            CardType::MediaPlayer | CardType::Weather | CardType::Sensor => (2, 1),
             _ => (1, 1),
         };
         match self.kind {
             CardType::Camera => self.interval = 10,
+            CardType::Sensor => self.hours = 24,
             CardType::Custom => self.service = "homeassistant.toggle".into(),
             _ => {}
         }
@@ -139,6 +146,7 @@ impl Card {
             CardType::Alarm => d == "alarm_control_panel",
             CardType::Weather => d == "weather",
             CardType::MediaPlayer => d == "media_player",
+            CardType::Sensor => d == "sensor" || d == "input_number",
             CardType::Custom => true,
         }
     }
@@ -188,6 +196,11 @@ impl Card {
                 "Camera interval must be {} to {} seconds.",
                 CAMERA_INTERVAL.start(),
                 CAMERA_INTERVAL.end()
+            )),
+            CardType::Sensor if !HISTORY_HOURS.contains(&self.hours) => Err(format!(
+                "History must be {} to {} hours.",
+                HISTORY_HOURS.start(),
+                HISTORY_HOURS.end()
             )),
             CardType::Custom => self.check_custom(),
             _ => Ok(()),

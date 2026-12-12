@@ -10,6 +10,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 - Jede Karte kann ein eigenes Symbol (30 zur Auswahl) und eine Farbe für den Zustand „an“ haben.
 - Neue Kartentypen: Schloss (fragt vor dem Entriegeln), Staubsauger, Luftbefeuchter, Alarmanlage (zuhause, abwesend, Nacht, aus; ohne Code-Eingabe), Wetter (Anzeige) und Mediaplayer (Cover, Wiedergabe/Pause, Titel wechseln, Position und Lautstärke im Popup).
+- Sensor-Karte mit Verlaufsgrafik der letzten 1 bis 168 Stunden (aus dem Verlauf von HA) für `sensor` und `input_number`.
 
 ## [0.2.0] - 2026-12-12
 

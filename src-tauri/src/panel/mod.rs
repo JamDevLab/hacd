@@ -26,6 +26,8 @@ pub fn panel_domain(d: &str) -> bool {
             "humidifier",
             "alarm_control_panel",
             "weather",
+            "sensor",
+            "input_number",
         ]
         .contains(&d)
 }
@@ -150,6 +152,7 @@ pub fn default_type(d: &str) -> CardType {
         "humidifier" => CardType::Humidifier,
         "alarm_control_panel" => CardType::Alarm,
         "weather" => CardType::Weather,
+        "sensor" | "input_number" => CardType::Sensor,
         "media_player" => CardType::MediaPlayer,
         "button" | "input_button" | "script" | "scene" => CardType::Button,
         "switch" | "input_boolean" | "fan" | "automation" => CardType::Switch,

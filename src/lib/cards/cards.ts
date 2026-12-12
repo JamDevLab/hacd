@@ -23,6 +23,8 @@ const KINDS: Record<string, CardType[]> = {
   humidifier: ["humidifier", "entity"],
   alarm_control_panel: ["alarm", "entity"],
   weather: ["weather", "entity"],
+  sensor: ["sensor", "entity"],
+  input_number: ["sensor", "entity"],
   scene: ["button", "entity"],
   script: ["button", "entity"],
   button: ["button", "entity"],
