@@ -6,3 +6,6 @@ contact_links:
   - name: Dokumentation (README)
     url: https://github.com/JamDevLab/hacd#readme
     about: Einrichtung, Funktionen und Hinweise. / Setup, features and notes.
+  - name: Fragen und Ideen (Discussions) / Questions and ideas
+    url: https://github.com/JamDevLab/hacd/discussions
+    about: Fragen, Automations-Beispiele und Ideen bitte hier statt als Issue. / Questions, automation examples and ideas go here instead of an issue.

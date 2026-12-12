@@ -87,7 +87,7 @@ Mehr in [docs/DEVELOPMENT.de.md](docs/DEVELOPMENT.de.md).
 
 ## Mitwirken
 
-Issues und Pull Requests sind willkommen, siehe [CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md). Sicherheitslücken bitte privat melden, wie in [SECURITY.md](SECURITY.md) beschrieben.
+Fragen, Ideen und Automations-Beispiele gehören in die [Discussions](https://github.com/JamDevLab/hacd/discussions). Issues und Pull Requests sind willkommen, siehe [CONTRIBUTING.md](CONTRIBUTING.md) und den [Verhaltenskodex](CODE_OF_CONDUCT.md). Sicherheitslücken bitte privat melden, wie in [SECURITY.md](SECURITY.md) beschrieben.
 
 ## KI-Unterstützung
 
