@@ -12,6 +12,18 @@
   /* svelte-ignore state_referenced_locally */
   let deviceName = $state(info.device_name);
   let busy = $state(false);
+  let searching = $state(false);
+  let found = $state<{ name: string; url: string }[] | null>(null);
+  async function search() {
+    searching = true;
+    try {
+      found = await invoke<{ name: string; url: string }[]>("discover_ha");
+    } catch {
+      found = [];
+    } finally {
+      searching = false;
+    }
+  }
   let formError = $state("");
   // Plain http is fine on this machine; anywhere else the token travels unencrypted.
   let insecure = $derived.by(() => {
@@ -60,6 +72,13 @@
       {t.haUrl}
       <input bind:value={haUrl} type="url" required placeholder="http://homeassistant.local:8123" />
     </label>
+    <div class="find">
+      <button type="button" class="secondary" disabled={searching} onclick={search}>{searching ? t.searching : t.searchHa}</button>
+      {#each found ?? [] as f}
+        <button type="button" class="secondary" onclick={() => (haUrl = f.url)}>{f.name} · {f.url}</button>
+      {/each}
+      {#if found && found.length === 0}<small role="status">{t.searchNone}</small>{/if}
+    </div>
     {#if insecure}<p class="warn" role="note">{t.httpWarning}</p>{/if}
     <label>
       {t.token}
@@ -105,5 +124,11 @@
   }
   .warn {
     color: var(--warn);
+  }
+  .find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
   }
 </style>

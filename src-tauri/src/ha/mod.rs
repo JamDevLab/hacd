@@ -3,6 +3,7 @@
 
 pub mod client;
 pub mod dashboard;
+pub mod discover;
 pub mod entities;
 pub mod entity_filter;
 pub mod geo;

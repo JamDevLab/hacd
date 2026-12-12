@@ -28,6 +28,8 @@ sysinfo = { version = "0.40", default-features = false, features = ["system", "d
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
 uuid = { version = "1", features = ["v4"] }
 url = "2"
+# Finds Home Assistant via `_home-assistant._tcp` on the local network.
+mdns-sd = "0.13"
 tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 base64 = "0.23"

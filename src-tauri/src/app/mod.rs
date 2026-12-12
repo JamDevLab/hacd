@@ -180,6 +180,7 @@ pub fn run() {
             panel::get_panel_entities,
             panel::panel_action,
             panel::get_camera_image,
+            connect::discover_ha,
             panel::get_media_art,
             panel::get_sensor_history,
             favorites::toggle_entity,

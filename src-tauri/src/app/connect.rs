@@ -9,6 +9,19 @@ use crate::ha::ws_client::PushChannel;
 use crate::os::{self, OsError, SecretStore};
 use tauri::{AppHandle, Manager};
 
+/// Home Assistant instances that answer mDNS on this network (listens for 3 seconds).
+#[tauri::command]
+pub async fn discover_ha(
+    window: tauri::WebviewWindow,
+) -> Result<Vec<crate::ha::discover::Found>, String> {
+    super::util::require_main(&window)?;
+    tauri::async_runtime::spawn_blocking(|| {
+        crate::ha::discover::browse(std::time::Duration::from_secs(3))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Registers this PC in HA, stores the secrets and starts sending sensors.
 #[tauri::command]
 pub async fn connect(
