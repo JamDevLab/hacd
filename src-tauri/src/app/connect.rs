@@ -3,7 +3,9 @@
 use super::status::{Part, update_status};
 use super::util::{lock, require_main};
 use super::{AppState, Conn, SECRET_TOKEN, SECRET_WEBHOOK_ID, hotkeys, notifications, sensor_loop};
+use crate::actions::Action;
 use crate::ha::client::HaClient;
+use crate::ha::oauth;
 use crate::ha::registration::{self, RegistrationRequest};
 use crate::ha::ws_client::PushChannel;
 use crate::os::{self, OsError, SecretStore};
@@ -20,6 +22,37 @@ pub async fn discover_ha(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Browser login: opens HA's sign-in page, waits for the redirect to a loopback port, then connects
+/// with a long-lived token made for this PC (the token never reaches the UI).
+#[tauri::command]
+pub async fn login_with_browser(
+    window: tauri::WebviewWindow,
+    app: AppHandle,
+    ha_url: String,
+    device_name: String,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let base = HaClient::new(&ha_url).map_err(|e| e.to_string())?;
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .map_err(|e| e.to_string())?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    let state = uuid::Uuid::new_v4().simple().to_string();
+    let url = oauth::authorize_url(base.base_url(), port, &state).map_err(|e| e.to_string())?;
+    os::command::execute(&Action::OpenUrl(url.to_string())).map_err(|e| e.to_string())?;
+    let code = oauth::wait_for_code(listener, &state)
+        .await
+        .map_err(|e| e.to_string())?;
+    let access = oauth::exchange(base.base_url(), port, &code)
+        .await
+        .map_err(|e| e.to_string())?;
+    let name = format!("HA Companion Desktop ({})", device_name.trim());
+    let token = oauth::long_lived_token(base.base_url(), &access, &name)
+        .await
+        .map_err(|e| e.to_string())?;
+    connect(window, app, ha_url, token, device_name).await
 }
 
 /// Registers this PC in HA, stores the secrets and starts sending sensors.

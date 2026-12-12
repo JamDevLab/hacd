@@ -54,7 +54,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
-- OAuth login, macOS. (mDNS discovery: done, `ha/discover.rs`.)
+- macOS. (OAuth browser login: done, `ha/oauth.rs`; untested against a real HA.) (mDNS discovery: done, `ha/discover.rs`.)
 - Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). The map opens in a popup (`PanelPopup.svelte`, reusable for other entities). Done since: dragging, zoom, live position, "updated X ago". Open: avatar marker (`entity_picture` through the HA client), accuracy circle.
 - Popups for camera and climate (detail mode for air conditioners), own card names, and the quick panel editor on the card preview (with undo) are done. Open: climate range mode (`target_temp_low`/`high`), custom cards with state display, slider and several actions.
 - Test on real Windows: popups, map, editor drag and drop, updater from 0.1.0.

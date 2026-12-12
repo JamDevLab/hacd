@@ -348,3 +348,11 @@ to echo it back.
 18. `subscribe_entities` uses the **compressed** shape (`s,a,c,lc,lu`, `+`/`-` diffs, `r`); `get_states` and `state_changed` use the full shape. Do not share one struct.
 19. `cloudhook_url`/`remote_ui_url` appear only with Nabu Casa. Treat them as optional; do not require them.
 20. **Local verification still needed**: webhook component behaviour for unknown ids, REST `/api/events` permission, `SUBSCRIBE_ALLOWLIST` contents, and the official-app contents of `mobile_app_notification_action` were not in the clones. Check against a real instance.
+
+## 6. Browser login (source: HA auth API page, contributors.home-assistant.io/core/internals/auth-api/)
+
+- Send the user to `{base}/auth/authorize?client_id=..&redirect_uri=..&state=..`. `client_id` is a URL; the `redirect_uri` must have the same host and port as the client id. No registration. The page does not mention loopback; the same-host rule is what we rely on (`client_id = http://127.0.0.1:PORT/`, `redirect_uri = http://127.0.0.1:PORT/callback`).
+- HA redirects to `redirect_uri?code=..&state=..`. Check `state`.
+- `POST {base}/auth/token`, form-encoded: `grant_type=authorization_code`, `code`, `client_id`. Answer JSON: `access_token`, `expires_in` (1800 in the example), `refresh_token`, `token_type`.
+- Access tokens are short-lived, so the app turns it into a long-lived token over the WebSocket: `{"id":1,"type":"auth/long_lived_access_token","client_name":"..","lifespan":3650}` (days). The page says the result is the token; our parser expects a string in `result`. Long-lived tokens are valid for 10 years.
+- Unverified locally: the exact `result` shape (string assumed), loopback redirects on a real HA.

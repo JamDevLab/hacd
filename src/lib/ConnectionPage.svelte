@@ -48,6 +48,20 @@
     }
   }
 
+  async function browserLogin() {
+    busy = true;
+    formError = "";
+    try {
+      await invoke("login_with_browser", { haUrl, deviceName });
+      token = "";
+      onconnected();
+    } catch (e) {
+      formError = String(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function connect(event: Event) {
     event.preventDefault();
     busy = true;
@@ -89,7 +103,11 @@
       {t.deviceName}
       <input bind:value={deviceName} required />
     </label>
-    <div><button type="submit" disabled={busy}>{busy ? t.connecting : t.connect}</button></div>
+    <div class="row">
+      <button type="submit" disabled={busy}>{busy ? t.connecting : t.connect}</button>
+      <button type="button" class="secondary" disabled={busy || !haUrl.trim() || !deviceName.trim()} onclick={browserLogin}>{t.loginBrowser}</button>
+    </div>
+    {#if busy}<small role="status">{t.loginBrowserHint}</small>{/if}
     {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
   </form>
 </section>

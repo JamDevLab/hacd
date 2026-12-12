@@ -181,6 +181,7 @@ pub fn run() {
             panel::panel_action,
             panel::get_camera_image,
             connect::discover_ha,
+            connect::login_with_browser,
             panel::get_media_art,
             panel::get_sensor_history,
             favorites::toggle_entity,

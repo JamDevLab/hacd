@@ -12,6 +12,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - New card types: lock (asks before unlocking), vacuum, humidifier, alarm panel (arm home, away, night, disarm; no code entry), weather (display) and media player (cover art, play/pause, previous/next, seek and volume in a popup).
 - Sensor card with a graph of the last 1 to 168 hours (from HA's history), for `sensor` and `input_number` entities.
 - "Search network" on the connection page finds Home Assistant via mDNS.
+- "Sign in with browser" on the connection page: log in on Home Assistant's own page instead of pasting a token.
 
 ## [0.2.0] - 2026-12-12
 

@@ -12,6 +12,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Neue Kartentypen: Schloss (fragt vor dem Entriegeln), Staubsauger, Luftbefeuchter, Alarmanlage (zuhause, abwesend, Nacht, aus; ohne Code-Eingabe), Wetter (Anzeige) und Mediaplayer (Cover, Wiedergabe/Pause, Titel wechseln, Position und Lautstärke im Popup).
 - Sensor-Karte mit Verlaufsgrafik der letzten 1 bis 168 Stunden (aus dem Verlauf von HA) für `sensor` und `input_number`.
 - „Im Netzwerk suchen“ auf der Verbindungsseite findet Home Assistant per mDNS.
+- „Per Browser anmelden“ auf der Verbindungsseite: Anmeldung auf der Seite von Home Assistant statt ein Token einzufügen.
 
 ## [0.2.0] - 2026-12-12
 
