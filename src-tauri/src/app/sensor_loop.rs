@@ -7,6 +7,7 @@ use crate::ha::HaError;
 use crate::ha::client::HaClient;
 use crate::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
 use crate::ha::ws::resumed_from_sleep;
+use crate::sensors::probes;
 use crate::sensors::{ChangeTracker, Registrations, SensorToggles, Sources};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant, SystemTime};
@@ -26,6 +27,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut last_pick = (String::new(), String::new());
     let mut last_round = SystemTime::now();
     let mut last_ok = true;
+    let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
     loop {
         let (on, pick, slow_every, fast_every) = {
             let state = app.state::<AppState>();
@@ -56,13 +58,29 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             (src, built)
         })
         .await;
-        let Ok((src_back, built)) = read else {
+        let Ok((src_back, mut built)) = read else {
             log::error!("sensors: reading panicked, skipping this round");
             set_sensor_status(&app, Part::Error("sensor reading failed".into()));
             tokio::time::sleep(slow_every).await;
             continue;
         };
         sources = Some(src_back);
+        if slow && on.is_on("connection_latency") {
+            built.extend(
+                probes::connect_latency(client.base_url())
+                    .await
+                    .map(probes::latency_sensor),
+            );
+        }
+        if slow && on.is_on("external_ip") {
+            if external_ip.is_none_or(|(_, at)| at.elapsed() >= probes::IP_REFRESH) {
+                external_ip = probes::external_ip()
+                    .await
+                    .map(|ip| (ip, Instant::now()))
+                    .or(external_ip);
+            }
+            built.extend(external_ip.map(|(ip, _)| probes::external_ip_sensor(ip)));
+        }
         if slow {
             last_slow = Some(Instant::now());
         }

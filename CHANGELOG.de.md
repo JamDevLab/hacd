@@ -13,6 +13,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Sensor-Karte mit Verlaufsgrafik der letzten 1 bis 168 Stunden (aus dem Verlauf von HA) für `sensor` und `input_number`.
 - „Im Netzwerk suchen“ auf der Verbindungsseite findet Home Assistant per mDNS.
 - „Per Browser anmelden“ auf der Verbindungsseite: Anmeldung auf der Seite von Home Assistant statt ein Token einzufügen.
+- Neue Sensoren (standardmäßig aus): WLAN-Name und Signalstärke, Latenz zu Home Assistant, externe IP-Adresse.
 
 ## [0.2.0] - 2026-12-12
 

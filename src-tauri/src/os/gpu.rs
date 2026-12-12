@@ -44,7 +44,7 @@ pub fn parse_percent(s: &str) -> Option<f32> {
 const NVIDIA_SMI_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Stdout of a successful run, or `None` on failure or timeout (a hung driver must not stall sensors).
-fn output_with_timeout(
+pub(super) fn output_with_timeout(
     mut cmd: std::process::Command,
     limit: std::time::Duration,
 ) -> Option<String> {

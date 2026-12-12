@@ -7,8 +7,10 @@ mod media;
 mod network;
 mod power;
 mod presence;
+pub mod probes;
 mod registry;
 mod system;
+mod wifi;
 
 pub use collect::Sources;
 pub use registry::Registrations;
@@ -45,7 +47,7 @@ const fn def(id: &'static str, group: Group, default_on: bool) -> SensorDef {
 
 /// Everything the user can switch, in display order. Only the first three were there before M6
 /// and stay on by default; everything else is opt-in.
-pub const CATALOG: [SensorDef; 23] = [
+pub const CATALOG: [SensorDef; 27] = [
     def("cpu_usage", Group::System, true),
     def("memory_usage", Group::System, true),
     def("last_boot", Group::System, true),
@@ -59,6 +61,10 @@ pub const CATALOG: [SensorDef; 23] = [
     def("network_received", Group::Network, false),
     def("network_sent", Group::Network, false),
     def("vpn_active", Group::Network, false),
+    def("wifi_ssid", Group::Network, false),
+    def("wifi_signal", Group::Network, false),
+    def("connection_latency", Group::Network, false),
+    def("external_ip", Group::Network, false),
     def("idle_time", Group::HomeOffice, false),
     def("user_active", Group::HomeOffice, false),
     def("camera_in_use", Group::HomeOffice, false),
@@ -70,6 +76,9 @@ pub const CATALOG: [SensorDef; 23] = [
     def("audio_playing", Group::System, false),
     def("now_playing", Group::HomeOffice, false),
 ];
+
+/// Sensors measured over the network in the sensor loop, not by `Sources::collect`.
+pub const NETWORK_PROBES: [&str; 2] = ["connection_latency", "external_ip"];
 
 /// Ids that are read every few seconds instead of every 30 s.
 pub const FAST_IDS: [&str; 4] = [

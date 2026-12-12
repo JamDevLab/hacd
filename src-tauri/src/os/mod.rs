@@ -25,6 +25,7 @@ pub mod suspend;
 #[cfg(windows)]
 pub mod volume;
 pub mod webview;
+pub mod wifi;
 pub mod window;
 
 use thiserror::Error;

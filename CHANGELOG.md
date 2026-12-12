@@ -13,6 +13,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Sensor card with a graph of the last 1 to 168 hours (from HA's history), for `sensor` and `input_number` entities.
 - "Search network" on the connection page finds Home Assistant via mDNS.
 - "Sign in with browser" on the connection page: log in on Home Assistant's own page instead of pasting a token.
+- New sensors (off by default): Wi-Fi network name and signal strength, latency to Home Assistant, external IP address.
 
 ## [0.2.0] - 2026-12-12
 

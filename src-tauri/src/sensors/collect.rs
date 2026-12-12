@@ -8,6 +8,7 @@ use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
 use super::power::battery_sensors;
 use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
 use super::system::{disk_sensor, system_sensors};
+use super::wifi::wifi_sensors;
 use crate::ha::webhook::Sensor;
 use crate::os::audio::{Audio, SystemAudio};
 use crate::os::battery::{BatteryInfo, SystemBattery};
@@ -19,6 +20,7 @@ use crate::os::media::{NowPlaying, SystemMedia};
 use crate::os::network::{NetworkInfo, SysinfoNetwork};
 use crate::os::presence::{Presence, SystemPresence};
 use crate::os::session::{Session, SystemSession};
+use crate::os::wifi::{SystemWifi, WifiInfo};
 use crate::os::window::{ActiveWindow, SystemWindow};
 use crate::os::{OsError, SysinfoSystem, SystemInfo};
 
@@ -31,6 +33,7 @@ pub struct Sources {
     pub cpu_temp: Box<dyn CpuTemperature>,
     pub gpu: Box<dyn GpuInfo>,
     pub network: Box<dyn NetworkInfo>,
+    pub wifi: Box<dyn WifiInfo>,
     pub presence: Box<dyn Presence>,
     pub session: Box<dyn Session>,
     pub window: Box<dyn ActiveWindow>,
@@ -48,6 +51,7 @@ impl Sources {
             cpu_temp: Box::new(SysinfoCpuTemp::default()),
             gpu: Box::new(SystemGpu::default()),
             network: Box::new(SysinfoNetwork::new()?),
+            wifi: Box::new(SystemWifi),
             presence: Box::new(SystemPresence),
             session: Box::new(SystemSession),
             window: Box::new(SystemWindow),
@@ -93,6 +97,11 @@ impl Sources {
             }
             if wants(&["vpn_active"]) {
                 out.push(vpn_sensor(self.network.vpn_active()));
+            }
+            if wants(&["wifi_ssid", "wifi_signal"])
+                && let Ok(Some(w)) = self.wifi.read()
+            {
+                out.extend(wifi_sensors(&w));
             }
             if wants(&["idle_time", "user_active"])
                 && let Ok(secs) = self.idle.idle_seconds()
@@ -141,10 +150,13 @@ impl Sources {
 
     /// Ids this system can report, independent of what is switched on (for the sensor list).
     pub fn available_ids(&mut self) -> Vec<&'static str> {
-        self.collect(&SensorToggles::all_on(), true)
+        let mut ids: Vec<_> = self
+            .collect(&SensorToggles::all_on(), true)
             .iter()
             .map(|s| s.unique_id)
-            .collect()
+            .collect();
+        ids.extend(super::NETWORK_PROBES);
+        ids
     }
 }
 
@@ -162,6 +174,7 @@ mod tests {
     use crate::os::network::{MockNetwork, NetRates};
     use crate::os::presence::MockPresence;
     use crate::os::session::MockSession;
+    use crate::os::wifi::{MockWifi, WifiReading};
     use crate::os::window::{MockWindow, WindowInfo};
 
     struct FixedSystem;
@@ -200,6 +213,10 @@ mod tests {
                 }),
                 vpn: false,
             }),
+            wifi: Box::new(MockWifi(Some(WifiReading {
+                ssid: "Home".into(),
+                signal_percent: 70,
+            }))),
             presence: Box::new(MockPresence {
                 camera: Some(true),
                 microphone: Some(false),
