@@ -157,11 +157,18 @@ pub async fn long_lived_token(
     }
     send(json!({ "id": 1, "type": "auth/long_lived_access_token", "client_name": name, "lifespan": 3650 })).await?;
     let answer = next().await?;
-    answer["result"]
+    match answer["result"]
         .as_str()
         .filter(|_| answer["success"] == true)
-        .map(str::to_owned)
-        .ok_or_else(|| bad("HA did not create a token"))
+    {
+        Some(token) => Ok(token.to_owned()),
+        None => Err(bad(&format!(
+            "HA did not create a token: {}",
+            answer["error"]["message"]
+                .as_str()
+                .unwrap_or("no reason given")
+        ))),
+    }
 }
 
 #[cfg(test)]

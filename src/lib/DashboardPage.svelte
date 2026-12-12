@@ -9,6 +9,15 @@
 
   type Config = { enabled: boolean; url: string; hide_on_blur: boolean; width: number; height: number };
   let cfg = $state<Config>({ enabled: false, url: "", hide_on_blur: true, width: 800, height: 600 });
+  const originOf = (u: string) => {
+    try {
+      return new URL(u.trim()).origin;
+    } catch {
+      return "";
+    }
+  };
+  // Absolute address on another origin than the HA URL (a leading / or ? stays on the HA URL).
+  const otherHost = $derived(!!cfg.url.trim() && !/^[/?]/.test(cfg.url.trim()) && originOf(cfg.url) !== originOf(info.ha_url));
   /* svelte-ignore state_referenced_locally */
   let keepLoaded = $state(info.dashboard_keep_loaded);
   let error = $state("");
@@ -45,6 +54,7 @@
       {t.dashboardUrl}
       <input bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
       <small>{t.dashboardUrlHint}</small>
+      {#if otherHost}<small class="warn" role="status">{t.dashboardOtherHost}</small>{/if}
     </label>
     <label class="check">
       <input type="checkbox" bind:checked={cfg.hide_on_blur} />
@@ -86,5 +96,8 @@
     flex-direction: column;
     gap: var(--space-3);
     max-width: 480px;
+  }
+  .warn {
+    color: var(--warn);
   }
 </style>

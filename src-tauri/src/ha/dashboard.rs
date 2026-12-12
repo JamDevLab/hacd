@@ -13,8 +13,6 @@ pub enum DashboardError {
     Scheme,
     #[error("must not contain a user name or password")]
     Credentials,
-    #[error("must be on the same host and port as the Home Assistant URL")]
-    OtherOrigin,
 }
 
 impl DashboardError {
@@ -25,7 +23,6 @@ impl DashboardError {
             Self::Invalid => "invalid",
             Self::Scheme => "scheme",
             Self::Credentials => "credentials",
-            Self::OtherOrigin => "other_origin",
         }
     }
 }
@@ -35,7 +32,9 @@ pub fn is_web(url: &Url) -> bool {
 }
 
 /// The page to load: empty = the HA URL, a leading `/` or `?` = relative to it, else absolute.
-/// Always http(s), without credentials, on the HA origin.
+/// Always http(s) and without credentials. Another host (for example the local address while HA is
+/// set to its external one) is allowed; the settings page warns. Navigation is judged by the loaded
+/// page's own origin (`classify`), and the window has no IPC.
 pub fn resolve(ha_url: &str, dashboard_url: &str) -> Result<Url, DashboardError> {
     let ha = Url::parse(ha_url.trim()).map_err(|_| DashboardError::NoHaUrl)?;
     if !is_web(&ha) {
@@ -54,9 +53,6 @@ pub fn resolve(ha_url: &str, dashboard_url: &str) -> Result<Url, DashboardError>
     }
     if !url.username().is_empty() || url.password().is_some() {
         return Err(DashboardError::Credentials);
-    }
-    if url.origin() != ha.origin() {
-        return Err(DashboardError::OtherOrigin);
     }
     Ok(url)
 }
@@ -149,15 +145,17 @@ mod tests {
     }
 
     #[test]
-    fn resolve_rejects_foreign_or_unsafe_urls() {
+    fn resolve_rejects_unsafe_urls_but_allows_another_host() {
         use DashboardError::*;
-        assert_eq!(resolve(HA, "http://evil.com/"), Err(OtherOrigin));
-        assert_eq!(resolve(HA, "//evil.com/x"), Err(OtherOrigin));
+        assert_eq!(
+            resolve(HA, "http://192.168.1.5:8123/").unwrap().host_str(),
+            Some("192.168.1.5")
+        );
+        assert!(resolve(HA, "https://ha.local:8123/").is_ok());
         assert_eq!(
             resolve(HA, "http://ha.local:8123@evil.com"),
             Err(Credentials)
         );
-        assert_eq!(resolve(HA, "https://ha.local:8123/"), Err(OtherOrigin));
         assert_eq!(resolve(HA, "javascript:alert(1)"), Err(Scheme));
         assert_eq!(resolve(HA, "ftp://ha.local:8123/"), Err(Scheme));
         assert_eq!(resolve(HA, "http://u:p@ha.local:8123/"), Err(Credentials));

@@ -48,7 +48,12 @@ pub async fn login_with_browser(
     let access = oauth::exchange(base.base_url(), port, &code)
         .await
         .map_err(|e| e.to_string())?;
-    let name = format!("HA Companion Desktop ({})", device_name.trim());
+    // HA refuses a second long-lived token with the same name, so a retry needs a new one.
+    let name = format!(
+        "HA Companion Desktop ({}) {}",
+        device_name.trim(),
+        &uuid::Uuid::new_v4().simple().to_string()[..6]
+    );
     let token = oauth::long_lived_token(base.base_url(), &access, &name)
         .await
         .map_err(|e| e.to_string())?;

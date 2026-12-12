@@ -225,7 +225,7 @@ On Linux, global hotkeys work on X11 only, not on Wayland.
 Optional (Settings, "Dashboard" page, off by default): a window at the tray icon that shows your Home Assistant dashboard. It is its own small window: tray menu "Dashboard" or the dashboard button in the quick panel opens it, the same again or losing focus (optional) hides it. Hiding keeps the page loaded, so reopening is instant.
 
 - Login: the normal Home Assistant login page. Tick "Keep me logged in"; the session stays in the app's webview profile.
-- URL: empty opens the HA start page. Use a path on the same host, for example `/lovelace/pc` for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
+- URL: empty opens the HA start page. Use a path on the HA URL, for example `/lovelace/pc`, or a full address such as your local `http://homeassistant.local:8123` when HA is set to its external URL (the page then shows a warning; only use pages you trust) for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
 - Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
 - Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open, unless "Keep the dashboard loaded in the background" is on (faster opening, more memory). The window size is remembered.
 - Window style: see "Moving and resizing popups" below. By default there is no title bar and the window can not be resized.
