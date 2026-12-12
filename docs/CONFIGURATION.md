@@ -47,6 +47,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_monitor_off` | | not supported (no reliable way on Wayland) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` posted to all windows |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
+| `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server, a `.wav` file) | `paplay`, `pw-play` or `aplay` (must be installed) | `PlaySoundW` |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` of a custom entry | your program | your program |
 
@@ -117,6 +118,20 @@ actions:
 ```
 
 Replace `my_pc` with your device name as HA shows it in `notify.mobile_app_...` (lower case, spaces become `_`).
+
+### Play a sound on the PC
+
+Enable "Play a WAV file from Home Assistant" under PC commands. The file must be a WAV (at most 20 MB) on your HA server, for example `config/www/chime.wav`, served as `/local/chime.wav`. The app downloads it with its token (only from your HA server, never from other hosts) and plays it. A new sound replaces the running one.
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: command_play_sound
+  data:
+    url: /local/chime.wav
+```
+
+`command_stop_sound` stops it. Spoken text (TTS) works the same way if your HA TTS engine delivers WAV and you pass the generated file URL; the app has no speech engine of its own. This route is untested with a real TTS engine.
 
 ### Media player in HA
 

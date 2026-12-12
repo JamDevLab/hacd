@@ -25,6 +25,7 @@
     { key: "hibernate", label: t.builtins.hibernate, message: "command_hibernate" },
     { key: "logoff", label: t.builtins.logoff, message: "command_logoff" },
     { key: "resend_sensors", label: t.builtins.resendSensors, message: "command_resend_sensors" },
+    { key: "sound", label: t.builtins.sound, message: "command_play_sound", data: { url: "/local/chime.wav" } },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url", data: { url: "https://www.home-assistant.io" } },
   ];
   // Args are edited as one line; the rows hold the text, Rust gets the split list.

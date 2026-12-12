@@ -16,6 +16,7 @@ fn all_on() -> EnabledCommands {
         monitor_off: true,
         media: true,
         resend_sensors: true,
+        sound: true,
     }
 }
 
@@ -305,4 +306,21 @@ fn trimmed_strips_id_and_program_whitespace() {
     assert_eq!(list[0].id, "backup");
     assert_eq!(list[0].program, "backup.sh");
     assert_eq!(list[0].args, [" x"]);
+}
+
+#[test]
+fn play_sound_needs_the_flag_and_a_clean_url() {
+    let url = json!({"url": "/api/tts_proxy/abc.wav"});
+    assert_eq!(
+        run("command_play_sound", url.clone()),
+        Ok(Action::PlaySound("/api/tts_proxy/abc.wav".into()))
+    );
+    assert_eq!(run("command_stop_sound", json!({})), Ok(Action::StopSound));
+    assert!(run("command_play_sound", json!({})).is_err());
+    assert!(run("command_play_sound", json!({"url": "a b"})).is_err());
+    let off = EnabledCommands::default();
+    assert_eq!(
+        resolve("command_play_sound", &url, &off, &[]),
+        Err(Rejection::Disabled)
+    );
 }

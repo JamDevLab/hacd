@@ -53,7 +53,15 @@ fn image_mime(content_type: &str) -> Option<&'static str> {
     .find(|m| *m == essence)
 }
 
+fn audio_mime(content_type: &str) -> Option<&'static str> {
+    let essence = content_type.split(';').next()?.trim().to_ascii_lowercase();
+    ["audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"]
+        .into_iter()
+        .find(|m| *m == essence)
+}
+
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
+const MAX_AUDIO_BYTES: u64 = 20 * 1024 * 1024;
 
 /// A path (`/api/camera_proxy/...`) is resolved against HA. Returns the URL and whether it is HA itself.
 pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
@@ -175,6 +183,24 @@ impl HaClient {
         image: &str,
         allow_external: bool,
     ) -> Result<Image, HaError> {
+        self.fetch_limited(token, image, allow_external, image_mime, MAX_IMAGE_BYTES)
+            .await
+    }
+
+    /// Loads a WAV file for `command_play_sound`. Only HA itself is contacted.
+    pub async fn fetch_audio(&self, token: &str, url: &str) -> Result<Image, HaError> {
+        self.fetch_limited(token, url, false, audio_mime, MAX_AUDIO_BYTES)
+            .await
+    }
+
+    async fn fetch_limited(
+        &self,
+        token: &str,
+        image: &str,
+        allow_external: bool,
+        accept: fn(&str) -> Option<&'static str>,
+        max: u64,
+    ) -> Result<Image, HaError> {
         let (url, same_origin) = resolve_image(&self.base, image)?;
         if !same_origin && !allow_external {
             return Err(HaError::InvalidUrl(
@@ -199,16 +225,16 @@ impl HaClient {
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .and_then(image_mime)
-            .ok_or_else(|| HaError::InvalidResponse("not a supported image type".into()))?;
-        let too_large = || HaError::InvalidResponse("image too large".into());
-        if resp.content_length().unwrap_or(0) > MAX_IMAGE_BYTES {
+            .and_then(accept)
+            .ok_or_else(|| HaError::InvalidResponse("not a supported file type".into()))?;
+        let too_large = || HaError::InvalidResponse("file too large".into());
+        if resp.content_length().unwrap_or(0) > max {
             return Err(too_large());
         }
         // Content-Length can be missing or wrong, so count what actually arrives.
         let mut bytes = Vec::new();
         while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
-            if (bytes.len() + chunk.len()) as u64 > MAX_IMAGE_BYTES {
+            if (bytes.len() + chunk.len()) as u64 > max {
                 return Err(too_large());
             }
             bytes.extend_from_slice(&chunk);

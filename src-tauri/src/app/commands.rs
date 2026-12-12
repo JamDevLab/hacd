@@ -2,7 +2,7 @@
 //! run (`os::command`) and report the outcome to HA. Thin glue, the rules live in `actions`.
 
 use super::AppState;
-use super::notifications::{clear_countdown, show_countdown};
+use super::notifications::{clear_countdown, conn_parts, show_countdown};
 use super::util::{lock, require_main, send_webhook};
 use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
 use crate::ha::webhook::command_result_body;
@@ -95,6 +95,14 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         state.sensor_wake.notify_one();
         return Ok(());
     }
+    match &action {
+        Action::PlaySound(url) => return play_sound(app, url).await,
+        Action::StopSound => {
+            os::sound::stop();
+            return Ok(());
+        }
+        _ => {}
+    }
     if action.is_destructive() && !countdown(app, &action).await? {
         return Err("cancelled".into());
     }
@@ -102,6 +110,24 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
+}
+
+/// Fetches the WAV from HA (same host only, size and type checked) and plays it.
+async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
+    let (client, token, _) = conn_parts(app).ok_or("not connected")?;
+    let audio = client
+        .fetch_audio(&token, url)
+        .await
+        .map_err(|e| e.to_string())?;
+    let dir = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| e.to_string())?
+        .join("sound");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = dir.join("play.wav");
+    std::fs::write(&file, &audio.bytes).map_err(|e| e.to_string())?;
+    os::sound::play(&file).map_err(|e| e.to_string())
 }
 
 /// True if the countdown ran out, false if the user cancelled.

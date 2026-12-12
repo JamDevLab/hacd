@@ -47,6 +47,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_monitor_off` | | nicht unterstützt (unter Wayland gibt es keinen verlässlichen Weg) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` an alle Fenster gesendet |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
 | `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
+| `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server, eine `.wav`-Datei) | `paplay`, `pw-play` oder `aplay` (muss installiert sein) | `PlaySoundW` |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |
 
@@ -117,6 +118,20 @@ actions:
 ```
 
 Ersetze `my_pc` durch den Gerätenamen, wie HA ihn in `notify.mobile_app_...` zeigt (Kleinbuchstaben, Leerzeichen werden zu `_`).
+
+### Ton am PC abspielen
+
+Aktiviere unter PC-Befehle „WAV-Datei von Home Assistant abspielen“. Die Datei muss eine WAV (höchstens 20 MB) auf deinem HA-Server sein, zum Beispiel `config/www/chime.wav`, erreichbar als `/local/chime.wav`. Die App lädt sie mit ihrem Token (nur von deinem HA-Server, nie von anderen Hosts) und spielt sie ab. Ein neuer Ton ersetzt den laufenden.
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: command_play_sound
+  data:
+    url: /local/chime.wav
+```
+
+`command_stop_sound` stoppt ihn. Gesprochener Text (TTS) geht genauso, wenn deine HA-TTS-Engine WAV liefert und du die URL der erzeugten Datei übergibst; die App hat keine eigene Sprachausgabe. Dieser Weg ist mit einer echten TTS-Engine ungetestet.
 
 ### Mediaplayer in HA
 

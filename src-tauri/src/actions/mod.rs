@@ -32,6 +32,7 @@ pub struct EnabledCommands {
     pub monitor_off: bool,
     pub media: bool,
     pub resend_sensors: bool,
+    pub sound: bool,
 }
 
 /// A user-defined program HA can start by id. Program and args are never taken from HA.
@@ -65,6 +66,9 @@ pub enum Action {
     Media(MediaKey),
     /// No OS call: the sensor loop sends every value again.
     ResendSensors,
+    /// An HA-hosted WAV (path or URL), fetched and played by the app.
+    PlaySound(String),
+    StopSound,
     OpenUrl(String),
     Run {
         program: String,
@@ -83,7 +87,12 @@ impl Action {
     pub fn is_rate_limited(&self) -> bool {
         !matches!(
             self,
-            Action::Media(_) | Action::SetVolume(_) | Action::Mute | Action::Unmute
+            Action::Media(_)
+                | Action::SetVolume(_)
+                | Action::Mute
+                | Action::Unmute
+                | Action::PlaySound(_)
+                | Action::StopSound
         )
     }
 }
@@ -131,6 +140,19 @@ pub fn resolve(
         "command_media_previous" => on(enabled.media, Action::Media(MediaKey::Previous)),
         "command_media_stop" => on(enabled.media, Action::Media(MediaKey::Stop)),
         "command_resend_sensors" => on(enabled.resend_sensors, Action::ResendSensors),
+        "command_stop_sound" => on(enabled.sound, Action::StopSound),
+        "command_play_sound" => {
+            if !enabled.sound {
+                return Err(Rejection::Disabled);
+            }
+            let raw = data["url"]
+                .as_str()
+                .ok_or(Rejection::InvalidData("url is missing"))?;
+            if raw.len() > MAX_URL_LEN || raw.chars().any(|c| c.is_control() || c.is_whitespace()) {
+                return Err(Rejection::InvalidData("url is too long or has whitespace"));
+            }
+            Ok(Action::PlaySound(raw.into()))
+        }
         "command_volume" => {
             if !enabled.volume {
                 return Err(Rejection::Disabled);
