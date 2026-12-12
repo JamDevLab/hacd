@@ -12,8 +12,9 @@ use tokio::time::{Instant, timeout};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
-/// HA messages are small; the default limit (64 MiB) lets a bad server fill our memory.
-const MAX_WS_BYTES: usize = 2 * 1024 * 1024;
+/// The first `subscribe_entities` event of a big HA instance is several MiB; the default
+/// limit (64 MiB) would let a bad server fill our memory.
+const MAX_WS_BYTES: usize = 16 * 1024 * 1024;
 
 fn ws_config() -> WebSocketConfig {
     WebSocketConfig::default()

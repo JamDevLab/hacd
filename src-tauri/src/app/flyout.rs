@@ -12,6 +12,8 @@ const GAP: f64 = 8.0;
 const REOPEN_GUARD: Duration = Duration::from_millis(400);
 
 static LAST_BLUR: Mutex<Option<Instant>> = Mutex::new(None);
+/// Serializes `toggle`, so a double click cannot build the window twice.
+static TOGGLE: Mutex<()> = Mutex::new(());
 
 pub fn note_blur(label: &str) {
     if label == FLYOUT_WINDOW {
@@ -63,6 +65,7 @@ pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)
 }
 
 fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
+    let _serialized = lock(&TOGGLE);
     if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
         let _ = w.destroy();
         return;

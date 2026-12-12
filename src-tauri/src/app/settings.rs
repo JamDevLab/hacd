@@ -143,12 +143,22 @@ impl Settings {
         config_dir.join("settings.json")
     }
 
-    /// Missing or unreadable file gives defaults with a fresh device id.
+    /// Missing file gives defaults with a fresh device id. An unparseable file is copied to
+    /// `settings.json.bak` first, because the caller saves the defaults over it.
     pub fn load(path: &Path) -> Self {
-        let mut s: Settings = std::fs::read_to_string(path)
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default();
+        let mut s = match std::fs::read_to_string(path) {
+            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
+                log::error!("settings file is invalid ({e}); keeping a copy as .bak");
+                let _ = std::fs::copy(path, path.with_extension("json.bak"));
+                Settings::default()
+            }),
+            Err(e) => {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    log::error!("could not read settings: {e}");
+                }
+                Settings::default()
+            }
+        };
         if s.device_id.is_empty() {
             s.device_id = uuid::Uuid::new_v4().to_string();
         }
@@ -196,6 +206,21 @@ mod tests {
         let s = Settings::load(Path::new("/nonexistent/settings.json"));
         assert_eq!(s.ha_url, "");
         assert_eq!(s.device_id.len(), 36);
+    }
+
+    #[test]
+    fn corrupt_file_is_backed_up_before_defaults_are_used() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.tools/test-tmp")
+            .join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = Settings::path(&dir);
+        std::fs::write(&path, "{ not json").unwrap();
+        let s = Settings::load(&path);
+        assert_eq!(s.ha_url, "");
+        let bak = std::fs::read_to_string(path.with_extension("json.bak")).unwrap();
+        assert_eq!(bak, "{ not json");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

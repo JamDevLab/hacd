@@ -33,6 +33,8 @@ static ARMED: AtomicBool = AtomicBool::new(false);
 static HIDE_GEN: AtomicU64 = AtomicU64::new(0);
 static RESIZE_GEN: AtomicU64 = AtomicU64::new(0);
 static LAST_BLUR: Mutex<Option<Instant>> = Mutex::new(None);
+/// Serializes `toggle`, so a double click cannot build the window twice.
+static TOGGLE: Mutex<()> = Mutex::new(());
 
 type Click = Option<(PhysicalPosition<f64>, Rect)>;
 
@@ -107,6 +109,7 @@ pub fn toggle_async(app: &AppHandle, click: Click) {
 }
 
 fn toggle(app: &AppHandle, click: Click) {
+    let _serialized = lock(&TOGGLE);
     let enabled = lock(&app.state::<AppState>().settings).dashboard_enabled;
     if !enabled {
         return;
@@ -209,12 +212,7 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
     match event {
         WindowEvent::Focused(true) => ARMED.store(true, Ordering::SeqCst),
         WindowEvent::Focused(false) if ARMED.load(Ordering::SeqCst) => {
-            let hide_on_blur = app
-                .state::<AppState>()
-                .settings
-                .lock()
-                .unwrap()
-                .dashboard_hide_on_blur;
+            let hide_on_blur = lock(&app.state::<AppState>().settings).dashboard_hide_on_blur;
             if !hide_on_blur {
                 return;
             }

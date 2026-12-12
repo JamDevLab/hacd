@@ -1,7 +1,12 @@
 //! Search overlay: created on its global hotkey, destroyed on Escape, focus loss or an action.
 
+use super::util::lock;
 use super::windows::{Area, OVERLAY_WINDOW, builder, monitor_at};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, PhysicalPosition};
+
+/// Serializes `toggle`, so a double press cannot build the window twice.
+static TOGGLE: Mutex<()> = Mutex::new(());
 
 /// Hotkey handler: runs off the main thread (creating a window there can deadlock on Windows).
 pub fn open_async(app: &AppHandle) {
@@ -14,6 +19,7 @@ pub fn open_async(app: &AppHandle) {
 }
 
 fn toggle(app: &AppHandle) -> Result<(), String> {
+    let _serialized = lock(&TOGGLE);
     if let Some(w) = app.get_webview_window(OVERLAY_WINDOW) {
         let _ = w.destroy();
         return Ok(());
