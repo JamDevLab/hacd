@@ -11,6 +11,7 @@ mod hotkeys;
 mod migrate;
 mod notifications;
 mod overlay;
+mod popup_geometry;
 mod search;
 mod sensor_config;
 mod sensor_loop;
@@ -142,6 +143,9 @@ pub fn run() {
             hotkeys::hotkey_supported,
             hotkeys::get_overlay_hotkey,
             hotkeys::set_hotkeys,
+            popup_geometry::get_popup_styles,
+            popup_geometry::set_popup_style,
+            popup_geometry::reset_popup_geometry,
             search::get_search_domains,
             search::set_search_domains,
             search::get_search_filter,
@@ -224,6 +228,7 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             windows::on_popup_event(window, event);
+            popup_geometry::on_event(window, event);
             dashboard::on_event(window, event);
             // The toast window is only hidden; the main window really closes.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event

@@ -178,4 +178,13 @@ Optional (Settings, "Dashboard", off by default): a window at the tray icon that
 - URL: empty opens the HA start page. Use a path on the same host, for example `/lovelace/pc` for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
 - Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
 - Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open. The window size is remembered.
-- There is no title bar. Resize at the edges; the window cannot be dragged yet.
+- Window style: see "Moving and resizing popups" below. By default there is no title bar and the window can not be resized.
+
+## Moving and resizing popups
+
+Settings, "Tray & Dashboard", "Popup windows": the quick panel and the dashboard open at the tray icon. On some desktops (for example Ubuntu with the panel at the top) that spot is wrong, so each window has two options, both off by default:
+
+- Movable: the quick panel is dragged by its header, the dashboard gets a normal title bar. The last position is remembered and used instead of the tray position. If it is no longer on a connected monitor, the tray position is used again.
+- Resizable: the window can be resized at its edges and the last size is remembered (the dashboard size fields above follow it).
+
+"Reset position and size" forgets both and closes the window; it reopens at the default. Popups still close (quick panel) or hide (dashboard, if "hide on focus loss" is on) when they lose focus; dragging by the title bar or header keeps the focus.

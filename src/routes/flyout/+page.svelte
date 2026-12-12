@@ -24,6 +24,8 @@
   const statusText = $derived(!worst ? "" : worst.state === "ok" ? t.connected : worst.state === "off" ? t.notConnected : worst.message);
 
   const loadEntities = () => invoke<Entity[]>("get_entities").then((e) => (entities = e));
+  // The header drags the window when "movable" is on (needs core:window:allow-start-dragging).
+  let drag = $state<Record<string, boolean>>({});
   const close = () => invoke("close_popup");
   const openMain = () => invoke("open_main_window");
   const openDashboard = () => invoke("open_dashboard");
@@ -39,6 +41,7 @@
 
   onMount(() => {
     invoke<Info>("get_status").then((i) => (info = i));
+    invoke<{ flyout: { movable: boolean } }>("get_popup_styles").then((s) => (drag = s.flyout.movable ? { "data-tauri-drag-region": true } : {}));
     invoke<string[]>("get_favorites").then((f) => (favorites = f));
     invoke<NotificationEntry[]>("get_notifications").then((n) => (notifications = n));
     loadEntities();
@@ -54,11 +57,11 @@
 <svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
 <main>
-  <header>
-    <img src="/icon.svg" alt="" width="28" height="28" />
-    <div class="title">
-      <strong>{t.appName}</strong>
-      <small><span class="dot {worst?.state ?? 'off'}"></span>{statusText}</small>
+  <header {...drag}>
+    <img src="/icon.svg" alt="" width="28" height="28" {...drag} />
+    <div class="title" {...drag}>
+      <strong {...drag}>{t.appName}</strong>
+      <small {...drag}><span class="dot {worst?.state ?? 'off'}"></span>{statusText}</small>
     </div>
     {#if info?.dashboard_enabled}
       <button type="button" class="secondary icon" aria-label={t.openDashboard} title={t.openDashboard} onclick={openDashboard}>

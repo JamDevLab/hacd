@@ -1,5 +1,6 @@
 //! Quick panel at the tray icon: created on tray click, destroyed on focus loss (see `windows`).
 
+use super::popup_geometry::{note_opened, pick_position, saved_position, style_of};
 use super::util::lock;
 use super::windows::{Area, FLYOUT_WINDOW, builder, monitor_at};
 use std::sync::Mutex;
@@ -62,7 +63,8 @@ fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
     }
 }
 
-/// Moves `window` next to the tray icon (`click`), or bottom right without one.
+/// Moves `window` to its remembered position (when movable), else next to the tray icon
+/// (`click`), or bottom right without one.
 pub fn position(
     app: &AppHandle,
     window: &WebviewWindow,
@@ -83,23 +85,36 @@ pub fn position(
             }
         });
         let size = window.outer_size().map_err(|e| e.to_string())?;
-        let (x, y) = place(
-            anchor,
-            (f64::from(size.width), f64::from(size.height)),
-            Area::work_area(&monitor),
-        );
+        let size = (f64::from(size.width), f64::from(size.height));
+        let anchored = place(anchor, size, Area::work_area(&monitor));
+        let areas: Vec<Area> = app
+            .available_monitors()
+            .unwrap_or_default()
+            .iter()
+            .map(Area::work_area)
+            .collect();
+        let saved = saved_position(app, window.label());
+        let (x, y) = pick_position(saved, size, &areas, anchored);
         let _ = window.set_position(PhysicalPosition::new(x, y));
     }
     Ok(())
 }
 
 fn open(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Result<(), String> {
-    let window = builder(app, FLYOUT_WINDOW)?
+    let style = style_of(app, FLYOUT_WINDOW);
+    let mut b = builder(app, FLYOUT_WINDOW)?
         .visible(false)
-        .build()
-        .map_err(|e| e.to_string())?;
+        .resizable(style.resizable);
+    if style.resizable {
+        b = b.min_inner_size(280.0, 240.0);
+        if let Some((w, h)) = style.size {
+            b = b.inner_size(f64::from(w), f64::from(h));
+        }
+    }
+    let window = b.build().map_err(|e| e.to_string())?;
     position(app, &window, click)?;
     window.show().map_err(|e| e.to_string())?;
+    note_opened(FLYOUT_WINDOW);
     let _ = window.set_focus();
     Ok(())
 }

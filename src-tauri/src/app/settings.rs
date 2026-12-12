@@ -36,6 +36,21 @@ pub enum TrayIconStyle {
     White,
 }
 
+/// Optional move and resize behaviour of a tray popup, with what was remembered.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PopupStyle {
+    #[serde(default)]
+    pub movable: bool,
+    #[serde(default)]
+    pub resizable: bool,
+    /// Last outer position in physical pixels.
+    #[serde(default)]
+    pub pos: Option<(i32, i32)>,
+    /// Last inner size in logical pixels (quick panel only; the dashboard uses `dashboard_size`).
+    #[serde(default)]
+    pub size: Option<(u32, u32)>,
+}
+
 /// A global key (combination) that calls one fixed service on an HA entity.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Hotkey {
@@ -89,6 +104,10 @@ pub struct Settings {
     pub dashboard_size: Option<(u32, u32)>,
     #[serde(default = "default_true")]
     pub dashboard_hide_on_blur: bool,
+    #[serde(default)]
+    pub flyout_style: PopupStyle,
+    #[serde(default)]
+    pub dashboard_style: PopupStyle,
     #[serde(default)]
     pub tray_click: TrayClick,
     #[serde(default)]
@@ -191,6 +210,13 @@ mod tests {
             dashboard_url: "?kiosk".into(),
             dashboard_size: Some((800, 600)),
             dashboard_hide_on_blur: false,
+            flyout_style: PopupStyle {
+                movable: true,
+                resizable: true,
+                pos: Some((-20, 30)),
+                size: Some((420, 600)),
+            },
+            dashboard_style: PopupStyle::default(),
             tray_click: TrayClick::Dashboard,
             tray_icon: TrayIconStyle::White,
             sensors: {

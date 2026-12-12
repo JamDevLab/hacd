@@ -8,10 +8,12 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Quick panel and dashboard can optionally be moved and resized (Tray page, off by default). Position and size are remembered, with a reset button.
 - Search overlay: optional entity filter (hide or show only listed entities, ids or `*` patterns).
 
 ### Changed
 
+- The dashboard window can no longer be resized unless "Resizable" is on.
 - License is now Apache-2.0 (previously AGPL-3.0-or-later). The contributor license agreement is dropped; contributions are accepted under Apache-2.0, section 5. Release 0.1.0 stays under the AGPL.
 
 ## [0.1.0] - 2026-12-07

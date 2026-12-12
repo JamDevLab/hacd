@@ -3,7 +3,7 @@
 //! It loads a remote page, so it has no capabilities (no IPC) and may only navigate on the
 //! HA origin; every other web link opens in the system browser.
 
-use super::{AppState, flyout};
+use super::{AppState, flyout, popup_geometry};
 use crate::actions::Action;
 use crate::ha::dashboard::{self as rules, DEFAULT_SIZE, Nav, clamp_size};
 use crate::os;
@@ -145,15 +145,16 @@ fn create(app: &AppHandle, click: Click) -> Result<(), String> {
         let url = rules::resolve(&s.ha_url, &s.dashboard_url).map_err(|e| e.to_string())?;
         (url, clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE)))
     };
+    let style = popup_geometry::style_of(app, LABEL);
     let origin = url.origin();
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
         .title("HA Companion Desktop – Dashboard")
         .inner_size(f64::from(size.0), f64::from(size.1))
         .min_inner_size(320.0, 240.0)
-        .decorations(false)
+        .decorations(style.movable)
         .always_on_top(true)
         .skip_taskbar(true)
-        .resizable(true)
+        .resizable(style.resizable)
         .shadow(true)
         .devtools(false)
         .visible(false)
@@ -190,6 +191,7 @@ fn show(window: &WebviewWindow) {
     os::webview::set_paused(window, false);
     let _ = window.show();
     let _ = window.set_focus();
+    popup_geometry::note_opened(LABEL);
 }
 
 fn hide(window: &WebviewWindow) {
