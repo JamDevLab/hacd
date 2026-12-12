@@ -17,6 +17,18 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Das Dashboard-Fenster lässt sich nur noch skalieren, wenn „Größe änderbar“ an ist.
 - Die Lizenz ist jetzt Apache-2.0 (vorher AGPL-3.0-or-later). Die Beitragsvereinbarung (CLA) entfällt; Beiträge werden unter Apache-2.0, Abschnitt 5, angenommen. Version 0.1.0 bleibt unter der AGPL.
 
+### Behoben
+
+- Große Home-Assistant-Installationen legen den Push-Kanal nicht mehr lahm: Das WebSocket-Limit liegt bei 16 MiB.
+- Eine beschädigte Einstellungsdatei wird nach `settings.json.bak` kopiert, statt unbemerkt mit Standardwerten überschrieben zu werden.
+- Doppelklicks auf das Tray-Symbol oder den Hotkey öffnen ein Popup-Fenster nicht mehr zweimal.
+- Der Zähler der PC-Befehle in der Übersicht zeigt die richtige Gesamtzahl, und Einstellungsseiten zeigen nach einem Seitenwechsel die aktuellen Werte.
+- Das Anhaken eines eingebauten PC-Befehls klappt auch, wenn eine eigene Befehlszeile noch unfertig ist.
+- Toast-Benachrichtigungen bleiben auf dem Bildschirm, auch wenn mehrere Bilder haben, und ihre Timer und Inhalte werden korrekt geleert.
+- Windows: Der Befehl Ruhezustand versetzt den PC in den Standby statt in den Ruhezustand (Hibernate).
+- Linux: Sperrstatus und Abmelden funktionieren auch ohne `XDG_SESSION_ID`; die Wiedergabe versteht Player mit vorzeichenloser Titellänge; die Leerlaufzeit klappt auch unter KDE.
+- Die Sensorliste öffnet schneller und startet nicht bei jedem Besuch `nvidia-smi`; der Kamera- und Mikrofon-Scan läuft nur, wenn einer der beiden Sensoren an ist.
+
 ### Sicherheit
 
 - Die API- und WebSocket-Clients vertrauen jetzt dem Zertifikatsspeicher des Betriebssystems, damit ein Zertifikat aus einer lokalen CA funktioniert.
@@ -24,6 +36,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Die von Home Assistant gelieferte Webhook-ID wird geprüft, bevor sie in einem Anfragepfad landet.
 - Verbindung, Befehls-Allowlist, Update-Installation, Hotkeys, Autostart und externe Bilder lassen sich nur noch im Einstellungsfenster ändern.
 - Die CI prüft die Rust- und npm-Abhängigkeiten auf bekannte Schwachstellen.
+- Einstellungen, Favoriten, Suche und Tray-Änderungen kommen nur noch vom Einstellungsfenster; die gespeicherte Webhook-ID wird beim Start geprüft; Bild-URLs mit Zugangsdaten werden abgelehnt; externe Benachrichtigungsbilder dürfen nicht auf diesen PC oder das lokale Netz zeigen; Bilder laden, ohne andere Benachrichtigungen aufzuhalten; IDs und Programme eigener Befehle werden von Leerzeichen befreit; Home-Assistant-URLs mit `?` oder `#` werden abgelehnt.
 
 ## [0.1.0] - 2026-12-07
 

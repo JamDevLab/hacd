@@ -17,6 +17,18 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The dashboard window can no longer be resized unless "Resizable" is on.
 - License is now Apache-2.0 (previously AGPL-3.0-or-later). The contributor license agreement is dropped; contributions are accepted under Apache-2.0, section 5. Release 0.1.0 stays under the AGPL.
 
+### Fixed
+
+- Large Home Assistant installations no longer break the push channel: the WebSocket message limit is 16 MiB.
+- A damaged settings file is copied to `settings.json.bak` instead of being silently overwritten with defaults.
+- Double clicks on the tray icon or hotkey no longer try to open a popup window twice.
+- The command counter on the overview shows the right total, and settings pages show current values after switching pages.
+- Ticking a built-in PC command works even while a custom command row is unfinished.
+- Toast notifications stay on screen when several have images, and their timers and content are cleared correctly.
+- Windows: the sleep command puts the PC to sleep instead of hibernating it.
+- Linux: lock state and log off also work when `XDG_SESSION_ID` is not set; now playing accepts players that send an unsigned track length; idle time also works on KDE.
+- The sensor list opens faster and no longer starts `nvidia-smi` on every visit; the camera and microphone scan only runs when one of them is on.
+
 ### Security
 
 - The API and WebSocket clients now trust the operating system's certificate store, so a Home Assistant certificate from a local CA works.
@@ -24,6 +36,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The webhook id returned by Home Assistant is validated before it is used in a request path.
 - Connection, command allowlist, update installation, hotkeys, autostart and external images can only be changed from the settings window.
 - CI checks the Rust and npm dependencies for known advisories.
+- Settings, favorites, search and tray changes can only come from the settings window; the stored webhook id is checked at start; image URLs with credentials are refused; external notification images cannot point to this PC or the local network; images load without delaying other notifications; custom command ids and programs are trimmed; Home Assistant URLs with `?` or `#` are rejected.
 
 ## [0.1.0] - 2026-12-07
 
