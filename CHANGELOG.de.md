@@ -8,7 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Der Schnellzugriff ist breiter (460 px) und seine Höhe folgt dem Inhalt, eine Scrollleiste ist nicht nötig (außer bei „Größe änderbar“).
+- Der Schnellzugriff ist standardmäßig größer (460 x 640 px).
 - Editor für den Schnellzugriff: Karten lassen sich am Griff ziehen und neu ordnen (die Pfeil-Buttons bleiben).
 - Bei Verbindungsproblemen (Sensoren oder Push-Kanal) erscheint eine Benachrichtigung mit dem Fehler; abschaltbar unter Allgemein. Das Tray-Menü wird bei langen Fehlertexten nicht mehr extrem breit, den vollen Text zeigt der Tooltip.
 - Schnellzugriff und Dashboard lassen sich optional verschieben und in der Größe ändern (Seite Tray, standardmäßig aus). Position und Größe werden gemerkt, mit Zurücksetzen-Knopf.

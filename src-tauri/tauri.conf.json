@@ -36,7 +36,7 @@
         "create": false,
         "title": "HA Companion Desktop",
         "width": 460,
-        "height": 560,
+        "height": 640,
         "decorations": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,

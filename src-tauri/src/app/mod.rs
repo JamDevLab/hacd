@@ -167,7 +167,6 @@ pub fn run() {
             dashboard::set_dashboard_config,
             dashboard::open_dashboard,
             windows::close_popup,
-            flyout::flyout_fit,
             windows::open_main_window,
             notifications::get_notifications,
             notifications::notification_action,
