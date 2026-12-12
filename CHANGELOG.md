@@ -10,6 +10,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 - Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area. The map follows the person and shows when HA last updated it.
 - Popups are now a card in the middle of the quick panel with a margin, so the panel stays visible around it. The quick panel editor now works on the card preview itself: click a card to edit it, drag to reorder, undo with a button or Ctrl+Z. Every card can have its own name (empty: the name from Home Assistant). Camera cards open a bigger, refreshing image.
+- Climate range mode (`target_temp_low`/`high`) with two steppers. Cover quick positions are editable per card (default 20/50/100 %), and the layer shows the percentage.
 - Cover cards: quick positions 20/50/100 %, a position bar on the tile, a fixed layer layout and an optional popup. The person map shows the HA picture as marker and the GPS accuracy circle.
 - The tray menu follows the OS language (German or English). The settings window footer shows only the version.
 - Climate cards have a "Details in a popup" option for air conditioners: big target stepper, all HVAC modes, fan, swing and preset. Heating keeps the small corner layer.

@@ -55,6 +55,7 @@ export type Card = {
   data?: Record<string, string | number | boolean>;
   interval?: number;
   detail?: boolean;
+  presets?: number[];
 };
 export type PanelLayout = { columns: number; cards: Card[] };
 export type UpdateStatus =

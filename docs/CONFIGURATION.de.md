@@ -184,8 +184,8 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
 | Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Ziehen verschiebt, Mausrad oder Knöpfe zoomen, ein Knopf springt zurück zur Person; Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
-| Rollladen | Auf, Stopp, Zu ein Positionsregler und Schnellpositionen 20/50/100 %, wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer. |
-| Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. Mit „Details im Popup“ (für Klimaanlagen) öffnet ein Klick stattdessen ein Popup mit großem Sollwert-Regler, allen Modi, Lüfter, Lamellen und Voreinstellung. |
+| Rollladen | Auf, Stopp, Zu ein Positionsregler und Schnellpositionen (Standard 20/50/100 %, pro Karte änderbar), wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer. |
+| Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. Mit „Details im Popup“ (für Klimaanlagen) öffnet ein Klick stattdessen ein Popup mit großem Sollwert-Regler, allen Modi, Lüfter, Lamellen und Voreinstellung. Thermostate im Heiz-/Kühlbereich zeigen zwei Zielwerte (Min und Max). |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 

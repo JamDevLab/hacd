@@ -15,6 +15,9 @@
   const name = $derived(cardName(card, entity));
   const target = $derived(num(entity.attrs.temperature));
   const current = $derived(num(entity.attrs.current_temperature));
+  const low = $derived(num(entity.attrs.target_temp_low));
+  const high = $derived(num(entity.attrs.target_temp_high));
+  const range = $derived(target === null && low !== null && high !== null);
   const humidity = $derived(num(entity.attrs.current_humidity));
   const modes = $derived(list(entity.attrs.hvac_modes));
   const step = $derived(Math.max(0.5, num(entity.attrs.target_temp_step) ?? 0.5));
@@ -34,6 +37,24 @@
     entity.attrs.temperature;
     pending = null;
   });
+  // Range mode (heat/cool): two targets, shown at once until the entity updates.
+  let pendingRange = $state<[number, number] | null>(null);
+  $effect(() => {
+    entity.attrs.target_temp_low;
+    entity.attrs.target_temp_high;
+    pendingRange = null;
+  });
+  function nudgeRange(which: 0 | 1, by: number) {
+    if (low === null || high === null) return;
+    const min = num(entity.attrs.min_temp) ?? -Infinity;
+    const max = num(entity.attrs.max_temp) ?? Infinity;
+    const next: [number, number] = [...(pendingRange ?? [low, high])];
+    next[which] = Math.min(max, Math.max(min, next[which] + by));
+    if (next[0] > next[1]) next[1 - which] = next[which];
+    pendingRange = next;
+    act("range", next);
+  }
+
   function nudge(by: number) {
     if (target === null) return;
     const min = num(entity.attrs.min_temp) ?? -Infinity;
@@ -44,7 +65,16 @@
 </script>
 
 <PanelPopup title={name} {subtitle} {onclose}>
-  {#if target !== null}
+  {#if range}
+    {#each [[t.rangeLow, 0], [t.rangeHigh, 1]] as [label, i]}
+      <div class="stepper small">
+        <span>{label}</span>
+        <button type="button" class="secondary round" aria-label={t.cooler(name)} onclick={() => nudgeRange(i as 0 | 1, -step)}><Icon path={mdiMinus} /></button>
+        <strong>{fmt((pendingRange ?? [low, high])[i as 0 | 1])}</strong>
+        <button type="button" class="secondary round" aria-label={t.warmer(name)} onclick={() => nudgeRange(i as 0 | 1, step)}><Icon path={mdiPlus} /></button>
+      </div>
+    {/each}
+  {:else if target !== null}
     <div class="stepper">
       <button type="button" class="secondary round" aria-label={t.cooler(name)} onclick={() => nudge(-step)}><Icon path={mdiMinus} /></button>
       <strong>{fmt(pending ?? target)}</strong>
@@ -82,6 +112,13 @@
     min-width: 5ch;
     text-align: center;
     font-size: 36px;
+  }
+  .stepper.small strong {
+    font-size: 28px;
+  }
+  .stepper.small span {
+    width: 3em;
+    color: var(--muted);
   }
   .round {
     width: 44px;

@@ -197,3 +197,32 @@ fn detail_flag_is_stored_only_when_set() {
             .contains("\"detail\":true")
     );
 }
+
+#[test]
+fn climate_range_needs_two_ordered_temperatures() {
+    let c = new_card("climate.ac", None, &[]).unwrap();
+    let r = request(&c, "range", Some(&json!([20.2, 24]))).unwrap();
+    assert_eq!(r.service(), "set_temperature");
+    assert_eq!(r.data()["target_temp_low"], json!(20.0));
+    assert_eq!(r.data()["target_temp_high"], json!(24.0));
+    for bad in [
+        json!([24, 20]),
+        json!([20]),
+        json!([20, 120]),
+        json!("20"),
+        json!(null),
+    ] {
+        assert!(request(&c, "range", Some(&bad)).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn cover_presets_are_limited() {
+    let mut c = new_card("cover.blinds", None, &[]).unwrap();
+    c.presets = vec![10, 40, 100];
+    assert!(c.check().is_ok());
+    c.presets = vec![101];
+    assert!(c.check().is_err());
+    c.presets = vec![1; 7];
+    assert!(c.check().is_err());
+}

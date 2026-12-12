@@ -30,7 +30,7 @@ pub struct Card {
     pub w: u8,
     #[serde(default = "one")]
     pub h: u8,
-    /// Custom: the tile text; empty = entity name.
+    /// Own card name; empty = the entity's name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
     /// Custom: key of one of the UI's fixed icons; empty = default.
@@ -48,6 +48,9 @@ pub struct Card {
     /// Climate and cover: a click opens a popup with all controls instead of switching or showing a small layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detail: bool,
+    /// Cover: quick positions in percent; empty = the UI's default 20/50/100.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<u8>,
 }
 
 fn one() -> u8 {
@@ -61,6 +64,7 @@ fn is_zero(n: &u32) -> bool {
 const MAX_TEXT: usize = 40;
 const MAX_DATA_KEYS: usize = 8;
 const MAX_DATA_TEXT: usize = 200;
+const MAX_PRESETS: usize = 6;
 pub const CAMERA_INTERVAL: std::ops::RangeInclusive<u32> = 5..=300;
 
 fn slug(s: &str, max: usize) -> bool {
@@ -84,6 +88,7 @@ impl Card {
             data: Map::new(),
             interval: 0,
             detail: false,
+            presets: Vec::new(),
         }
     }
 
@@ -145,6 +150,11 @@ impl Card {
         }
         if self.label.chars().count() > MAX_TEXT {
             return Err(format!("Label: at most {MAX_TEXT} characters."));
+        }
+        if self.presets.len() > MAX_PRESETS || self.presets.iter().any(|p| *p > 100) {
+            return Err(format!(
+                "Presets: at most {MAX_PRESETS} values from 0 to 100."
+            ));
         }
         match self.kind {
             CardType::Camera if !CAMERA_INTERVAL.contains(&self.interval) => Err(format!(

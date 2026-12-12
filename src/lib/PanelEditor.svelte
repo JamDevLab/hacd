@@ -84,6 +84,10 @@
     }
   }
 
+  // "20, 50 100" -> [20, 50, 100]; Rust checks count and range on save.
+  const parsePresets = (text: string) =>
+    text.split(/[\s,;]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n)).map(Math.round);
+
   let selected = $state("");
   const sel = $derived(draft.cards.find((c) => c.id === selected));
 
@@ -184,6 +188,7 @@
       <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
     {:else if c.type === "cover"}
       <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.coverDetail}</label>
+      <label class="check">{t.coverPresets}<input value={(c.presets ?? [20, 50, 100]).join(", ")} placeholder="20, 50, 100" onchange={(ev) => (c.presets = parsePresets(ev.currentTarget.value))} /></label>
     {:else if c.type === "camera"}
       <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
     {/if}

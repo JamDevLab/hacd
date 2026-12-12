@@ -10,6 +10,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 - Personenkarten können eine Karte in einem Popup über dem Schnellzugriff öffnen (OpenStreetMap-Kacheln; Ziehen verschiebt, Mausrad oder Knöpfe zoomen). Standardmäßig aus; der Kachelserver sieht deine IP-Adresse und den Kartenausschnitt. Die Karte folgt der Person und zeigt, wann HA sie zuletzt aktualisiert hat.
 - Popups sind jetzt eine Karte in der Mitte des Schnellzugriffs mit Rand, der Schnellzugriff bleibt ringsum sichtbar. Der Editor arbeitet jetzt direkt an der Kartenvorschau: Karte anklicken zum Bearbeiten, ziehen zum Umsortieren, rückgängig per Knopf oder Strg+Z. Jede Karte kann einen eigenen Namen haben (leer: Name aus Home Assistant). Kamerakarten öffnen ein größeres, aktualisiertes Bild.
+- Klima-Bereichsmodus (`target_temp_low`/`high`) mit zwei Reglern. Die Schnellpositionen der Rollläden sind pro Karte änderbar (Standard 20/50/100 %), die Ebene zeigt die Prozent.
 - Rollladenkarten: Schnellpositionen 20/50/100 %, Positionsbalken auf der Kachel, korrigiertes Layout der Ebene und optional ein Popup. Die Personenkarte zeigt das HA-Bild als Marker und den GPS-Genauigkeitskreis.
 - Das Tray-Menü folgt der Systemsprache (Deutsch oder Englisch). Die Fußzeile der Einstellungen zeigt nur die Version.
 - Klimakarten haben die Option „Details im Popup“ für Klimaanlagen: großer Sollwert-Regler, alle Modi, Lüfter, Lamellen und Voreinstellung. Die Heizung behält die kleine Ebene.

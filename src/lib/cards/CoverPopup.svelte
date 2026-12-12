@@ -4,7 +4,7 @@
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
   import { cardName, type Act } from "./cards";
-  import { COVER_PRESETS } from "./cover";
+  import { presetsOf } from "./cover";
   import PanelPopup from "./PanelPopup.svelte";
   import type { Card, Entity } from "../types";
 
@@ -23,7 +23,7 @@
   </div>
   {#if position !== null}
     <div class="presets" role="group" aria-label={t.positionOf(name)}>
-      {#each COVER_PRESETS as p}
+      {#each presetsOf(card) as p}
         <button type="button" class="secondary" aria-pressed={position === p} onclick={() => act("position", p)}>{p}%</button>
       {/each}
     </div>

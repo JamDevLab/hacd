@@ -22,6 +22,8 @@
   let view = $state("temperature");
 
   const target = $derived(pending ?? num(entity.attrs.temperature));
+  const low = $derived(num(entity.attrs.target_temp_low));
+  const high = $derived(num(entity.attrs.target_temp_high));
   const current = $derived(num(entity.attrs.current_temperature));
   const modes = $derived(Array.isArray(entity.attrs.hvac_modes) ? (entity.attrs.hvac_modes as string[]) : []);
   const name = $derived(cardName(card, entity));
@@ -55,7 +57,7 @@
     </span>
     <span class="name">{name}</span>
     <span class="temps" class:big={card.h > 1}>
-      <strong>{fmt(target)}</strong>
+      <strong>{target === null && low !== null && high !== null ? `${fmt(low)}–${fmt(high)}` : fmt(target)}</strong>
       {#if current !== null}<small title={t.currentTemp}>{fmt(current)}</small>{/if}
     </span>
   {/snippet}

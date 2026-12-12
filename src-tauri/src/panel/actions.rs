@@ -56,6 +56,16 @@ fn temperature(value: Option<&Value>) -> Result<f64, String> {
         .ok_or_else(|| "temperature must be between 0 and 100".into())
 }
 
+/// `[low, high]` for the range mode of `heat_cool`, both in half degrees and `low <= high`.
+fn temperature_range(value: Option<&Value>) -> Result<(f64, f64), String> {
+    let pair = value.and_then(Value::as_array).filter(|a| a.len() == 2);
+    let bound = |i: usize| temperature(pair.map(|a| &a[i]));
+    match (bound(0), bound(1)) {
+        (Ok(low), Ok(high)) if low <= high => Ok((low, high)),
+        _ => Err("range must be [low, high] between 0 and 100".into()),
+    }
+}
+
 /// A fan, swing or preset name from the UI. The entity defines the real names (they vary by
 /// device, and may contain spaces or symbols), so only length and control characters are checked.
 fn mode_name(value: Option<&Value>) -> Result<&str, String> {
@@ -103,6 +113,15 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
                 "climate",
                 "set_temperature",
                 json!({ "temperature": t }),
+            )
+        }
+        (Climate, "range") => {
+            let (low, high) = temperature_range(value)?;
+            call(
+                card,
+                "climate",
+                "set_temperature",
+                json!({ "target_temp_low": low, "target_temp_high": high }),
             )
         }
         (Climate, "mode") => {

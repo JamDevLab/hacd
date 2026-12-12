@@ -6,7 +6,7 @@
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
   import { cardName, type Act } from "./cards";
-  import { COVER_PRESETS } from "./cover";
+  import { presetsOf } from "./cover";
   import type { Card, Entity } from "../types";
 
   let { card, entity, act, onpopup }: { card: Card; entity: Entity; act: Act; onpopup?: (cardId: string) => void } = $props();
@@ -31,13 +31,16 @@
       <button type="button" class="secondary mini" aria-label={t.coverStop(name)} onclick={() => act("stop")}><Icon path={mdiStop} /></button>
       <button type="button" class="secondary mini" aria-label={t.coverClose(name)} onclick={() => act("close")}><Icon path={mdiArrowDown} /></button>
       {#if position !== null && card.w > 1}
-        {#each COVER_PRESETS as p}
+        {#each presetsOf(card) as p}
           <button type="button" class="secondary mini" aria-pressed={position === p} onclick={() => act("position", p)}>{p}</button>
         {/each}
       {/if}
     </div>
     {#if position !== null}
-      <input type="range" min="0" max="100" value={position} aria-label={t.positionOf(name)} onchange={(e) => act("position", Number(e.currentTarget.value))} />
+      <div class="row slider">
+        <input type="range" min="0" max="100" value={position} aria-label={t.positionOf(name)} onchange={(e) => act("position", Number(e.currentTarget.value))} />
+        <small>{position}%</small>
+      </div>
     {/if}
   </div>
 {/snippet}
@@ -57,6 +60,10 @@
     height: 100%;
     background: currentColor;
     opacity: 0.8;
+  }
+  .slider small {
+    min-width: 4ch;
+    text-align: right;
   }
   button[aria-pressed="true"] {
     background: var(--accent);
