@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A sheet that slides up from the bottom of the quick panel (same window, so the panel does not lose focus and close).
-  // The top of the panel stays visible; Esc, the close button or a tap above the sheet close it.
+  // A card centred over the quick panel with a margin all round (same window, so the panel does not lose focus and close).
+  // The panel stays visible around it; Esc, the close button or a tap outside close it.
   import type { Snippet } from "svelte";
   import { mdiClose } from "@mdi/js";
   import Icon from "../Icon.svelte";
@@ -27,7 +27,6 @@
 
 <div class="backdrop" role="presentation" onpointerdown={(e) => e.target === e.currentTarget && onclose()}>
   <div class="sheet" role="dialog" aria-label={title} style:height>
-    <span class="grab"></span>
     <header>
       <div class="titles">
         <strong>{title}</strong>
@@ -46,30 +45,25 @@
     inset: 0;
     z-index: 10;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    padding: var(--space-4) var(--space-3);
+    box-sizing: border-box;
     background: rgb(0 0 0 / 0.35);
     animation: fade-in 0.15s ease-out;
   }
   .sheet {
     box-sizing: border-box;
     width: 100%;
-    max-height: 85%;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3) var(--space-3);
+    padding: var(--space-3);
     background: var(--surface);
-    border-top: 1px solid var(--border);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35);
-    animation: slide-up 0.18s ease-out;
-  }
-  .grab {
-    align-self: center;
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+    animation: pop-in 0.18s ease-out;
   }
   header {
     display: flex;
@@ -98,9 +92,9 @@
       opacity: 0;
     }
   }
-  @keyframes slide-up {
+  @keyframes pop-in {
     from {
-      transform: translateY(24px);
+      transform: scale(0.96);
       opacity: 0;
     }
   }

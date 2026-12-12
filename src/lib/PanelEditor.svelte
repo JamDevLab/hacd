@@ -49,7 +49,7 @@
     const old = draft.cards[i];
     const card = await fresh(old.entity, type, []);
     if (!card) return;
-    draft.cards[i] = { ...card, id: old.id };
+    draft.cards[i] = { ...card, id: old.id, label: old.label };
     remember(draft.cards[i]);
   }
 
@@ -140,10 +140,13 @@
           ondragend={() => (dragFrom = dragOver = null)}
         ><Icon path={mdiDragVertical} /></span>
         <Icon path={domainIcon(e.domain)} />
-        <span class="name">{name}</span>
+        <input class="name" bind:value={c.label} placeholder={e.name} aria-label={t.cardName} maxlength="40" />
         <button type="button" class="secondary mini" aria-label={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
         <button type="button" class="secondary mini" aria-label={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
         <button type="button" class="secondary mini" aria-label={t.removeCard(name)} onclick={() => draft.cards.splice(i, 1)}><Icon path={mdiClose} /></button>
+      </div>
+      <div class="line">
+        <small class="id">{c.entity}</small>
       </div>
       <div class="line">
         <select aria-label={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
@@ -155,7 +158,6 @@
       </div>
       {#if c.type === "custom"}
         <div class="form">
-          <input bind:value={c.label} placeholder={t.customLabel} aria-label={t.customLabel} maxlength="40" />
           <select aria-label={t.customIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
             <option value="">{t.customIcons[""]}</option>
             {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
@@ -198,8 +200,19 @@
     padding: 0;
   }
   li {
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--space-2);
+    padding: var(--space-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .id {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
   }
   .line,
   .form {
@@ -218,9 +231,7 @@
   }
   .name {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
   }
   .mini {
     display: grid;

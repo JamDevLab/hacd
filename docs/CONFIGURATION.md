@@ -185,7 +185,7 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Person | Name and zone. A click shows the distance to home. With "Show a map on person cards" (Quick panel page, off by default) a click opens a popup over the quick panel with an OpenStreetMap map, zone and distance (drag to move, mouse wheel or buttons to zoom, a button jumps back to the person; Esc or a click outside closes it). The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
 | Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
 | Cover | Open, stop, close, and a position slider if the cover reports its position. |
-| Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. With "Details in a popup" (for air conditioners) a click opens a sheet with a big target stepper, all modes, fan, swing and preset instead. |
+| Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. With "Details in a popup" (for air conditioners) a click opens a popup with a big target stepper, all modes, fan, swing and preset instead. |
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 

@@ -22,6 +22,6 @@
   const note = $derived(entity.updated ? t.updatedAgo(ago(entity.updated, now)) : "");
 </script>
 
-<PanelPopup title={cardName(card, entity)} {subtitle} {note} height="62vh" {onclose}>
+<PanelPopup title={cardName(card, entity)} {subtitle} {note} height="min(62vh, 420px)" {onclose}>
   <PersonMap cardId={card.id} {entity} />
 </PanelPopup>
