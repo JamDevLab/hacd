@@ -11,7 +11,26 @@ pub enum Choice {
     /// Whatever the notification system does.
     System,
     Silent,
+    /// A sound of the notification system, by name (see [`names`]).
+    Named(String),
     File(String),
+}
+
+/// Sounds the notification system of this OS offers (Windows toast names, freedesktop theme).
+pub fn names() -> &'static [&'static str] {
+    if cfg!(windows) {
+        &[
+            "IM", "Mail", "Reminder", "SMS", "Alarm", "Alarm2", "Call", "Call2",
+        ]
+    } else {
+        &[
+            "message-new-instant",
+            "dialog-warning",
+            "alarm-clock-elapsed",
+            "complete",
+            "bell",
+        ]
+    }
 }
 
 impl Choice {
@@ -21,7 +40,10 @@ impl Choice {
         match e.get(..5).filter(|p| p.eq_ignore_ascii_case("file:")) {
             Some(_) if is_audio(e[5..].trim()) => Choice::File(e[5..].trim().to_string()),
             _ if e.eq_ignore_ascii_case("silent") => Choice::Silent,
-            _ => Choice::System,
+            _ => names()
+                .iter()
+                .find(|n| n.eq_ignore_ascii_case(e))
+                .map_or(Choice::System, |n| Choice::Named((*n).into())),
         }
     }
 }
@@ -132,6 +154,12 @@ mod tests {
     #[test]
     fn parses_config_entries() {
         assert_eq!(Choice::parse("default"), Choice::System);
+        assert_eq!(Choice::parse("nonsense"), Choice::System);
+        let first = names()[0];
+        assert_eq!(
+            Choice::parse(&first.to_uppercase()),
+            Choice::Named(first.into())
+        );
         assert_eq!(Choice::parse(""), Choice::System);
         assert_eq!(Choice::parse(" Silent "), Choice::Silent);
         assert_eq!(

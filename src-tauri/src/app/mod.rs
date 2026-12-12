@@ -13,6 +13,7 @@ mod notifications;
 mod overlay;
 mod panel;
 mod popup_geometry;
+mod reset;
 mod search;
 mod sensor_config;
 mod sensor_loop;
@@ -136,6 +137,8 @@ pub fn run() {
             ui_commands::set_notification_sound,
             ui_commands::test_notification_sound,
             ui_commands::set_tray_click,
+            ui_commands::set_dashboard_keep_loaded,
+            reset::reset_settings,
             ui_commands::set_tray_icon,
             ui_commands::set_autostart,
             updater::check_for_updates,

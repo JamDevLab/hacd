@@ -14,6 +14,8 @@ pub struct NativeNotification {
     pub actions: Vec<(String, String)>,
     /// No sound from the notification system (the app plays its own, or none).
     pub silent: bool,
+    /// Name of a system sound to play instead of the default one.
+    pub sound_name: Option<String>,
 }
 
 /// Called with the action id when the user clicks one of the buttons.
@@ -46,6 +48,8 @@ mod imp {
         let mut toast = Toast::new(app_id).title(&n.title).text1(&n.body);
         if n.silent {
             toast = toast.sound(None);
+        } else if let Some(sound) = n.sound_name.as_deref().and_then(|s| s.try_into().ok()) {
+            toast = toast.sound(Some(sound));
         }
         if let Some(img) = &n.image {
             toast = toast.image(img, "");
@@ -91,6 +95,8 @@ mod imp {
                 .body(&n.body);
             if n.silent {
                 notification.hint(notify_rust::Hint::SuppressSound(true));
+            } else if let Some(name) = &n.sound_name {
+                notification.sound_name(name);
             }
             if let Some(img) = &n.image {
                 notification.image_path(&img.to_string_lossy());
@@ -148,6 +154,7 @@ mod tests {
             image: None,
             actions: vec![("OPEN".into(), "Open".into())],
             silent: false,
+            sound_name: None,
         };
         assert!(known_action(&n.actions, "OPEN"));
         assert!(!known_action(&n.actions, "default"));

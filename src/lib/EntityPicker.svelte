@@ -19,7 +19,7 @@
     const q = value.trim().toLowerCase();
     return entities
       .filter((e) => e.entity_id !== value && (e.entity_id.includes(q) || e.name.toLowerCase().includes(q)))
-      .slice(0, 8);
+      .slice(0, 50);
   });
 
   function leave(e: FocusEvent) {
@@ -38,7 +38,8 @@
   <input bind:value placeholder={t.entityPlaceholder} aria-label={label} autocomplete="off" onclick={() => (focused = true)} oninput={() => (focused = true)} />
   {#if current}<small>{stateLabel(current.state)}</small>{/if}
   {#if focused && matches.length}
-    <ul>
+    <!-- mousedown on the scrollbar would blur the input and close the list -->
+    <ul onmousedown={(e) => e.preventDefault()}>
       {#each matches as m}
         <li>
           <!-- mousedown would blur the input before the click lands -->
@@ -70,6 +71,8 @@
     left: 0;
     right: 0;
     z-index: 1;
+    max-height: 280px;
+    overflow-y: auto;
     margin: var(--space-1) 0 0;
     padding: var(--space-1);
     list-style: none;

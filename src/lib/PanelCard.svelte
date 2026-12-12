@@ -1,7 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "./events";
-  import { mdiStarOutline } from "@mdi/js";
+  import { mdiViewGridOutline } from "@mdi/js";
   import { onMount } from "svelte";
   import PanelEditor from "./PanelEditor.svelte";
   import Icon from "./Icon.svelte";
@@ -46,13 +46,12 @@
 </script>
 
 <section class="card" aria-labelledby="c-fav">
-  <h2 id="c-fav"><Icon path={mdiStarOutline} /> {t.favorites}</h2>
+  <h2 id="c-fav"><Icon path={mdiViewGridOutline} /> {t.panelCards}</h2>
   {#if editing}
-    <h3>{t.panelCards}</h3>
     <PanelEditor {entities} onsaved={saved} oncancel={() => (editing = false)} />
   {:else}
     {#if rows.length === 0}
-      <p class="hint">{t.noFavorites}</p>
+      <p class="hint">{t.noCards}</p>
     {:else}
       <ul>
         {#each rows as e}

@@ -122,9 +122,13 @@ pub(super) async fn show(app: &AppHandle, notification: Notification) {
     {
         log::warn!("notification sound: {e}");
     }
-    let silent = sound != sound::Choice::System;
+    let silent = matches!(sound, sound::Choice::Silent | sound::Choice::File(_));
+    let sound_name = match &sound {
+        sound::Choice::Named(n) => Some(n.clone()),
+        _ => None,
+    };
     if style == NotificationStyle::System
-        && show_native(app, id, &notification, image.as_ref(), silent).await
+        && show_native(app, id, &notification, image.as_ref(), (silent, sound_name)).await
     {
         return;
     }
@@ -142,7 +146,7 @@ async fn show_native(
     id: u64,
     n: &Notification,
     image: Option<&Image>,
-    silent: bool,
+    (silent, sound_name): (bool, Option<String>),
 ) -> bool {
     let native = NativeNotification {
         title: if n.title.is_empty() {
@@ -158,6 +162,7 @@ async fn show_native(
             .map(|a| (a.action.clone(), a.title.clone()))
             .collect(),
         silent,
+        sound_name,
     };
     let (handle, tag) = (app.clone(), n.tag.clone());
     let on_action: notify::OnAction = Box::new(move |action| {

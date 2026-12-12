@@ -109,6 +109,9 @@ pub struct Settings {
     pub dashboard_size: Option<(u32, u32)>,
     #[serde(default = "default_true")]
     pub dashboard_hide_on_blur: bool,
+    /// Keep the hidden dashboard window alive instead of destroying it after a while.
+    #[serde(default)]
+    pub dashboard_keep_loaded: bool,
     #[serde(default)]
     pub flyout_style: PopupStyle,
     #[serde(default)]
@@ -295,6 +298,7 @@ mod tests {
             dashboard_url: "?kiosk".into(),
             dashboard_size: Some((800, 600)),
             dashboard_hide_on_blur: false,
+            dashboard_keep_loaded: true,
             flyout_style: PopupStyle {
                 movable: true,
                 resizable: true,
@@ -384,6 +388,7 @@ mod tests {
         assert_eq!(s.dashboard_url, "");
         assert_eq!(s.dashboard_size, None);
         assert!(s.dashboard_hide_on_blur);
+        assert!(!s.dashboard_keep_loaded);
         assert_eq!(s.tray_click, TrayClick::Panel);
         assert_eq!(s.tray_icon, TrayIconStyle::Color);
         assert!(s.sensors.is_on("cpu_usage") && !s.sensors.is_on("idle_time"));

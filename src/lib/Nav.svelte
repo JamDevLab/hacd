@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { mdiBellOutline, mdiChartLine, mdiCogOutline, mdiConsoleLine, mdiDockWindow, mdiInformationOutline, mdiKeyboardOutline, mdiLanConnect, mdiMagnify, mdiViewDashboardOutline } from "@mdi/js";
+  import { mdiBellOutline, mdiChartLine, mdiCogOutline, mdiConsoleLine, mdiDockWindow, mdiGestureTap, mdiInformationOutline, mdiKeyboardOutline, mdiLanConnect, mdiMagnify, mdiMonitorDashboard, mdiViewDashboardOutline } from "@mdi/js";
   import icon from "../../docs/icon.svg";
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
@@ -27,7 +27,9 @@
       label: t.navSettings,
       items: [
         { id: "connection", label: t.connection, icon: mdiLanConnect },
+        { id: "quickpanel", label: t.quickPanel, icon: mdiGestureTap },
         { id: "tray", label: t.navTray, icon: mdiDockWindow },
+        { id: "dashboard", label: t.dashboard, icon: mdiMonitorDashboard },
         { id: "search", label: t.navSearch, icon: mdiMagnify },
         { id: "general", label: t.navGeneral, icon: mdiCogOutline },
         { id: "info", label: t.info, icon: mdiInformationOutline },

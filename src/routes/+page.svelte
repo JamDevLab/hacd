@@ -8,16 +8,18 @@
   import "#lib/base.css";
   import CommandsPage from "#lib/CommandsPage.svelte";
   import ConnectionPage from "#lib/ConnectionPage.svelte";
+  import DashboardPage from "#lib/DashboardPage.svelte";
   import GeneralPage from "#lib/GeneralPage.svelte";
   import HotkeysPage from "#lib/HotkeysPage.svelte";
   import InfoPage from "#lib/InfoPage.svelte";
   import Nav from "#lib/Nav.svelte";
   import NotificationsPage from "#lib/NotificationsPage.svelte";
   import Overview from "#lib/Overview.svelte";
+  import QuickPanelPage from "#lib/QuickPanelPage.svelte";
   import SearchPage from "#lib/SearchPage.svelte";
   import SensorsPage from "#lib/SensorsPage.svelte";
   import TrayPage from "#lib/TrayPage.svelte";
-    import type { Info, NotificationEntry, PageId, Sensors, Status } from "#lib/types.ts";
+  import type { Info, NotificationEntry, PageId, Sensors, Status } from "#lib/types.ts";
 
   let info = $state<Info | null>(null);
   let page = $state<PageId>("overview");
@@ -58,8 +60,12 @@
         <HotkeysPage />
       {:else if page === "connection"}
         <ConnectionPage {info} onconnected={loadInfo} />
+      {:else if page === "quickpanel"}
+        <QuickPanelPage />
       {:else if page === "tray"}
         <TrayPage {info} />
+      {:else if page === "dashboard"}
+        <DashboardPage {info} />
       {:else if page === "search"}
         <SearchPage />
       {:else if page === "general"}

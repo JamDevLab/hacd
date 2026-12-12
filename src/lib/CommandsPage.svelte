@@ -13,21 +13,21 @@
 
   // Mirrors `EnabledCommands` / `CustomAction` in src-tauri/src/actions/mod.rs.
   type Enabled = Record<string, boolean>;
-  const builtins: { key: string; label: string; message: string; data?: Record<string, string | number> }[] = [
+  const builtins: { key: string; label: string; message: string; more?: string }[] = [
     { key: "lock", label: t.builtins.lock, message: "command_lock" },
     { key: "sleep", label: t.builtins.sleep, message: "command_sleep" },
     { key: "shutdown", label: t.builtins.shutdown, message: "command_shutdown" },
     { key: "restart", label: t.builtins.restart, message: "command_restart" },
-    { key: "volume", label: t.builtins.volume, message: "command_volume", data: { level: 30 } },
+    { key: "volume", label: t.builtins.volume, message: "command_volume" },
     { key: "mute", label: t.builtins.mute, message: "command_mute" },
     { key: "unmute", label: t.builtins.unmute, message: "command_unmute" },
-    { key: "media", label: t.builtins.media, message: "command_media_play_pause" },
+    { key: "media", label: t.builtins.media, message: "command_media_play_pause", more: "_next, _previous, _stop" },
     { key: "monitor_off", label: t.builtins.monitorOff, message: "command_monitor_off" },
     { key: "hibernate", label: t.builtins.hibernate, message: "command_hibernate" },
     { key: "logoff", label: t.builtins.logoff, message: "command_logoff" },
     { key: "resend_sensors", label: t.builtins.resendSensors, message: "command_resend_sensors" },
-    { key: "sound", label: t.builtins.sound, message: "command_play_sound", data: { url: "/local/chime.wav" } },
-    { key: "open_url", label: t.builtins.openUrl, message: "command_open_url", data: { url: "https://www.home-assistant.io" } },
+    { key: "sound", label: t.builtins.sound, message: "command_play_sound" },
+    { key: "open_url", label: t.builtins.openUrl, message: "command_open_url" },
   ];
   // Args are edited as one line; the rows hold the text, Rust gets the parsed list (double quotes group words).
   type CustomRow = { id: string; program: string; args: string };
@@ -91,8 +91,8 @@
           <input type="checkbox" bind:checked={enabled[b.key]} onchange={() => saveEnabled(b.key)} />
           <span class="name">{b.label}</span>
         </label>
-        <code class="msg">{b.message}</code>
-        <CommandExample {service} message={b.message} data={b.data} />
+        <small class="msg"><code>{b.message}</code>{#if b.more}, <code>{b.more}</code>{/if}</small>
+        <CommandExample {service} message={b.message} />
       </li>
     {/each}
   </ul>
@@ -110,7 +110,7 @@
       <label>{t.program} <input bind:value={c.program} placeholder="C:\Tools\backup.exe" /></label>
       <label>{t.arguments} <input bind:value={c.args} /></label>
       <div class="tools">
-        <CommandExample {service} message="command_run" data={{ id: c.id.trim() || "my_id" }} />
+        <CommandExample {service} message="command_run" id={c.id.trim() || "backup"} />
         <button
           type="button"
           class="secondary"
@@ -141,8 +141,8 @@
   }
   .list li {
     display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
     align-items: center;
     padding: var(--space-2) 0;
     border-top: 1px solid var(--border);
@@ -150,8 +150,18 @@
   .list li:first-child {
     border-top: none;
   }
+  .list li > :global(button) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
   .msg {
-    color: var(--muted);
+    grid-column: 1;
+    margin-left: calc(var(--space-2) + 16px);
+    overflow-wrap: anywhere;
+  }
+  .name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .custom {
     display: grid;

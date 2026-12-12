@@ -15,6 +15,7 @@ pub struct StatusView {
     device_name: String,
     notification_style: settings::NotificationStyle,
     dashboard_enabled: bool,
+    dashboard_keep_loaded: bool,
     tray_click: settings::TrayClick,
     tray_icon: settings::TrayIconStyle,
     autostart: bool,
@@ -48,6 +49,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         ha_url: s.ha_url,
         notification_style: s.notification_style,
         dashboard_enabled: s.dashboard_enabled,
+        dashboard_keep_loaded: s.dashboard_keep_loaded,
         tray_click: s.tray_click,
         tray_icon: s.tray_icon,
         // The OS is the source of truth (asked without holding a lock); unreadable means "off".
@@ -88,6 +90,19 @@ pub fn set_allow_external_images(
     require_main(&window)?;
     let mut s = lock(&state.settings);
     s.allow_external_images = allow;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+#[tauri::command]
+pub fn set_dashboard_keep_loaded(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    keep: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.dashboard_keep_loaded = keep;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
 }

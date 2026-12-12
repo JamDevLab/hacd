@@ -9,6 +9,11 @@
   let update = $state<UpdateStatus | null>(null);
   let busy = $state(false);
   let installError = $state("");
+  let confirmReset = $state(false);
+  let resetError = $state("");
+
+  // Rust saves the defaults and restarts the app, so there is nothing to do on success.
+  const resetAll = () => invoke("reset_settings").catch((e) => (resetError = String(e)));
 
   onMount(() => {
     getVersion().then((v) => (version = v));
@@ -58,6 +63,18 @@
     <button type="button" onclick={install} disabled={busy}>{busy ? t.installingUpdate : t.installAndRestart}</button>
   {/if}
   {#if installError}<p class="error-text" role="alert">{installError}</p>{/if}
+</section>
+
+<section class="card" aria-label={t.resetAll}>
+  <p>{t.resetAllHint}</p>
+  {#if confirmReset}
+    <p role="alert">{t.resetAllConfirm}</p>
+    <button type="button" onclick={resetAll}>{t.resetAllYes}</button>
+    <button type="button" class="secondary" onclick={() => (confirmReset = false)}>{t.cancel}</button>
+  {:else}
+    <button type="button" class="secondary" onclick={() => (confirmReset = true)}>{t.resetAll}</button>
+  {/if}
+  {#if resetError}<p class="error-text" role="alert">{resetError}</p>{/if}
 </section>
 
 <style>

@@ -1,5 +1,6 @@
 //! Dashboard window: the HA web UI in a tray popup. Created on first open, afterwards only
-//! hidden (keeps the login, reopens fast) and paused; destroyed after `HIDDEN_LIFETIME`.
+//! hidden (keeps the login, reopens fast) and paused; destroyed after `HIDDEN_LIFETIME`
+//! unless `dashboard_keep_loaded` is on.
 //! It loads a remote page, so it has no capabilities (no IPC) and may only navigate on the
 //! HA origin; every other web link opens in the system browser.
 
@@ -213,6 +214,9 @@ fn hide(window: &WebviewWindow) {
     ARMED.store(false, Ordering::SeqCst);
     let _ = window.hide();
     os::webview::set_paused(window, true);
+    if lock(&window.app_handle().state::<AppState>().settings).dashboard_keep_loaded {
+        return;
+    }
     let generation = HIDE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     let window = window.clone();
     tauri::async_runtime::spawn(async move {

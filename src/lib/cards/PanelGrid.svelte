@@ -10,9 +10,10 @@
   import TileCard from "./TileCard.svelte";
   import type { Entity, PanelLayout } from "../types";
 
-  let { layout, entities, onaction }: {
+  let { layout, entities, pending = [], onaction }: {
     layout: PanelLayout;
     entities: Entity[];
+    pending?: string[];
     onaction: (cardId: string, action: string, value?: number | string) => void;
   } = $props();
 
@@ -23,7 +24,7 @@
   {#each layout.cards as card (card.id)}
     {@const entity = byId.get(card.entity) ?? missing(card.entity)}
     {@const act = (action: string, value?: number | string) => onaction(card.id, action, value)}
-    <div class="cell" style:grid-column="span {Math.min(card.w, layout.columns)}" style:grid-row="span {card.h}">
+    <div class="cell" class:pending={pending.includes(card.id)} style:grid-column="span {Math.min(card.w, layout.columns)}" style:grid-row="span {card.h}">
       {#if card.type === "light"}
         <LightCard {card} {entity} {act} />
       {:else if card.type === "cover"}
@@ -49,5 +50,36 @@
   }
   .cell {
     min-width: 0;
+    position: relative;
+  }
+  /* Waiting for HA: a small spinner in the corner and a slightly dimmed card. */
+  .cell.pending {
+    pointer-events: none;
+  }
+  .cell.pending::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    opacity: 0.7;
+    animation: spin 0.8s linear infinite;
+  }
+  .cell.pending :global(.pcard) {
+    opacity: 0.75;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cell.pending::after {
+      animation: none;
+    }
   }
 </style>

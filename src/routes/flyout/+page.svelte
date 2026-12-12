@@ -21,19 +21,66 @@
   const worst = $derived(parts.find((p) => p.state === "error") ?? parts.find((p) => p.state === "pending") ?? parts.find((p) => p.state === "off") ?? parts[0]);
   const statusText = $derived(!worst ? "" : worst.state === "ok" ? t.connected : worst.state === "off" ? t.notConnected : worst.message);
 
-  const loadEntities = () => invoke<Entity[]>("get_panel_entities").then((e) => (entities = e));
+  const loadEntities = () =>
+    invoke<Entity[]>("get_panel_entities").then((e) => {
+      entities = e;
+      confirmChanged();
+    });
   // The header drags the window when "movable" is on (needs core:window:allow-start-dragging).
   let drag = $state<Record<string, boolean>>({});
   const close = () => invoke("close_popup");
   const openMain = () => invoke("open_main_window");
   const openDashboard = () => invoke("open_dashboard");
 
+  // Cards waiting for HA: a toggle shows the new state at once; without a state change within
+  // CONFIRM_MS it is taken back and reported.
+  const CONFIRM_MS = 6000;
+  type Pending = { entity: string; from: string; flip: boolean };
+  let pending = $state<Record<string, Pending>>({});
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  function settle(cardId: string) {
+    clearTimeout(timers.get(cardId));
+    timers.delete(cardId);
+    delete pending[cardId];
+  }
+
+  // Optimistic state: the toggled entity shows its opposite until HA confirms.
+  const shown = $derived(
+    entities.map((e) => {
+      const flipped = Object.values(pending).some((p) => p.flip && p.entity === e.entity_id);
+      return flipped ? { ...e, state: e.state === "on" ? "off" : "on" } : e;
+    }),
+  );
+
   async function act(cardId: string, action: string, value?: number | string) {
     error = "";
+    const card = layout.cards.find((c) => c.id === cardId);
+    const entity = entities.find((e) => e.entity_id === card?.entity);
+    if (card && entity && !pending[cardId]) {
+      pending[cardId] = { entity: entity.entity_id, from: entity.state, flip: action === "toggle" && ["on", "off"].includes(entity.state) };
+      timers.set(
+        cardId,
+        setTimeout(() => {
+          settle(cardId);
+          error = t.noConfirmation(entity.name);
+        }, CONFIRM_MS),
+      );
+    }
     try {
       await invoke("panel_action", { cardId, action, value });
+      if (pending[cardId] && !pending[cardId].flip) settle(cardId);
     } catch (e) {
+      settle(cardId);
       error = String(e);
+    }
+  }
+
+  // A changed state confirms the action.
+  function confirmChanged() {
+    for (const [id, p] of Object.entries(pending)) {
+      const now = entities.find((e) => e.entity_id === p.entity);
+      if (!now || now.state !== p.from) settle(id);
     }
   }
 
@@ -76,7 +123,7 @@
       <p class="hint">{t.noFavoritesHint}</p>
       <button type="button" onclick={openMain}>{t.chooseFavorites}</button>
     {:else}
-      <PanelGrid {layout} {entities} onaction={act} />
+      <PanelGrid {layout} entities={shown} pending={Object.keys(pending)} onaction={act} />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   </section>

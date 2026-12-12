@@ -2,7 +2,6 @@
   import { invoke } from "@tauri-apps/api/core";
   import { mdiBellOutline, mdiChartLine, mdiConsoleLine, mdiLanConnect } from "@mdi/js";
   import { onMount } from "svelte";
-  import FavoritesCard from "./FavoritesCard.svelte";
   import Icon from "./Icon.svelte";
   import { ago, t } from "./i18n";
   import type { Info, NotificationEntry, PageId, Part, Sensors } from "./types";
@@ -54,8 +53,6 @@
     <small>{commands ? t.commandsActive(active, Object.keys(commands.enabled).length + commands.custom.length) : ""}</small>
   </section>
 </div>
-
-<FavoritesCard />
 
 <section class="card" aria-labelledby="c-notif">
   <h2 id="c-notif"><Icon path={mdiBellOutline} /> {t.recentNotifications}</h2>

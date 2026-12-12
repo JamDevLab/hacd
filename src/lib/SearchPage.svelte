@@ -1,134 +1,102 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "./events";
   import { onMount } from "svelte";
   import { t } from "./i18n";
-  import type { Entity } from "./types";
 
-  // Same order as SUPPORTED_DOMAINS in ha/entities.rs; Rust validates what is saved.
-  const DOMAINS = ["light", "switch", "fan", "input_boolean", "automation", "cover", "media_player", "scene", "script", "button", "input_button"];
+  type Mode = "off" | "hide" | "only";
+  const EXAMPLES = ["light.*", "sensor.*_battery", "*kitchen*", "switch.desk_lamp"];
 
-  let selected = $state<string[]>([]);
-  let entities = $state<Entity[]>([]);
-  let error = $state("");
-  let filterMode = $state<"off" | "hide" | "only">("off");
-  let filterList = $state<string[]>([]);
+  let mode = $state<Mode>("off");
+  let list = $state<string[]>([]);
   let newEntry = $state("");
+  let error = $state("");
 
-  const count = (d: string) => entities.filter((e) => e.domain === d).length;
-  const loadEntities = () => invoke<Entity[]>("get_entities").then((e) => (entities = e));
-
-  // Saved immediately. Nothing ticked means all domains.
+  // Saved immediately; Rust trims entries and drops empty ones, so do the same here to stay in step.
   function save() {
+    list = list.map((v) => v.trim()).filter(Boolean);
     error = "";
-    invoke("set_search_domains", { domains: selected }).catch((e) => (error = String(e)));
+    invoke("set_search_filter", { filter: { mode, entities: list } }).catch((e) => (error = String(e)));
   }
 
-  function saveFilter() {
-    error = "";
-    invoke("set_search_filter", { filter: { mode: filterMode, entities: filterList } }).catch((e) => (error = String(e)));
-  }
-
-  function addEntry(event: Event) {
-    event.preventDefault();
-    const v = newEntry.trim();
-    if (v && !filterList.includes(v)) {
-      filterList = [...filterList, v];
-      saveFilter();
+  function add(value: string) {
+    const v = value.trim();
+    if (v && !list.includes(v)) {
+      list = [...list, v];
+      save();
     }
-    newEntry = "";
-  }
-
-  function removeEntry(v: string) {
-    filterList = filterList.filter((x) => x !== v);
-    saveFilter();
   }
 
   onMount(() => {
-    invoke<{ mode: "off" | "hide" | "only"; entities: string[] }>("get_search_filter").then((f) => {
-      filterMode = f.mode;
-      filterList = f.entities;
+    invoke<{ mode: Mode; entities: string[] }>("get_search_filter").then((f) => {
+      mode = f.mode;
+      list = f.entities;
     });
-    invoke<string[]>("get_search_domains").then((d) => (selected = d));
-    loadEntities();
-    const unlisten = listen("entities-changed", loadEntities);
-    return () => {
-      unlisten.then((f) => f());
-    };
   });
 </script>
 
 <h1>{t.navSearch}</h1>
 
-<section class="card">
-  <p>{t.searchDomainsHint}</p>
-  <fieldset>
-    <legend>{t.searchDomains}</legend>
-    {#each DOMAINS as d}
-      <label class="check">
-        <input type="checkbox" bind:group={selected} value={d} onchange={save} />
-        {t.domainNames[d]} <small>({count(d)})</small>
-      </label>
-    {/each}
-  </fieldset>
-  <small>{t.favoritesAlwaysShown}</small>
-  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-</section>
-
 <section class="card" aria-labelledby="filter">
   <h2 id="filter">{t.entityFilter}</h2>
-  <p>{t.entityFilterHint}</p>
+  <p class="hint">{t.entityFilterHint}</p>
   <label>
-    {t.entityFilter}
-    <select bind:value={filterMode} onchange={saveFilter}>
+    {t.entityFilterMode}
+    <select bind:value={mode} onchange={save}>
       <option value="off">{t.entityFilterOff}</option>
       <option value="hide">{t.entityFilterHide}</option>
       <option value="only">{t.entityFilterOnly}</option>
     </select>
   </label>
-  <ul>
-    {#each filterList as v (v)}
-      <li>
-        <code>{v}</code>
-        <button type="button" class="secondary" aria-label={t.entityFilterRemove(v)} onclick={() => removeEntry(v)}>×</button>
-      </li>
-    {/each}
-  </ul>
-  <form onsubmit={addEntry}>
-    <input bind:value={newEntry} placeholder="light.kitchen_*" aria-label={t.entityFilterAdd} autocomplete="off" />
+
+  <h3>{t.entityFilterPatterns}</h3>
+  {#each list as _, i}
+    <div class="entry">
+      <input bind:value={list[i]} onchange={save} aria-label={t.entityFilterEntry(i + 1)} autocomplete="off" spellcheck="false" />
+      <button type="button" class="secondary" aria-label={t.entityFilterRemove(list[i])} onclick={() => ((list = list.filter((_, j) => j !== i)), save())}>×</button>
+    </div>
+  {/each}
+  <form
+    class="entry"
+    onsubmit={(e) => {
+      e.preventDefault();
+      add(newEntry);
+      newEntry = "";
+    }}
+  >
+    <input bind:value={newEntry} placeholder="light.kitchen_*" aria-label={t.entityFilterAdd} autocomplete="off" spellcheck="false" />
     <button type="submit">{t.entityFilterAdd}</button>
   </form>
+
+  <h3>{t.entityFilterExamples}</h3>
+  <div class="chips">
+    {#each EXAMPLES as ex}
+      <button type="button" class="secondary chip" title={t.entityFilterAddExample(ex)} onclick={() => add(ex)}><code>{ex}</code></button>
+    {/each}
+  </div>
+  <p class="hint">{t.entityFilterWildcard}</p>
+  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
 
 <style>
-  fieldset {
+  .entry {
     display: flex;
-    flex-direction: column;
     gap: var(--space-2);
-    border: 0;
-    padding: 0;
-    margin: 0 0 var(--space-3);
-  }
-  legend {
-    padding: 0;
     margin-bottom: var(--space-2);
-    font-weight: 600;
   }
-  p {
-    margin: 0 0 var(--space-3);
+  .entry input {
+    flex: 1;
+    min-width: 0;
   }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: var(--space-3) 0;
+  .chips {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: var(--space-2);
+    margin-bottom: var(--space-2);
   }
-  li,
-  form {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
+  .chip {
+    height: 28px;
+    padding: 0 var(--space-3);
+    border-radius: 14px;
+    font-weight: 400;
   }
 </style>
