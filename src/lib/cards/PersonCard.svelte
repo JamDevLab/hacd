@@ -1,43 +1,39 @@
 <script lang="ts">
-  // Person: the tile shows the zone; the layer shows distance to home (no map, nothing leaves the app).
+  // Person: the tile shows the zone. With the map on, a click opens the map popup; otherwise a layer shows the distance to home.
   import { domainIcon, isOn } from "../domainIcons";
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
-  import PersonMap from "./PersonMap.svelte";
   import CardShell from "./CardShell.svelte";
-  import { cardName } from "./cards";
+  import { cardName, type PopupInfo } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, map = false }: { card: Card; entity: Entity; map?: boolean } = $props();
+  let { card, entity, map = false, onpopup }: { card: Card; entity: Entity; map?: boolean; onpopup?: (p: PopupInfo) => void } = $props();
 
   const name = $derived(cardName(card, entity));
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   const hasPosition = $derived(num(entity.attrs.latitude) !== null && num(entity.attrs.longitude) !== null);
   const meters = $derived(num(entity.attrs.distance_home_m));
   const distance = $derived(meters === null ? "" : meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`);
+  const subtitle = $derived([stateLabel(entity.state), distance && t.distanceHome(distance)].filter(Boolean).join(" · "));
 </script>
 
-<CardShell on={isOn(entity.state)} {name} {layer}>
-  {#snippet tile()}
-    <Icon path={domainIcon(entity.domain)} size={24} />
-    <span class="name">{name}</span>
-    <small>{stateLabel(entity.state)}</small>
-  {/snippet}
-</CardShell>
+{#snippet tile()}
+  <Icon path={domainIcon(entity.domain)} size={24} />
+  <span class="name">{name}</span>
+  <small>{stateLabel(entity.state)}</small>
+{/snippet}
+
+{#if map && hasPosition}
+  <CardShell on={isOn(entity.state)} {name} {tile} onmain={() => onpopup?.({ cardId: card.id, title: name, subtitle })} />
+{:else}
+  <CardShell on={isOn(entity.state)} {name} {tile} {layer} />
+{/if}
 
 {#snippet layer()}
-  <div class="bar">{stateLabel(entity.state)}{map && distance ? ` · ${t.distanceHome(distance)}` : ""}</div>
-  {#if map && hasPosition}
-    <PersonMap cardId={card.id} />
-  {:else}
-    <div class="body info">
-      {#if distance}
-        <span>{t.distanceHome(distance)}</span>
-      {:else}
-        <span>{t.noLocation}</span>
-      {/if}
-    </div>
-  {/if}
+  <div class="bar">{stateLabel(entity.state)}</div>
+  <div class="body info">
+    <span>{distance ? t.distanceHome(distance) : t.noLocation}</span>
+  </div>
 {/snippet}
 
 <style>

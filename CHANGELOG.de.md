@@ -8,7 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Personenkarten können eine kleine Karte zeigen (OpenStreetMap-Kacheln, Zoom-Knöpfe). Standardmäßig aus; der Kachelserver sieht deine IP-Adresse und den Kartenausschnitt.
+- Personenkarten können eine Karte in einem Popup über dem Schnellzugriff öffnen (OpenStreetMap-Kacheln, Zoom-Knöpfe). Standardmäßig aus; der Kachelserver sieht deine IP-Adresse und den Kartenausschnitt.
 
 ## [0.1.1] - 2026-12-12
 

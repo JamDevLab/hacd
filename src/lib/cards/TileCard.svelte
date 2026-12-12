@@ -4,10 +4,10 @@
   import Icon from "../Icon.svelte";
   import { domainIcon, isOn } from "../domainIcons";
   import { stateLabel } from "../i18n";
-  import { cardName, type Act } from "./cards";
+  import { cardName, type Act, type PopupInfo } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, act, map = false }: { card: Card; entity: Entity; act: Act; map?: boolean } = $props();
+  let { card, entity, act, map = false, onpopup }: { card: Card; entity: Entity; act: Act; map?: boolean; onpopup?: (p: PopupInfo) => void } = $props();
 </script>
 
 {#snippet body()}
@@ -17,7 +17,7 @@
 {/snippet}
 
 {#if card.type === "person"}
-  <PersonCard {card} {entity} {map} />
+  <PersonCard {card} {entity} {map} {onpopup} />
 {:else}
   <button type="button" class="pcard" class:on={isOn(entity.state)} onclick={() => act("toggle")}>{@render body()}</button>
 {/if}
