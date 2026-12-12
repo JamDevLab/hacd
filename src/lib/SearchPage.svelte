@@ -1,7 +1,9 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import EntityPicker from "./EntityPicker.svelte";
   import { t } from "./i18n";
+  import type { Entity } from "./types";
 
   type Mode = "off" | "hide" | "only";
   const EXAMPLES = ["light.*", "sensor.*_battery", "*kitchen*", "switch.desk_lamp"];
@@ -9,6 +11,7 @@
   let mode = $state<Mode>("off");
   let list = $state<string[]>([]);
   let newEntry = $state("");
+  let entities = $state<Entity[]>([]);
   let error = $state("");
 
   // Saved immediately; Rust trims entries and drops empty ones, so do the same here to stay in step.
@@ -27,6 +30,7 @@
   }
 
   onMount(() => {
+    invoke<Entity[]>("get_panel_entities").then((e) => (entities = e));
     invoke<{ mode: Mode; entities: string[] }>("get_search_filter").then((f) => {
       mode = f.mode;
       list = f.entities;
@@ -63,7 +67,7 @@
       newEntry = "";
     }}
   >
-    <input bind:value={newEntry} placeholder="light.kitchen_*" aria-label={t.entityFilterAdd} autocomplete="off" spellcheck="false" />
+    <EntityPicker bind:value={newEntry} {entities} label={t.entityFilterAdd} onpick={(id) => { add(id); newEntry = ""; }} />
     <button type="submit">{t.entityFilterAdd}</button>
   </form>
 

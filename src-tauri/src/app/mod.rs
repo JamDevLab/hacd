@@ -136,6 +136,7 @@ pub fn run() {
             ui_commands::set_allow_external_images,
             ui_commands::set_notification_sound,
             ui_commands::test_notification_sound,
+            ui_commands::get_sound_names,
             ui_commands::set_tray_click,
             ui_commands::set_dashboard_keep_loaded,
             reset::reset_settings,

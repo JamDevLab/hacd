@@ -183,7 +183,7 @@ pub fn set_notification_sound(
         .map_err(|e| format!("could not save settings: {e}"))
 }
 
-/// Plays the chosen sound file, so the user can check it.
+/// Plays the chosen sound (file, or a test notification with the system sound).
 #[tauri::command]
 pub fn test_notification_sound(
     window: tauri::WebviewWindow,
@@ -195,6 +195,23 @@ pub fn test_notification_sound(
         os::sound::Choice::File(path) => {
             os::sound::play(std::path::Path::new(&path)).map_err(|e| e.to_string())
         }
-        _ => Err("no sound file chosen".into()),
+        os::sound::Choice::Named(name) => {
+            let test = os::notify::NativeNotification {
+                title: "HA Companion Desktop".into(),
+                body: name.clone(),
+                image: None,
+                actions: Vec::new(),
+                silent: false,
+                sound_name: Some(name),
+            };
+            os::notify::show(test, Box::new(|_| {})).map_err(|e| e.to_string())
+        }
+        _ => Err("nothing to test".into()),
     }
+}
+
+/// System sounds this OS offers for notifications.
+#[tauri::command]
+pub fn get_sound_names() -> Vec<&'static str> {
+    os::sound::names().to_vec()
 }

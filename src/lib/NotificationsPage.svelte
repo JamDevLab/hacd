@@ -20,7 +20,9 @@
   let external = $state(allowExternalImages);
   let error = $state("");
   // svelte-ignore state_referenced_locally
-  let kind = $state(sound.startsWith("file:") ? "file" : sound === "silent" ? "silent" : "default");
+  let kind = $state(sound.startsWith("file:") ? "file" : sound.trim() || "default");
+  let names = $state<string[]>([]);
+  invoke<string[]>("get_sound_names").then((n) => (names = n));
   // svelte-ignore state_referenced_locally
   let path = $state(sound.startsWith("file:") ? sound.slice(5).trim() : "");
 
@@ -66,9 +68,13 @@
     <select bind:value={kind} onchange={saveSound}>
       <option value="default">{t.soundDefault}</option>
       <option value="silent">{t.soundSilent}</option>
+      {#each names as n}<option value={n}>{n}</option>{/each}
       <option value="file">{t.soundFile}</option>
     </select>
   </label>
+  {#if kind !== "default" && kind !== "silent" && kind !== "file"}
+    <div class="row"><button type="button" onclick={testSound}>{t.soundTest}</button></div>
+  {/if}
   {#if kind === "file"}
     <div class="row">
       <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />

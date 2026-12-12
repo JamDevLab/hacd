@@ -15,6 +15,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The quick panel is larger by default (460 x 640 px).
 - Quick panel cards: new switch cards are 2 wide, camera cards 3 x 2; sizes 3x1 and 3x2 can be chosen.
 - Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
+- System notification sounds can be picked by name (as in the ntfy app), with a test button.
+- Quick panel cards show a spinner and the new state at once after a click; without confirmation from HA after 6 s the click is taken back and an error is shown.
+- The entity filter on the Search page suggests entities (by name or entity id) while you type.
 - Sensor "Audio playing" (off by default): whether sound plays on the default output.
 - Sensor "VPN active" (off by default): a VPN-like network interface exists (judged by name).
 - Sensors page: choose the drive for the disk sensor and the interface for the network rates (default: system drive, all interfaces summed).

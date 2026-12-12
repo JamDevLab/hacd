@@ -38,6 +38,7 @@
   <input bind:value placeholder={t.entityPlaceholder} aria-label={label} autocomplete="off" onclick={() => (focused = true)} oninput={() => (focused = true)} />
   {#if current}<small>{stateLabel(current.state)}</small>{/if}
   {#if focused && matches.length}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <!-- mousedown on the scrollbar would blur the input and close the list -->
     <ul onmousedown={(e) => e.preventDefault()}>
       {#each matches as m}

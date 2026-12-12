@@ -16,6 +16,9 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Der zweite Tray-Klick tauscht die Popups in beide Richtungen: Ist das Dashboard das Linksklick-Ziel, schließt er das Dashboard und öffnet den Schnellzugriff.
 - Karten im Schnellzugriff: neue Schalter-Karten sind 2 breit, Kamera-Karten 3 x 2; die Größen 3x1 und 3x2 sind wählbar.
 - Benachrichtigungston: Systemton, stumm oder eine eigene Sounddatei (wav, mp3, ogg, flac; mit Test-Knopf) unter Benachrichtigungen.
+- Systemtöne für Benachrichtigungen lassen sich wie in der ntfy-App per Name wählen, mit Test-Knopf.
+- Karten im Schnellzugriff zeigen nach dem Klick einen Spinner und sofort den neuen Zustand; ohne Bestätigung von HA nach 6 s wird der Klick zurückgenommen und ein Fehler gezeigt.
+- Der Entity-Filter auf der Suchseite schlägt beim Tippen Entities vor (nach Name oder Entity-ID).
 - Sensor „Audio läuft“ (standardmäßig aus): ob auf dem Standardausgang Ton abgespielt wird.
 - Sensor „VPN aktiv“ (standardmäßig aus): eine VPN-artige Netzwerkschnittstelle existiert (nach Namen beurteilt).
 - Sensorseite: Laufwerk für den Platten-Sensor und Schnittstelle für die Netzwerkraten wählbar (Standard: Systemlaufwerk, alle Schnittstellen summiert).
