@@ -19,6 +19,7 @@ pub struct StatusView {
     tray_icon: settings::TrayIconStyle,
     autostart: bool,
     check_updates_on_start: bool,
+    notify_connection_errors: bool,
     allow_external_images: bool,
     /// A registration exists (the services were started).
     configured: bool,
@@ -51,6 +52,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         // The OS is the source of truth (asked without holding a lock); unreadable means "off".
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         check_updates_on_start: s.check_updates_on_start,
+        notify_connection_errors: s.notify_connection_errors,
         allow_external_images: s.allow_external_images,
         configured: lock(&state.conn).is_some(),
         status: lock(&state.status).clone(),
@@ -115,6 +117,19 @@ pub fn set_tray_icon(
     }
     let mut s = lock(&state.settings);
     s.tray_icon = style;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+#[tauri::command]
+pub fn set_notify_connection_errors(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<(), String> {
+    super::util::require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.notify_connection_errors = enabled;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
 }

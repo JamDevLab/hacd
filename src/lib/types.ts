@@ -14,6 +14,7 @@ export type Info = {
   notification_style: NotificationStyle;
   autostart: boolean;
   check_updates_on_start: boolean;
+  notify_connection_errors: boolean;
   allow_external_images: boolean;
   dashboard_enabled: boolean;
   tray_click: TrayClick;

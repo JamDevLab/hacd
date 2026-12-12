@@ -136,6 +136,7 @@ pub fn run() {
             updater::get_pending_update,
             updater::install_update,
             updater::set_check_updates_on_start,
+            ui_commands::set_notify_connection_errors,
             commands::get_commands_config,
             commands::set_commands_config,
             commands::set_enabled_commands,

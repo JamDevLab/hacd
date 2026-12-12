@@ -9,6 +9,8 @@
   let autostart = $state(info.autostart);
   /* svelte-ignore state_referenced_locally */
   let checkUpdates = $state(info.check_updates_on_start);
+  /* svelte-ignore state_referenced_locally */
+  let notifyErrors = $state(info.notify_connection_errors);
   let error = $state("");
 
   // Saved immediately.
@@ -25,6 +27,13 @@
       checkUpdates = !checkUpdates;
     });
   }
+
+  function saveNotifyErrors() {
+    invoke("set_notify_connection_errors", { enabled: notifyErrors }).catch((e) => {
+      error = String(e);
+      notifyErrors = !notifyErrors;
+    });
+  }
 </script>
 
 <h1>{t.navGeneral}</h1>
@@ -37,6 +46,10 @@
   <label class="check">
     <input type="checkbox" bind:checked={checkUpdates} onchange={saveCheckUpdates} />
     {t.checkUpdatesOnStart}
+  </label>
+  <label class="check">
+    <input type="checkbox" bind:checked={notifyErrors} onchange={saveNotifyErrors} />
+    {t.notifyConnectionErrors}
   </label>
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>

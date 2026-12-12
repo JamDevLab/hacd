@@ -121,6 +121,9 @@ pub struct Settings {
     /// One background update check per start.
     #[serde(default = "default_true")]
     pub check_updates_on_start: bool,
+    /// A system notification when sensors or the push channel stop working.
+    #[serde(default = "default_true")]
+    pub notify_connection_errors: bool,
 }
 
 fn default_true() -> bool {
@@ -272,6 +275,7 @@ mod tests {
                 t
             },
             check_updates_on_start: false,
+            notify_connection_errors: true,
             allow_external_images: true,
         };
         s.save(&path).unwrap();

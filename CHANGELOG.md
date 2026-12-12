@@ -8,6 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- A system notification names the error when the sensors or the push channel stop working (can be switched off under General). The tray menu no longer grows wide with long error texts; the full text is in the tray tooltip.
 - Quick panel and dashboard can optionally be moved and resized (Tray page, off by default). Position and size are remembered, with a reset button.
 - Search overlay: optional entity filter (hide or show only listed entities, ids or `*` patterns).
 
