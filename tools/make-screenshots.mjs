@@ -18,23 +18,55 @@ if (!browser) { console.error('No Chrome found (set CHROME).'); process.exit(1);
 const now = Math.floor(Date.now() / 1000);
 const ids = ['cpu_usage', 'memory_usage', 'last_boot', 'disk_usage', 'cpu_temperature', 'gpu_temperature', 'gpu_load', 'battery_level',
   'battery_charging', 'local_ip', 'network_received', 'network_sent', 'idle_time', 'user_active', 'camera_in_use', 'microphone_in_use',
-  'session_locked', 'active_window', 'volume_level', 'volume_muted', 'now_playing'];
-const groupOf = (id) => /^(battery)/.test(id) ? 'power' : /^(local_ip|network)/.test(id) ? 'network'
-  : /^(idle|user|camera|micro|session|active|now)/.test(id) ? 'home_office' : 'system';
+  'session_locked', 'active_window', 'volume_level', 'volume_muted', 'now_playing', 'audio_playing', 'vpn_active'];
+const groupOf = (id) => /^(battery)/.test(id) ? 'power' : /^(local_ip|network|vpn)/.test(id) ? 'network'
+  : /^(idle|user|camera|micro|session|active|now|audio)/.test(id) ? 'home_office' : 'system';
 const on = new Set(['cpu_usage', 'memory_usage', 'last_boot', 'disk_usage', 'cpu_temperature', 'local_ip', 'idle_time', 'volume_level']);
 const demoValues = { cpu_usage: [12, '%'], memory_usage: [48, '%'], last_boot: [new Date((now - 5 * 3600) * 1000).toISOString(), null, 'timestamp'],
   disk_usage: [63, '%'], cpu_temperature: [54, '°C'], local_ip: ['192.0.2.20'], idle_time: [42, 's'], volume_level: [35, '%'] };
 const ENT = [['light.living_room', 'Living room', 'on'], ['light.desk', 'Desk lamp', 'off'], ['switch.coffee', 'Coffee machine', 'off'],
   ['cover.blinds', 'Blinds', 'open'], ['scene.movie_night', 'Movie night', 'scening'], ['fan.office', 'Office fan', 'on']];
+// Neutral generated picture for the camera card (no photo): a sky gradient, a hill and a house outline.
+const CAMERA_IMG = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="200" viewBox="0 0 420 200">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7fa6"/><stop offset="1" stop-color="#cfd8e3"/></linearGradient></defs>
+  <rect width="420" height="200" fill="url(#g)"/><circle cx="330" cy="50" r="22" fill="#f4e7b0"/>
+  <path d="M0 150 Q110 100 220 140 T420 130 V200 H0Z" fill="#4d6b4f"/><path d="M0 175 Q140 140 280 170 T420 165 V200 H0Z" fill="#3b543e"/>
+  <rect x="120" y="105" width="80" height="55" fill="#e8e2d6"/><path d="M110 105 L160 70 L210 105Z" fill="#8a4b3c"/><rect x="150" y="125" width="20" height="35" fill="#5a4636"/></svg>`);
+const A = (entity_id, name, state, attrs = {}) => ({ entity_id, domain: entity_id.split('.')[0], name, state, attrs });
+const PANEL_ENTITIES = [
+  A('climate.living_room', 'Heating', 'heat', { temperature: 21.5, current_temperature: 20.4, hvac_action: 'heating', hvac_modes: ['off', 'heat', 'auto'], min_temp: 7, max_temp: 30, target_temp_step: 0.5 }),
+  A('light.living_room', 'Living room', 'on', { brightness: 178, supported_color_modes: ['hs'], color_mode: 'hs', hs_color: [32, 60] }),
+  A('switch.coffee', 'Coffee machine', 'off'),
+  A('person.alex', 'Alex', 'home'),
+  A('cover.blinds', 'Blinds', 'open', { current_position: 70 }),
+  A('camera.front_door', 'Front door', 'idle'),
+  A('scene.movie_night', 'Movie night', 'scening'), A('fan.office', 'Office fan', 'on'),
+];
+const CARDS = [
+  { id: 'c1', type: 'climate', entity: 'climate.living_room', w: 2, h: 1 }, { id: 'c2', type: 'light', entity: 'light.living_room', w: 1, h: 1 },
+  { id: 'c3', type: 'switch', entity: 'switch.coffee', w: 2, h: 1 }, { id: 'c4', type: 'person', entity: 'person.alex', w: 1, h: 1 },
+  { id: 'c5', type: 'cover', entity: 'cover.blinds', w: 1, h: 1 }, { id: 'c6', type: 'button', entity: 'scene.movie_night', w: 1, h: 1 },
+  { id: 'c7', type: 'entity', entity: 'fan.office', w: 1, h: 1 },
+  { id: 'c8', type: 'camera', entity: 'camera.front_door', w: 3, h: 2, interval: 10 },
+];
 const DEMO = {
   get_status: { ha_url: 'http://homeassistant.local:8123', device_name: 'Desktop-PC', notification_style: 'system', autostart: true,
     check_updates_on_start: true, allow_external_images: false, dashboard_enabled: true, tray_click: 'panel', tray_icon: 'color',
-    configured: true, status: { sensors: { state: 'ok' }, push: { state: 'ok' } } },
+    configured: true, notify_connection_errors: true, notification_sound: 'system', dashboard_keep_loaded: false, status: { sensors: { state: 'ok' }, push: { state: 'ok' } } },
   get_sensors: { sent_at: now - 20, sensors: Object.entries(demoValues).map(([unique_id, [state, unit_of_measurement, device_class]]) =>
     ({ unique_id, name: unique_id, state, unit_of_measurement, device_class })) },
   get_sensor_config: ids.map((id) => ({ id, group: groupOf(id), enabled: on.has(id), available: !/^battery/.test(id) })),
   get_commands_config: { enabled: { lock: true, volume: true }, custom: [] },
-  get_favorites: ['light.living_room', 'light.desk', 'switch.coffee', 'cover.blinds', 'scene.movie_night', 'fan.office'],
+  get_panel_layout: { columns: 3, cards: CARDS },
+  get_panel_entities: PANEL_ENTITIES,
+  get_camera_image: CAMERA_IMG,
+  get_popup_styles: { flyout: { movable: false, resizable: false }, dashboard: { movable: false, resizable: false } },
+  get_sensor_targets: { mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], disk_mount: '', network_interface: '' },
+  get_sensor_intervals: [60, 10],
+  get_search_filter: { mode: 'hide', entities: ['sensor.*_battery', 'update.*'] },
+  get_sound_names: ['Default', 'Bell', 'Chime', 'Pop'],
+  get_overlay_hotkey: 'Ctrl+Alt+H', get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
+  get_favorites: ['climate.living_room', 'light.living_room', 'switch.coffee', 'cover.blinds', 'scene.movie_night'],
   get_entities: ENT.map(([entity_id, name, state]) => ({ entity_id, domain: entity_id.split('.')[0], name, state })),
   get_search_entities: [...ENT, ['automation.night_mode', 'Night mode', 'on'], ['script.goodnight', 'Good night', 'off'], ['light.kitchen', 'Kitchen light', 'on'],
     ['media_player.tv', 'Living room TV', 'off']].map(([entity_id, name, state]) => ({ entity_id, domain: entity_id.split('.')[0], name, state })),
@@ -144,9 +176,10 @@ try {
 
   const base = `http://127.0.0.1:${PORT}`;
   for (const p of ['/flyout', '/']) { await cdp('Page.navigate', { url: base + p }); await sleep(6000); } // first requests make vite compile the pages
-  for (const [lang, sensors] of [['en', 'Sensors'], ['de', 'Sensoren']]) {
-    await shot(lang, 'panel', 400, 560, `${base}/flyout`);
+  for (const [lang, sensors, panelPage] of [['en', 'Sensors', 'Quick panel'], ['de', 'Sensoren', 'Schnellzugriff']]) {
+    await shot(lang, 'panel', 460, 780, `${base}/flyout`);
     await shot(lang, 'settings', 1000, 760, `${base}/`, { click: sensors });
+    await shot(lang, 'quick-panel-settings', 1000, 1100, `${base}/`, { click: panelPage, run: () => evalJs(`[...document.querySelectorAll('button, a')].find((b) => /^(Edit|Bearbeiten)$/.test(b.textContent.trim()))?.click()`) });
     await shot(lang, 'overlay', 640, 420, `${base}/overlay`, { run: () => evalJs(`document.querySelector('input')?.focus()`) });
     await shot(lang, 'dashboard', 800, 600, null, { html: dashboardHtml(lang) });
   }
