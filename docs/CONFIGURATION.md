@@ -175,7 +175,7 @@ The volume slider works but shows no current value: `universal` copies `volume_l
 
 ## Quick panel
 
-The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The list there shows the switchable entities of the cards: lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The page shows a preview of the real card grid (read-only). While you drag a card near the top or bottom edge the page scrolls. The switchable entities of the cards come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
 
 | Card type | Shows and does |
 |---|---|

@@ -10,6 +10,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- The Quick panel settings page shows a preview of the real card grid; the page scrolls while you drag a card near its edge.
 - Person cards show their distance to home on click.
 - Own Quick panel, Tray and Dashboard pages in the settings; new option "Keep the dashboard loaded in the background" (faster opening, more memory).
 - Info page: "Reset all settings" with confirmation; keeps the connection and registration, then restarts.

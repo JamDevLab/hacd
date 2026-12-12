@@ -10,6 +10,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Die Seite Schnellzugriff zeigt eine Vorschau des echten Kartenrasters; die Seite scrollt beim Ziehen einer Karte nahe am Rand mit.
 - Personenkarten zeigen per Klick ihre Entfernung zu Hause.
 - Eigene Seiten Schnellzugriff, Tray und Dashboard in den Einstellungen; neue Option „Dashboard im Hintergrund geladen halten“ (öffnet schneller, braucht mehr Speicher).
 - Seite Info: „Alle Einstellungen zurücksetzen“ mit Rückfrage; behält Verbindung und Registrierung, startet danach neu.

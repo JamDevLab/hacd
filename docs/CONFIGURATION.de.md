@@ -175,7 +175,7 @@ Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal
 
 ## Schnellzugriff
 
-Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste dort zeigt die schaltbaren Entitäten der Karten: Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Seite zeigt eine Vorschau des echten Kartenrasters (nur zur Ansicht). Beim Ziehen einer Karte nahe am oberen oder unteren Rand scrollt die Seite mit. Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
 
 | Kartentyp | Zeigt und tut |
 |---|---|
