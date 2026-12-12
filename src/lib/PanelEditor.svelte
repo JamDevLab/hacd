@@ -66,6 +66,17 @@
   let dragFrom = $state<number | null>(null);
   let dragOver = $state<number | null>(null);
 
+  // The webview does not scroll while dragging, so nudge the page when the pointer nears its top or bottom edge.
+  function autoscroll(ev: DragEvent) {
+    if (dragFrom === null) return;
+    const area = document.querySelector("main");
+    if (!area) return;
+    const { top, bottom } = area.getBoundingClientRect();
+    const EDGE = 60;
+    if (ev.clientY < top + EDGE) area.scrollBy(0, -20);
+    else if (ev.clientY > bottom - EDGE) area.scrollBy(0, 20);
+  }
+
   function drop(to: number) {
     if (dragFrom !== null && dragFrom !== to) {
       const [card] = draft.cards.splice(dragFrom, 1);
@@ -101,6 +112,8 @@
     });
   });
 </script>
+
+<svelte:window ondragover={autoscroll} />
 
 <label class="cols">
   {t.panelColumns}

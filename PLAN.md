@@ -36,13 +36,17 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Security hardening:** message size limits, command allowlist, locked-down capabilities, timeouts on external tools.
 - **Docs and CI:** README, docs, CHANGELOG, community files, third-party notices (EN and DE), CI on Ubuntu and Windows, release workflow with checksums and `latest.json`.
 
-## Left for the 0.1.0 release
+## Done (0.1.1)
 
-- [ ] Generate the updater signing key (`npm run tauri signer generate`), put the public key into `src-tauri/tauri.conf.json`, store the private key and its password as repository secrets.
-- [ ] Create the GitHub repository and push. Let CI run once on both platforms.
-- [ ] Upload `docs/social-preview.png` under Settings, General, Social preview.
-- [ ] Set the date in CHANGELOG, tag `v0.1.0`, let the release workflow run, check the installers and `latest.json` on a clean Windows and Linux machine.
-- [ ] Measure idle RAM and CPU on Windows and Linux and state it in the README.
+- **Quick panel:** typed cards on a grid (light with brightness and colour, cover, climate, camera, person with distance to home, custom service cards), 1x1 to 3x2, own settings page with a live preview, instant feedback with spinner and rollback.
+- **Notifications:** selectable sound (system, silent, system sound by name, own file), PC commands to play and stop a sound from HA (TTS via HA file URLs), sensor "Audio playing".
+- **Sensors:** disk and network interface selection, VPN sensor, update intervals under Advanced.
+- **Settings UI:** separate Quick panel, Tray and Dashboard pages, reworked Search page and examples, "Reset all settings", Disconnect.
+
+## Left for the 0.1.1 release
+
+- [ ] Test on real Windows and Linux (tray swap, sounds, cards, updater from 0.1.0).
+- [ ] Push, tag `v0.1.1`, let the release workflow run, check installers and `latest.json`.
 
 ## Known gaps
 
@@ -51,12 +55,13 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - `device_tracker.<pc>` created by HA stays "unknown".
 - Camera and microphone detection is the simplified version: Windows reads the registry consent store, Linux checks `/dev/video*` users and ALSA status. Media Foundation, Core Audio and PipeWire would be more reliable.
 
-## After 0.1.0
+## After 0.1.1 (planned for 0.2)
 
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - mDNS discovery, OAuth login, macOS.
-- Person card: small mini map like the HA app's person dialog (dark tiles, zoom buttons, marker, but without the "create zone at current location" link). Opt-in because the location goes to a tile server.
+- Person card mini map like the HA app's person dialog (dark tiles, zoom buttons, marker, no "create zone" link). Plan: Rust fetches the tiles with its own User-Agent and a small cache (so the CSP stays `img-src 'self' data:`), the UI lays out a 3x3 tile grid with the Web-Mercator formula (no Leaflet unless panning is wanted), opt-in because the tile server sees the location. First read the terms of the tile providers (CARTO, OSM) and show the required attribution. Optional later: avatar (`entity_picture`) fetched through the HA client, accuracy circle.
+- Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
 
