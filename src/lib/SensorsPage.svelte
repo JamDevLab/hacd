@@ -86,27 +86,21 @@
             onchange={() => toggle(e)}
           />
           {t.sensorNames[e.id]}
+          {#if targets && e.id === "disk_usage"}
+            <select class="inline" aria-label={t.diskSelect} bind:value={targets.disk_mount} onchange={() => pick("disk", targets!.disk_mount)}>
+              <option value="">{t.diskSystem}</option>
+              {#each targets.mounts as m}<option value={m}>{m}</option>{/each}
+            </select>
+          {/if}
+          {#if targets && e.id === "network_sent"}
+            <select class="inline" aria-label={t.netSelect} bind:value={targets.network_interface} onchange={() => pick("network", targets!.network_interface)}>
+              <option value="">{t.netAll}</option>
+              {#each targets.interfaces as n}<option value={n}>{n}</option>{/each}
+            </select>
+          {/if}
         </span>
         <small class="value">{e.enabled ? (note(e) || show(values.get(e.id))) : note(e)}</small>
       </label>
-      {#if targets && e.id === "disk_usage"}
-        <label class="pick">
-          {t.diskSelect}
-          <select bind:value={targets.disk_mount} onchange={() => pick("disk", targets!.disk_mount)}>
-            <option value="">{t.diskSystem}</option>
-            {#each targets.mounts as m}<option value={m}>{m}</option>{/each}
-          </select>
-        </label>
-      {/if}
-      {#if targets && e.id === "network_sent"}
-        <label class="pick">
-          {t.netSelect}
-          <select bind:value={targets.network_interface} onchange={() => pick("network", targets!.network_interface)}>
-            <option value="">{t.netAll}</option>
-            {#each targets.interfaces as n}<option value={n}>{n}</option>{/each}
-          </select>
-        </label>
-      {/if}
       {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
     {/each}
   </section>
@@ -123,11 +117,10 @@
   .row {
     justify-content: space-between;
   }
-  .pick {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-2) var(--space-5, 1.5rem);
+  .inline {
+    height: 28px;
+    max-width: 16em;
+    margin-left: var(--space-2);
     font-size: var(--font-sm);
   }
   .value {
