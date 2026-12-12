@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](INSTALLATION.de.md)
 
-There is no release yet. Until the first one is published, build from source (see [DEVELOPMENT.md](DEVELOPMENT.md)). The steps below describe how releases will work.
+Installers are on the [releases page](https://github.com/JamDevLab/hacd/releases). To build from source instead, see [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 [English](INSTALLATION.md) · **Deutsch**
 
-Es gibt noch kein Release. Bis das erste erscheint, baue die App aus dem Quellcode (siehe [DEVELOPMENT.de.md](DEVELOPMENT.de.md)). Die folgenden Schritte beschreiben, wie Releases funktionieren werden.
+Die Installer liegen auf der [Release-Seite](https://github.com/JamDevLab/hacd/releases). Zum Selbstbauen siehe [DEVELOPMENT.de.md](DEVELOPMENT.de.md).
 
 ## Voraussetzungen
 

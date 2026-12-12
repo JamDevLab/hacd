@@ -34,7 +34,7 @@ HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS spä
 
 </details>
 
-> **Stand:** frühe Entwicklung, noch kein Release. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
+> **Stand:** frühe Releases (0.x), mit Ecken und Kanten. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
 
 > **Hinweis:** Befehle, die Home Assistant an den PC schickt (Sperren, Herunterfahren, eigene Programme), sind standardmäßig aus. Wer einen Befehl aktiviert, vertraut jedem Home-Assistant-Nutzer, der `notify` für diesen PC aufrufen darf. Siehe [Haftungsausschluss](#haftungsausschluss).
 
