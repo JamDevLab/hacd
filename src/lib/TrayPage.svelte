@@ -18,8 +18,25 @@
   let dashHeight = $state(600);
   let dashError = $state("");
   let dashSaved = $state(false);
+  type Style = { movable: boolean; resizable: boolean };
+  let styles = $state<{ flyout: Style; dashboard: Style }>({ flyout: { movable: false, resizable: false }, dashboard: { movable: false, resizable: false } });
+
+  const saveStyle = (popup: "flyout" | "dashboard") =>
+    invoke("set_popup_style", { popup, movable: styles[popup].movable, resizable: styles[popup].resizable }).catch((e) => (formError = String(e)));
+
+  const resetPopup = (popup: "flyout" | "dashboard") =>
+    invoke("reset_popup_geometry", { popup })
+      .then(loadDashboard)
+      .catch((e) => (formError = String(e)));
+
+  const loadDashboard = () =>
+    invoke<{ enabled: boolean; url: string; hide_on_blur: boolean; width: number; height: number }>("get_dashboard_config").then((c) => {
+      dashWidth = c.width;
+      dashHeight = c.height;
+    });
 
   onMount(() => {
+    invoke<{ flyout: Style; dashboard: Style }>("get_popup_styles").then((s) => (styles = s));
     invoke<{ enabled: boolean; url: string; hide_on_blur: boolean; width: number; height: number }>("get_dashboard_config").then((c) => {
       dashWidth = c.width;
       dashHeight = c.height;
@@ -63,6 +80,26 @@
   {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
 </section>
 
+<section class="card" aria-labelledby="popups">
+  <h2 id="popups">{t.popupWindows}</h2>
+  <p>{t.popupWindowsHint}</p>
+  {#each [["flyout", t.quickPanel, t.popupMovableFlyoutHint], ["dashboard", t.dashboard, t.popupMovableDashboardHint]] as const as [popup, title, hint] (popup)}
+    <fieldset>
+      <legend>{title}</legend>
+      <label class="check">
+        <input type="checkbox" bind:checked={styles[popup].movable} onchange={() => saveStyle(popup)} />
+        {t.popupMovable}
+      </label>
+      {#if styles[popup].movable}<small>{hint}</small>{/if}
+      <label class="check">
+        <input type="checkbox" bind:checked={styles[popup].resizable} onchange={() => saveStyle(popup)} />
+        {t.popupResizable}
+      </label>
+      <div><button type="button" class="secondary" onclick={() => resetPopup(popup)}>{t.popupReset}</button></div>
+    </fieldset>
+  {/each}
+</section>
+
 <section class="card" aria-labelledby="dash">
   <h2 id="dash">{t.dashboard}</h2>
   <form onsubmit={saveDashboard}>
@@ -101,6 +138,19 @@
   }
   .size input {
     width: 6em;
+  }
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    border: 0;
+    padding: 0;
+    margin: 0 0 var(--space-3);
+  }
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-weight: 600;
   }
   form {
     display: flex;

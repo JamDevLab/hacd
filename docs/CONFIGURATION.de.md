@@ -162,6 +162,8 @@ Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das M
 
 Mit `Strg+Umschalt+H` (auf der Seite Hotkeys änderbar oder abschaltbar) suchst du alle unterstützten Entitäten nach Name oder ID. Pfeiltasten wählen aus, Enter schaltet, Escape schließt. Bei leerer Suche stehen die Favoriten oben. Unter Linux funktionieren globale Hotkeys nur mit X11.
 
+Auf der Seite Suche begrenzt du die Bereiche und kannst mit dem Entitätsfilter einzelne Entitäten ausblenden („Diese Entitäten ausblenden“) oder nur bestimmte anzeigen („Nur diese Entitäten anzeigen“). Einträge sind Entitäts-IDs (`light.desk`) oder Muster mit `*` (`light.kitchen_*`, `switch.*`). Favoriten werden immer angezeigt, Hotkeys sind nicht betroffen. Modus „Aus“ behält die Liste, ignoriert sie aber.
+
 ## Hotkeys
 
 Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
@@ -176,4 +178,13 @@ Optional (Einstellungen, „Dashboard“, standardmäßig aus): ein Fenster am T
 - URL: leer öffnet die HA-Startseite. Nimm einen Pfad auf demselben Rechner, zum Beispiel `/lovelace/pc` für ein eigenes schlankes Dashboard, oder `?kiosk` mit [kiosk-mode](https://github.com/NemesisRE/kiosk-mode), um Kopfzeile und Seitenleiste von HA auszublenden.
 - Sicherheit: Das Fenster hat keinen Zugriff auf diese App (kein IPC) und kann nur auf dem HA-Host und -Port navigieren. Andere Links öffnen sich im Browser.
 - Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen. Die Fenstergröße wird gemerkt.
-- Es gibt keine Titelleiste. Die Größe änderst du an den Rändern. Das Fenster lässt sich noch nicht verschieben.
+- Fensterstil: siehe „Popups verschieben und skalieren“ unten. Standardmäßig gibt es keine Titelleiste und die Größe lässt sich nicht ändern.
+
+## Popups verschieben und skalieren
+
+Einstellungen, „Tray & Dashboard“, „Popup-Fenster“: Schnellzugriff und Dashboard öffnen sich am Tray-Symbol. Auf manchen Desktops (zum Beispiel Ubuntu mit der Leiste oben) ist das die falsche Stelle, deshalb hat jedes Fenster zwei Optionen, beide standardmäßig aus:
+
+- Verschiebbar: Der Schnellzugriff wird an der Kopfzeile gezogen, das Dashboard bekommt eine normale Titelleiste. Die letzte Position wird gemerkt und statt der Tray-Position genutzt. Liegt sie auf keinem angeschlossenen Monitor mehr, gilt wieder die Tray-Position.
+- Größe änderbar: Das Fenster lässt sich an den Rändern skalieren, die letzte Größe wird gemerkt (die Größenfelder des Dashboards folgen ihr).
+
+„Position und Größe zurücksetzen“ vergisst beides und schließt das Fenster; es öffnet sich wieder an der Standardstelle. Popups schließen (Schnellzugriff) oder verbergen sich (Dashboard, wenn „Dashboard ausblenden, wenn es den Fokus verliert“ an ist) weiterhin bei Fokusverlust; Ziehen an Titelleiste oder Kopfzeile behält den Fokus.

@@ -2,6 +2,7 @@
 //! `#[serde(default)]`, never rename (see CLAUDE.md "Must not break").
 
 use crate::actions::{CustomAction, EnabledCommands};
+use crate::ha::entity_filter::FilterMode;
 use crate::sensors::SensorToggles;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -33,6 +34,21 @@ pub enum TrayIconStyle {
     #[default]
     Color,
     White,
+}
+
+/// Optional move and resize behaviour of a tray popup, with what was remembered.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct PopupStyle {
+    #[serde(default)]
+    pub movable: bool,
+    #[serde(default)]
+    pub resizable: bool,
+    /// Last outer position in physical pixels.
+    #[serde(default)]
+    pub pos: Option<(i32, i32)>,
+    /// Last inner size in logical pixels (quick panel only; the dashboard uses `dashboard_size`).
+    #[serde(default)]
+    pub size: Option<(u32, u32)>,
 }
 
 /// A global key (combination) that calls one fixed service on an HA entity.
@@ -68,6 +84,12 @@ pub struct Settings {
     /// Domains the search overlay lists; empty = all supported domains. Favorites always show.
     #[serde(default)]
     pub search_domains: Vec<String>,
+    /// Entity filter of the search overlay (hide or only these); favorites always show.
+    #[serde(default)]
+    pub search_filter_mode: FilterMode,
+    /// Entity ids or `*` patterns for `search_filter_mode`.
+    #[serde(default)]
+    pub search_filter_entities: Vec<String>,
     /// Opens the search overlay; empty = off.
     #[serde(default = "default_overlay_hotkey")]
     pub overlay_hotkey: String,
@@ -82,6 +104,10 @@ pub struct Settings {
     pub dashboard_size: Option<(u32, u32)>,
     #[serde(default = "default_true")]
     pub dashboard_hide_on_blur: bool,
+    #[serde(default)]
+    pub flyout_style: PopupStyle,
+    #[serde(default)]
+    pub dashboard_style: PopupStyle,
     #[serde(default)]
     pub tray_click: TrayClick,
     #[serde(default)]
@@ -198,11 +224,20 @@ mod tests {
             }],
             favorites: vec!["light.desk".into()],
             search_domains: vec!["light".into(), "scene".into()],
+            search_filter_mode: FilterMode::Hide,
+            search_filter_entities: vec!["light.kitchen_*".into()],
             overlay_hotkey: String::new(),
             dashboard_enabled: true,
             dashboard_url: "?kiosk".into(),
             dashboard_size: Some((800, 600)),
             dashboard_hide_on_blur: false,
+            flyout_style: PopupStyle {
+                movable: true,
+                resizable: true,
+                pos: Some((-20, 30)),
+                size: Some((420, 600)),
+            },
+            dashboard_style: PopupStyle::default(),
             tray_click: TrayClick::Dashboard,
             tray_icon: TrayIconStyle::White,
             sensors: {

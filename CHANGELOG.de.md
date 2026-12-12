@@ -6,9 +6,15 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Schnellzugriff und Dashboard lassen sich optional verschieben und in der Größe ändern (Seite Tray, standardmäßig aus). Position und Größe werden gemerkt, mit Zurücksetzen-Knopf.
+- Suche: optionaler Entitätsfilter (gelistete Entitäten ausblenden oder nur diese anzeigen, IDs oder Muster mit `*`).
+
 ### Geändert
 
 - Ein zweiter Klick auf das Tray-Symbol bei offenem Schnellzugriff schließt ihn und öffnet das Dashboard (falls aktiviert).
+- Das Dashboard-Fenster lässt sich nur noch skalieren, wenn „Größe änderbar“ an ist.
 - Die Lizenz ist jetzt Apache-2.0 (vorher AGPL-3.0-or-later). Die Beitragsvereinbarung (CLA) entfällt; Beiträge werden unter Apache-2.0, Abschnitt 5, angenommen. Version 0.1.0 bleibt unter der AGPL.
 
 ### Sicherheit
