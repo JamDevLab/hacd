@@ -8,7 +8,7 @@ Es gibt noch kein Release. Bis das erste erscheint, baue die App aus dem Quellco
 
 - Home Assistant mit der Integration `mobile_app` (gehört zur Standardinstallation) und einem Langzeit-Zugriffstoken.
 - Windows 10 oder 11 (WebView2 ist Teil von Windows 11 und wird unter Windows 10 vom Installer nachgeladen) oder Linux mit GTK 3, WebKitGTK 4.1 und einem laufenden Secret Service (zum Beispiel gnome-keyring oder KWallet) für das Token.
-- Linux: Globale Hotkeys funktionieren nur mit X11. Medientasten brauchen `playerctl`, die Lautstärke PipeWire (`wpctl`). Für das Tray-Symbol braucht es einen AppIndicator- oder StatusNotifier-Host (GNOME: die AppIndicator-Erweiterung).
+- Linux: Globale Hotkeys funktionieren nur mit X11. Medientasten brauchen `playerctl`, die Lautstärke PipeWire (`wpctl`). Die Sound-Befehle (Ton von HA abspielen) brauchen eines von `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay`, installiert (mp3 spielen zuverlässig nur ffplay und mpv). Für das Tray-Symbol braucht es einen AppIndicator- oder StatusNotifier-Host (GNOME: die AppIndicator-Erweiterung).
 
 ## Herunterladen und prüfen
 

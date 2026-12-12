@@ -44,6 +44,7 @@ Für Code, der nur unter Windows läuft, prüfe das Windows-Ziel von Linux aus: 
 
 - `src-tauri/src/ha/`: HA-Protokoll (Registrierung, Webhook-Payloads, WebSocket). Keine Tauri-Importe, getestet mit Fixtures und einem Mock-Server.
 - `src-tauri/src/os/`: ein Trait pro Fähigkeit des Betriebssystems, `cfg`-abhängige Implementierungen und ein Mock.
+- `src-tauri/src/panel/`: Layout des Schnellzugriffs (Karten, Prüfung, Migration) und die Kartenaktionen, die zu Dienstaufrufen werden. Rein.
 - `src-tauri/src/sensors/`: macht aus `os`-Werten HA-Sensor-Payloads.
 - `src-tauri/src/actions/`: erlaubte PC-Befehle, die HA auslösen darf.
 - `src-tauri/src/app/`: Tauri-Kleber (Tray, Fenster, IPC-Befehle, Einstellungen, Verbindung).
@@ -66,4 +67,4 @@ Der Release-Workflow schaltet `bundle.createUpdaterArtifacts` selbst ein, lokale
 
 ## Screenshots und Social Preview
 
-`node tools/make-screenshots.mjs` erzeugt die README-Screenshots mit Demo-Daten (Vite-Dev-Server, headless Chrome, gemockte Tauri-API) in `docs/screenshots/`. `node tools/make-social.mjs` baut daraus `docs/social-preview.png`. Liegt Chrome nicht an einem Standardort, setze `CHROME`.
+`node tools/make-screenshots.mjs` erzeugt die README-Screenshots mit Demo-Daten (Vite-Dev-Server, headless Chrome, gemockte Tauri-API) in `docs/screenshots/{en,de}/` (Einstellungen, Schnellzugriff, Seite Schnellzugriff, Suche, Dashboard, Toast). Passe die `DEMO`-Daten oben im Skript an, wenn Seiten neue Befehle aufrufen. `node tools/make-social.mjs` baut daraus `docs/social-preview.png`. Liegt Chrome nicht an einem Standardort, setze `CHROME`.

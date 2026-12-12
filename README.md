@@ -21,12 +21,13 @@ HA Companion Desktop is a small tray app for Windows and Linux (macOS later). It
   <img src="docs/screenshots/en/panel.png" width="200" alt="Quick panel at the tray icon">
   <img src="docs/screenshots/en/dashboard.png" width="420" alt="Dashboard window (demo content)">
 </p>
-<p align="center"><sub>Settings window · Quick panel · Dashboard: your Home Assistant web UI in a tray popup (webview, demo content)</sub></p>
+<p align="center"><sub>Settings window · Quick panel with typed cards · Dashboard: your Home Assistant web UI in a tray popup (webview, demo content)</sub></p>
 
 <details>
 <summary>More screenshots</summary>
 
 <p align="center">
+  <img src="docs/screenshots/en/quick-panel-settings.png" width="420" alt="Quick panel settings page with the card editor">
   <img src="docs/screenshots/en/overlay.png" width="420" alt="Search overlay">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Notification with action buttons">
 </p>
@@ -39,10 +40,11 @@ HA Companion Desktop is a small tray app for Windows and Linux (macOS later). It
 
 ## Features
 
-- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, idle time, camera and microphone in use, active window, volume and now playing are optional and off until you switch them on.
-- **Notifications**: with images and action buttons, as system notifications or in the app's own toast window.
-- **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, and your own programs. Only commands you enable run, and Home Assistant never sends program text.
-- **Quick panel and search**: favorite entities at the tray icon, and a hotkey that searches all entities.
+- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on.
+- **Notifications**: with images and action buttons, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
+- **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play or stop a sound file from HA (also usable for TTS), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
+- **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera and custom service call. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
+- **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
 - **Dashboard**: your Home Assistant dashboard in a small tray window, optional, without access to the app.
 - **Light on resources**: only the tray runs while no window is open.

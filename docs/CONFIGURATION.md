@@ -6,7 +6,7 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 ## Connection
 
-Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The token is only used once to register the PC; afterwards the app works with the webhook id.
+Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The token is only used once to register the PC; afterwards the app works with the webhook id. "Disconnect" stops sending and forgets the token; the device stays registered in HA, so connecting again does not create a duplicate.
 
 > **Note:** with an `http://` URL the token is sent unencrypted over the network. That is fine on the PC that runs Home Assistant (`localhost`, `127.0.0.1`). For any other host use `https://`. The app shows a warning for `http://` addresses on other hosts.
 
@@ -16,7 +16,7 @@ Every sensor beyond CPU, memory and last boot is off by default. The camera and 
 
 The **active window** sensor sends the title of the focused window (cut at 255 characters) and the program's file name to Home Assistant, which stores it in its history. Titles can contain document names, web page titles or chat partners, so it is off by default and Windows only. Switching a sensor off disables its entity in Home Assistant.
 
-Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside.
+Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside. Under "Advanced" the update interval (normal 10 to 3600 s, fast 2 to 60 s for camera, microphone, now playing and audio) can be changed; shorter intervals mean more data and CPU.
 
 The **VPN active** sensor is on when a network interface looks like a VPN by its name (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` or containing `vpn`; Windows: VPN, TAP, TUN, WireGuard, OpenVPN or Wintun in the adapter name). It cannot see whether the link is up, so an adapter that stays installed while disconnected counts as active.
 
@@ -27,6 +27,8 @@ The **now playing** sensor reports `playing`, `paused` or `idle` with the attrib
 ## Notifications
 
 HA sends notifications with `notify.mobile_app_<device>`. They show as system notifications or in the app's own toast window (setting "Show notifications as"). Action buttons report back to HA as the event `mobile_app_notification_action`.
+
+Sound: under Notifications you pick the system sound (by name), silent, or your own file (wav, mp3, ogg, flac), with a test button. The setting "Notify me about connection problems" (General) shows a system notification when the sensors or the push channel stop working.
 
 Images: a notification image is loaded by the app, never by the window. Only PNG, JPEG, GIF, WebP and BMP up to 5 MiB are shown. By default only images that Home Assistant itself serves (for example `/api/camera_proxy/...`) are loaded. "Load images from other servers" allows other hosts; then that host sees your IP address. The access token is never sent to other hosts.
 
@@ -51,7 +53,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_monitor_off` | | not supported (no reliable way on Wayland) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` posted to all windows |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
-| `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `paplay`, `pw-play` or `aplay` (must be installed) | `PlaySoundW` |
+| `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | `PlaySoundW` |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` of a custom entry | your program | your program |
 
@@ -173,7 +175,7 @@ The volume slider works but shows no current value: `universal` copies `volume_l
 
 ## Quick panel
 
-The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1, 2x1, 2x2), order (up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The list there shows the switchable entities of the cards: lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The list there shows the switchable entities of the cards: lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
 
 | Card type | Shows and does |
 |---|---|
@@ -187,9 +189,11 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 
+Light, cover and climate cards can be 1x1: a click on the tile switches, a corner button opens a layer with brightness and colour (hue and saturation sliders), cover controls or the climate target and modes. After a click a card shows a spinner and the new state at once; if HA does not confirm within 6 seconds the click is taken back and an error is shown.
+
 Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, climate (set temperature and mode), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
-A left click on the tray icon opens the quick panel next to it: the cards, the last 3 notifications and CPU/RAM. It closes on Escape or when it loses focus, and does not exist while closed.
+A left click on the tray icon opens the quick panel next to it: the cards and the last 3 notifications. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled) and the tray icon style; a second click while one is open closes it and opens the other. It closes on Escape or when it loses focus, and does not exist while closed.
 
 Linux: some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
 

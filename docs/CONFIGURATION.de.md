@@ -6,7 +6,7 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 ## Verbindung
 
-Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID.
+Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID. „Trennen“ beendet das Senden und vergisst das Token; das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
 > **Hinweis:** Bei einer `http://`-URL wird das Token unverschlüsselt durchs Netzwerk gesendet. Auf dem PC, auf dem Home Assistant selbst läuft (`localhost`, `127.0.0.1`), ist das in Ordnung. Für jeden anderen Rechner nutze `https://`. Die App zeigt bei `http://`-Adressen auf anderen Rechnern eine Warnung.
 
@@ -16,7 +16,7 @@ Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die
 
 Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf 255 Zeichen gekürzt) und den Dateinamen des Programms an Home Assistant, das beides im Verlauf speichert. Titel können Dokumentnamen, Webseitentitel oder Chatpartner enthalten. Deshalb ist der Sensor standardmäßig aus und nur unter Windows verfügbar. Wer einen Sensor ausschaltet, deaktiviert seine Entität in Home Assistant.
 
-Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht.
+Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht. Unter „Erweitert“ lässt sich das Aktualisierungsintervall ändern (normal 10 bis 3600 s, schnell 2 bis 60 s für Kamera, Mikrofon, Gerade läuft und Audio); kürzere Intervalle bedeuten mehr Daten und CPU.
 
 Der Sensor **VPN aktiv** ist an, wenn eine Netzwerkschnittstelle am Namen wie ein VPN aussieht (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` oder mit `vpn` im Namen; Windows: VPN, TAP, TUN, WireGuard, OpenVPN oder Wintun im Adapternamen). Ob die Verbindung steht, sieht er nicht: Ein Adapter, der im getrennten Zustand installiert bleibt, zählt als aktiv.
 
@@ -27,6 +27,8 @@ Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attr
 ## Benachrichtigungen
 
 HA sendet Benachrichtigungen mit `notify.mobile_app_<gerät>`. Sie erscheinen als Systembenachrichtigung oder im eigenen Toast-Fenster der App (Einstellung „Benachrichtigungen anzeigen als“). Aktionsbuttons melden sich als Event `mobile_app_notification_action` an HA zurück.
+
+Ton: Unter Benachrichtigungen wählst du den Systemton (nach Namen), lautlos oder eine eigene Datei (wav, mp3, ogg, flac), mit Test-Button. Die Option „Bei Verbindungsproblemen benachrichtigen“ (Allgemein) zeigt eine Systembenachrichtigung, wenn die Sensoren oder der Push-Kanal ausfallen.
 
 Bilder: Ein Benachrichtigungsbild lädt die App, nie das Fenster. Gezeigt werden nur PNG, JPEG, GIF, WebP und BMP bis 5 MiB. Standardmäßig werden nur Bilder geladen, die Home Assistant selbst ausliefert (zum Beispiel `/api/camera_proxy/...`). „Bilder von anderen Servern laden“ erlaubt andere Rechner. Dann sieht dieser Rechner deine IP-Adresse. Das Zugriffstoken geht nie an andere Rechner.
 
@@ -51,7 +53,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_monitor_off` | | nicht unterstützt (unter Wayland gibt es keinen verlässlichen Weg) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` an alle Fenster gesendet |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
 | `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
-| `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `paplay`, `pw-play` oder `aplay` (muss installiert sein) | `PlaySoundW` |
+| `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (eines muss installiert sein) | `PlaySoundW` |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |
 
@@ -173,7 +175,7 @@ Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal
 
 ## Schnellzugriff
 
-Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1, 2x1, 2x2), Reihenfolge (hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste dort zeigt die schaltbaren Entitäten der Karten: Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste dort zeigt die schaltbaren Entitäten der Karten: Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
 
 | Kartentyp | Zeigt und tut |
 |---|---|
@@ -187,9 +189,11 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 
+Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel schaltet, ein Eckknopf öffnet eine Ebene mit Helligkeit und Farbe (Regler für Farbton und Sättigung), Rollladen-Bedienung oder Zieltemperatur und Modi. Nach einem Klick zeigt die Karte sofort einen Spinner und den neuen Zustand; bestätigt HA nicht innerhalb von 6 Sekunden, wird der Klick zurückgenommen und ein Fehler angezeigt.
+
 Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), cover, climate (Temperatur und Modus setzen), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
-Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten, die letzten 3 Benachrichtigungen sowie CPU und Speicher. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
+Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
 
 Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Quick panel“. Er öffnet sich unten rechts auf dem Hauptmonitor.
 

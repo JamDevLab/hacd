@@ -44,6 +44,7 @@ For Windows-only code, check the Windows target from Linux: `cd src-tauri && car
 
 - `src-tauri/src/ha/`: HA protocol (registration, webhook payloads, WebSocket). No Tauri imports; tested against fixtures and a mock server.
 - `src-tauri/src/os/`: one trait per OS capability, `cfg`-gated implementations plus a mock.
+- `src-tauri/src/panel/`: quick panel layout (cards, validation, migration) and the card actions that become service calls. Pure.
 - `src-tauri/src/sensors/`: turns `os` readings into HA sensor payloads.
 - `src-tauri/src/actions/`: allowlisted PC commands that HA may trigger.
 - `src-tauri/src/app/`: Tauri glue (tray, windows, IPC commands, settings, connection).
@@ -66,4 +67,4 @@ The release workflow turns on `bundle.createUpdaterArtifacts` itself, so local b
 
 ## Screenshots and social preview
 
-`node tools/make-screenshots.mjs` renders the README screenshots with demo data (vite dev server, headless Chrome, a mocked Tauri API) into `docs/screenshots/`. `node tools/make-social.mjs` builds `docs/social-preview.png` from them. Set `CHROME` if Chrome is not in a standard place.
+`node tools/make-screenshots.mjs` renders the README screenshots with demo data (vite dev server, headless Chrome, a mocked Tauri API) into `docs/screenshots/{en,de}/` (settings, quick panel, Quick panel settings page, search overlay, dashboard, toast). Edit the `DEMO` data at the top of the script when pages call new commands. `node tools/make-social.mjs` builds `docs/social-preview.png` from them. Set `CHROME` if Chrome is not in a standard place.

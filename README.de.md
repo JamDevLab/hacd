@@ -21,12 +21,13 @@ HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS spä
   <img src="docs/screenshots/de/panel.png" width="200" alt="Schnellzugriff am Tray-Icon">
   <img src="docs/screenshots/de/dashboard.png" width="420" alt="Dashboard-Fenster (Demo-Inhalt)">
 </p>
-<p align="center"><sub>Einstellungen · Schnellzugriff · Dashboard: deine Home-Assistant-Oberfläche als Tray-Popup (Webview, Demo-Inhalt)</sub></p>
+<p align="center"><sub>Einstellungen · Schnellzugriff mit Karten · Dashboard: deine Home-Assistant-Oberfläche als Tray-Popup (Webview, Demo-Inhalt)</sub></p>
 
 <details>
 <summary>Weitere Screenshots</summary>
 
 <p align="center">
+  <img src="docs/screenshots/de/quick-panel-settings.png" width="420" alt="Seite Schnellzugriff mit Karten-Editor">
   <img src="docs/screenshots/de/overlay.png" width="420" alt="Suche">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Benachrichtigung mit Aktionsbuttons">
 </p>
@@ -39,10 +40,11 @@ HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS spä
 
 ## Funktionen
 
-- **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, Leerlaufzeit, Kamera und Mikrofon in Benutzung, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest.
-- **Benachrichtigungen**: mit Bildern und Aktionsbuttons, als Systembenachrichtigung oder im eigenen Toast-Fenster der App.
-- **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
-- **Schnellzugriff und Suche**: Favoriten am Tray-Symbol und ein Hotkey, der alle Entitäten durchsucht.
+- **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, VPN, Leerlaufzeit, Kamera und Mikrofon in Benutzung, Audio läuft, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest.
+- **Benachrichtigungen**: mit Bildern und Aktionsbuttons, als Systembenachrichtigung oder im eigenen Toast-Fenster der App. Ton: ein Systemton nach Namen, lautlos oder eine eigene Datei.
+- **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen, eine Sounddatei von HA abspielen oder stoppen (auch für TTS nutzbar) und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
+- **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera und eigener Dienstaufruf. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
+- **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
 - **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
 - **Sparsam**: Solange kein Fenster offen ist, läuft nur der Tray.
