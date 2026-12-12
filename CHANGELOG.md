@@ -11,6 +11,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - A system notification names the error when the sensors or the push channel stop working (can be switched off under General). The tray menu no longer grows wide with long error texts; the full text is in the tray tooltip.
 - Quick panel and dashboard can optionally be moved and resized (Tray page, off by default). Position and size are remembered, with a reset button.
 - Search overlay: optional entity filter (hide or show only listed entities, ids or `*` patterns).
+- The quick panel shows typed cards on a grid of 2 to 6 columns (up to 24 cards, sizes up to 3x3): entity, button, switch, person, light (brightness slider), cover (open, stop, close, position), climate (target temperature and mode), camera (still image, reloaded every 5 to 300 seconds while the panel is open) and custom (one allowlisted service call). Edit them on the Overview page: type, size, order, columns.
+- Every service call from the app now passes one allowlist of domains and services. Custom cards cannot call anything else and cannot choose a target.
+- The favorites list now follows the quick panel cards (their switchable entities) and is migrated into plain 1x1 entity cards on first start.
 
 ### Changed
 

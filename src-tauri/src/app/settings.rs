@@ -3,6 +3,7 @@
 
 use crate::actions::{CustomAction, EnabledCommands};
 use crate::ha::entity_filter::FilterMode;
+use crate::panel::PanelLayout;
 use crate::sensors::SensorToggles;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -78,9 +79,13 @@ pub struct Settings {
     pub custom_commands: Vec<CustomAction>,
     #[serde(default)]
     pub hotkeys: Vec<Hotkey>,
-    /// Entity ids shown in the overview, the quick panel and first in the search overlay.
+    /// Derived from `panel_layout` (its toggleable entities) for the overview and the search
+    /// overlay. Only read as the source once, to migrate a pre-cards file.
     #[serde(default)]
     pub favorites: Vec<String>,
+    /// Cards of the quick panel; `None` only in a file written before cards existed.
+    #[serde(default)]
+    pub panel_layout: Option<PanelLayout>,
     /// Domains the search overlay lists; empty = all supported domains. Favorites always show.
     #[serde(default)]
     pub search_domains: Vec<String>,
@@ -165,7 +170,24 @@ impl Settings {
         if s.device_id.is_empty() {
             s.device_id = uuid::Uuid::new_v4().to_string();
         }
+        s.normalize_layout();
         s
+    }
+
+    /// Migrates `favorites` into a layout once, drops broken cards and re-derives `favorites`.
+    fn normalize_layout(&mut self) {
+        let layout = match self.panel_layout.take() {
+            Some(l) => l.sanitized(),
+            None => PanelLayout::from_favorites(&self.favorites),
+        };
+        self.favorites = layout.favorites();
+        self.panel_layout = Some(layout);
+    }
+
+    /// Stores a validated layout and keeps `favorites` in step.
+    pub fn set_layout(&mut self, layout: PanelLayout) {
+        self.favorites = layout.favorites();
+        self.panel_layout = Some(layout);
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
@@ -251,6 +273,7 @@ mod tests {
                 entity_id: "light.desk".into(),
             }],
             favorites: vec!["light.desk".into()],
+            panel_layout: Some(PanelLayout::from_favorites(&["light.desk".into()])),
             search_domains: vec!["light".into(), "scene".into()],
             search_filter_mode: FilterMode::Hide,
             search_filter_entities: vec!["light.kitchen_*".into()],
@@ -295,6 +318,25 @@ mod tests {
         Settings::default().save(&path).unwrap();
         let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn old_favorites_become_a_layout_and_the_layout_wins_afterwards() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.tools/test-tmp")
+            .join(uuid::Uuid::new_v4().to_string());
+        let path = Settings::path(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, r#"{"favorites":["light.a","scene.b"]}"#).unwrap();
+        let s = Settings::load(&path);
+        let layout = s.panel_layout.clone().unwrap();
+        assert_eq!(layout.cards.len(), 2);
+        s.save(&path).unwrap();
+        let mut again = Settings::load(&path);
+        assert_eq!(again.panel_layout.as_ref(), Some(&layout));
+        again.set_layout(PanelLayout::from_favorites(&["fan.c".into()]));
+        assert_eq!(again.favorites, ["fan.c"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

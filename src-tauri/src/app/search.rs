@@ -114,6 +114,7 @@ mod tests {
             state: String::new(),
             name: id.into(),
             icon: None,
+            attrs: Default::default(),
         }
     }
 

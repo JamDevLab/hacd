@@ -1,4 +1,6 @@
 import {
+  mdiAccount,
+  mdiCctv,
   mdiFan,
   mdiGestureTapButton,
   mdiLightbulbOutline,
@@ -6,6 +8,7 @@ import {
   mdiPlayPause,
   mdiRobotOutline,
   mdiScriptTextOutline,
+  mdiThermostat,
   mdiToggleSwitchOutline,
   mdiWindowShutter,
 } from "@mdi/js";
@@ -23,6 +26,9 @@ const domainIcons: Record<string, string> = {
   script: mdiScriptTextOutline,
   button: mdiGestureTapButton,
   input_button: mdiGestureTapButton,
+  person: mdiAccount,
+  climate: mdiThermostat,
+  camera: mdiCctv,
 };
 
 export const domainOf = (entityId: string) => entityId.split(".")[0];
@@ -32,4 +38,4 @@ export const domainIcon = (domain: string) => domainIcons[domain] ?? mdiToggleSw
 /** Scenes, scripts and buttons are triggered, not switched. */
 export const isAction = (domain: string) => ["scene", "script", "button", "input_button"].includes(domain);
 
-export const isOn = (state: string) => ["on", "open", "playing"].includes(state);
+export const isOn = (state: string) => ["on", "open", "playing", "home", "heat", "cool", "auto", "heat_cool"].includes(state);

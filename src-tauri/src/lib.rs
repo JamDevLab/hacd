@@ -7,6 +7,7 @@ pub mod actions;
 mod app;
 pub mod ha;
 pub mod os;
+pub mod panel;
 pub mod sensors;
 pub(crate) mod sync;
 

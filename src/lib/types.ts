@@ -35,7 +35,22 @@ export type SensorEntry = { id: string; group: string; enabled: boolean; availab
 export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
 export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "tray" | "search" | "general" | "info";
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.
-export type Entity = { entity_id: string; domain: string; name: string; state: string };
+export type Entity = { entity_id: string; domain: string; name: string; state: string; attrs: Record<string, unknown> };
+// Mirrors `Card` and `PanelLayout` (src-tauri/src/panel/); Rust validates everything on save.
+export type CardType = "entity" | "button" | "switch" | "person" | "light" | "cover" | "climate" | "custom" | "camera";
+export type Card = {
+  id: string;
+  type: CardType;
+  entity: string;
+  w: number;
+  h: number;
+  label?: string;
+  icon?: string;
+  service?: string;
+  data?: Record<string, string | number | boolean>;
+  interval?: number;
+};
+export type PanelLayout = { columns: number; cards: Card[] };
 export type UpdateStatus =
   | { kind: "up_to_date" }
   | { kind: "available"; version: string }

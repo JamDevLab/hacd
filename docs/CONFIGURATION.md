@@ -154,7 +154,23 @@ The volume slider works but shows no current value: `universal` copies `volume_l
 
 ## Favorites and quick panel
 
-Pick up to 12 favorite entities on the Overview page ("Edit"). Lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. A left click on the tray icon opens the quick panel next to it: favorites as tiles (click to switch), the last 3 notifications and CPU/RAM. It closes on Escape or when it loses focus, and does not exist while closed.
+The quick panel is a grid of cards. Edit it on the Overview page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1, 2x1, 2x2), order (up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The Overview list shows the switchable entities of the cards (the "favorites"): lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+
+| Card type | Shows and does |
+|---|---|
+| Entity | Icon, name, state. A click switches if the domain supports it, otherwise display only. |
+| Button | Scene, script, button or input button: click runs it. |
+| Switch | Switch, input boolean, fan or automation: click toggles. |
+| Person | Name and home or away. Display only. |
+| Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
+| Cover | Open, stop, close, and a position slider if the cover reports its position. |
+| Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. |
+| Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. No video stream. |
+| Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
+
+Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, climate (set temperature and mode), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
+
+A left click on the tray icon opens the quick panel next to it: the cards, the last 3 notifications and CPU/RAM. It closes on Escape or when it loses focus, and does not exist while closed.
 
 Linux: some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
 

@@ -154,7 +154,23 @@ Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal
 
 ## Favoriten und Schnellzugriff
 
-Wähle auf der Seite Übersicht („Bearbeiten“) bis zu 12 Favoriten. Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: Favoriten als Kacheln (Klick schaltet), die letzten 3 Benachrichtigungen sowie CPU und Speicher. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
+Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Übersicht („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1, 2x1, 2x2), Reihenfolge (hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste in der Übersicht zeigt die schaltbaren Entitäten der Karten („Favoriten“): Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+
+| Kartentyp | Zeigt und tut |
+|---|---|
+| Entität | Symbol, Name, Zustand. Ein Klick schaltet, wenn die Domain das kann, sonst nur Anzeige. |
+| Taste | Szene, Skript, Button oder Input-Button: Klick führt aus. |
+| Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
+| Person | Name und zu Hause oder unterwegs. Nur Anzeige. |
+| Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
+| Rollladen | Auf, Stopp, Zu und ein Positionsregler, wenn der Rollladen seine Position meldet. |
+| Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. |
+| Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Kein Videostream. |
+| Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
+
+Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), cover, climate (Temperatur und Modus setzen), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
+
+Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten, die letzten 3 Benachrichtigungen sowie CPU und Speicher. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
 
 Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Quick panel“. Er öffnet sich unten rechts auf dem Hauptmonitor.
 

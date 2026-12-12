@@ -2,6 +2,7 @@
 
 use super::entities::{Entities, Entity, toggle_service};
 use crate::sync::lock;
+use super::services::ServiceRequest;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Notify, mpsc, oneshot};
@@ -10,9 +11,7 @@ use tokio::time::timeout;
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 
 pub(super) struct ServiceCall {
-    pub(super) domain: &'static str,
-    pub(super) service: &'static str,
-    pub(super) entity_id: String,
+    pub(super) request: ServiceRequest,
     pub(super) reply: oneshot::Sender<Result<(), String>>,
 }
 
@@ -32,23 +31,12 @@ impl HaLink {
         lock(&self.entities).list()
     }
 
-    /// Calls `domain.service` on one entity and waits for HA's answer.
-    /// Errors at once when there is no live connection.
-    pub async fn call_service(
-        &self,
-        domain: &'static str,
-        service: &'static str,
-        entity_id: &str,
-    ) -> Result<(), String> {
+    /// Waits for HA's answer to a checked call. Errors at once when there is no live connection.
+    pub async fn call_service(&self, request: ServiceRequest) -> Result<(), String> {
         let sender = lock(&self.calls).clone();
         let sender = sender.ok_or("not connected to Home Assistant")?;
         let (reply, answer) = oneshot::channel();
-        let call = ServiceCall {
-            domain,
-            service,
-            entity_id: entity_id.into(),
-            reply,
-        };
+        let call = ServiceCall { request, reply };
         sender
             .try_send(call)
             .map_err(|_| "not connected to Home Assistant")?;
@@ -63,7 +51,8 @@ impl HaLink {
     /// overlay all go through here.
     pub async fn toggle(&self, entity_id: &str) -> Result<(), String> {
         let (domain, service) = toggle_service(entity_id).ok_or("unsupported entity")?;
-        self.call_service(domain, service, entity_id).await
+        self.call_service(ServiceRequest::simple(domain, service, entity_id)?)
+            .await
     }
 
     /// Forgets the session: empty store, no calls possible.

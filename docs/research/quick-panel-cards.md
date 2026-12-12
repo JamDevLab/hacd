@@ -1,4 +1,4 @@
-# Quick panel: cards and grid (design draft, not built)
+# Quick panel: cards and grid (built, drag and drop still open)
 
 Today the panel shows favorites as toggle tiles (`favorites: Vec<String>`, max 12, only entities with a toggle service). This draft extends that to typed cards on a configurable grid, in the spirit of Home Assistant's sections dashboards.
 
@@ -47,9 +47,17 @@ Inside the settings window (not in the popup): a preview of the panel with a col
 
 ## Build order
 
-1. Layout setting plus migration from `favorites`, grid with column count and spans, `entity` card only (no behavior change).
-2. `button`, `switch`, `person` (small).
-3. `light` and `cover` (new service calls with data).
-4. `climate`, `custom`.
-5. `camera`.
-6. Drag and drop editing.
+1. Done: layout setting plus migration from `favorites`, grid with column count and spans, `entity` card (`src-tauri/src/panel/`, `src/lib/cards/PanelGrid.svelte`).
+2. Done: `button`, `switch`, `person` (`TileCard.svelte`).
+3. Done: `light` and `cover` (`panel/actions.rs`, `LightCard.svelte`, `CoverCard.svelte`).
+4. Done: `climate`, `custom`.
+5. Done: `camera`.
+6. Open: drag and drop editing. The settings editor (`src/lib/PanelEditor.svelte`) uses up/down buttons and size selects instead.
+
+## As built (differences from the draft)
+
+- `favorites` is derived: the toggleable entities of the cards, rewritten on every save and on load. Only a file without `panel_layout` reads `favorites` as the source (migration into 1x1 `entity` cards, 3 columns).
+- The UI never sends a service. `panel_action` gets a card id, an action name and one value; Rust looks the card up and builds the call (`panel/actions.rs`). The allowlist is `ha/services.rs`; `ServiceRequest::new` is the only constructor, so hotkeys and the overlay use it too.
+- Camera: the path is built from the entity id (`/api/camera_proxy/<entity_id>`, bearer token, `HaClient::fetch_image` with external hosts off) instead of the `entity_picture` attribute, which carries a rotating `?token=` and is an HA-supplied string.
+- Entity attributes kept for the cards (HA core names): `brightness` (0-255), `supported_color_modes`, `current_position`, `temperature`, `current_temperature`, `hvac_modes`, `min_temp`, `max_temp`.
+- No `col`/`row` free placement; order in the array is the placement order.

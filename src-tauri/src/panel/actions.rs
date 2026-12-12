@@ -1,0 +1,92 @@
+//! What a click on a card calls. The UI sends a card id, an action name and at most one number
+//! or word; the service, entity and data come from the saved layout, never from the UI.
+
+use super::card::{Card, CardType};
+use crate::ha::entities::toggle_service;
+use crate::ha::services::ServiceRequest;
+use serde_json::{Map, Value, json};
+
+/// A whole number in `lo..=hi` from the UI value.
+fn percent(value: Option<&Value>, lo: i64, hi: i64) -> Result<i64, String> {
+    let n = value.and_then(Value::as_f64).filter(|n| n.is_finite());
+    let n = n.ok_or("a number is required")?.round() as i64;
+    if (lo..=hi).contains(&n) {
+        Ok(n)
+    } else {
+        Err(format!("value must be between {lo} and {hi}"))
+    }
+}
+
+fn call(card: &Card, domain: &str, service: &str, data: Value) -> Result<ServiceRequest, String> {
+    let data: Map<String, Value> = data.as_object().cloned().unwrap_or_default();
+    ServiceRequest::new(domain, service, &card.entity, data)
+}
+
+/// HVACMode values in HA core (`climate/const.py`).
+const HVAC_MODES: [&str; 7] = [
+    "off",
+    "heat",
+    "cool",
+    "heat_cool",
+    "auto",
+    "dry",
+    "fan_only",
+];
+
+/// A temperature in half degrees, within what any HA unit system can show.
+fn temperature(value: Option<&Value>) -> Result<f64, String> {
+    let n = value
+        .and_then(Value::as_f64)
+        .filter(|n| (0.0..=100.0).contains(n));
+    n.map(|n| (n * 2.0).round() / 2.0)
+        .ok_or_else(|| "temperature must be between 0 and 100".into())
+}
+
+pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<ServiceRequest, String> {
+    use CardType::*;
+    match (card.kind, action) {
+        (Entity | Button | Switch | Light | Cover, "toggle") => {
+            let (d, s) = toggle_service(&card.entity).ok_or("this entity cannot be switched")?;
+            call(card, d, s, Value::Null)
+        }
+        (Light, "brightness") => {
+            let pct = percent(value, 1, 100)?;
+            call(card, "light", "turn_on", json!({ "brightness_pct": pct }))
+        }
+        (Cover, "open") => call(card, "cover", "open_cover", Value::Null),
+        (Cover, "close") => call(card, "cover", "close_cover", Value::Null),
+        (Cover, "stop") => call(card, "cover", "stop_cover", Value::Null),
+        (Cover, "position") => {
+            let pos = percent(value, 0, 100)?;
+            call(
+                card,
+                "cover",
+                "set_cover_position",
+                json!({ "position": pos }),
+            )
+        }
+        (Climate, "temperature") => {
+            let t = temperature(value)?;
+            call(
+                card,
+                "climate",
+                "set_temperature",
+                json!({ "temperature": t }),
+            )
+        }
+        (Climate, "mode") => {
+            let mode = value
+                .and_then(Value::as_str)
+                .filter(|m| HVAC_MODES.contains(m));
+            let mode = mode.ok_or("unknown HVAC mode")?;
+            call(
+                card,
+                "climate",
+                "set_hvac_mode",
+                json!({ "hvac_mode": mode }),
+            )
+        }
+        (Custom, "run") => card.custom_request(),
+        _ => Err(format!("{:?} cards have no action \"{action}\"", card.kind)),
+    }
+}

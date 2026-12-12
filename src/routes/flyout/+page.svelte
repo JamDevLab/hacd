@@ -7,33 +7,31 @@
   import "#lib/theme.css";
   import "#lib/base.css";
   import Icon from "#lib/Icon.svelte";
-  import { domainIcon, domainOf, isOn } from "#lib/domainIcons.ts";
-  import { stateLabel, t } from "#lib/i18n.ts";
-  import type { Entity, Info, NotificationEntry } from "#lib/types.ts";
+  import PanelGrid from "#lib/cards/PanelGrid.svelte";
+  import { t } from "#lib/i18n.ts";
+  import type { Entity, Info, NotificationEntry, PanelLayout } from "#lib/types.ts";
 
   let info = $state<Info | null>(null);
-  let favorites = $state<string[]>([]);
+  let layout = $state<PanelLayout>({ columns: 3, cards: [] });
   let entities = $state<Entity[]>([]);
   let notifications = $state<NotificationEntry[]>([]);
   let error = $state("");
 
-  const byId = $derived(new Map(entities.map((e) => [e.entity_id, e])));
-  const tiles = $derived(favorites.map((id) => byId.get(id) ?? { entity_id: id, domain: domainOf(id), name: id, state: "" }));
   const parts = $derived(info ? [info.status.sensors, info.status.push] : []);
   const worst = $derived(parts.find((p) => p.state === "error") ?? parts.find((p) => p.state === "pending") ?? parts.find((p) => p.state === "off") ?? parts[0]);
   const statusText = $derived(!worst ? "" : worst.state === "ok" ? t.connected : worst.state === "off" ? t.notConnected : worst.message);
 
-  const loadEntities = () => invoke<Entity[]>("get_entities").then((e) => (entities = e));
+  const loadEntities = () => invoke<Entity[]>("get_panel_entities").then((e) => (entities = e));
   // The header drags the window when "movable" is on (needs core:window:allow-start-dragging).
   let drag = $state<Record<string, boolean>>({});
   const close = () => invoke("close_popup");
   const openMain = () => invoke("open_main_window");
   const openDashboard = () => invoke("open_dashboard");
 
-  async function toggle(id: string) {
+  async function act(cardId: string, action: string, value?: number | string) {
     error = "";
     try {
-      await invoke("toggle_entity", { entityId: id });
+      await invoke("panel_action", { cardId, action, value });
     } catch (e) {
       error = String(e);
     }
@@ -42,7 +40,7 @@
   onMount(() => {
     invoke<Info>("get_status").then((i) => (info = i));
     invoke<{ flyout: { movable: boolean } }>("get_popup_styles").then((s) => (drag = s.flyout.movable ? { "data-tauri-drag-region": true } : {}));
-    invoke<string[]>("get_favorites").then((f) => (favorites = f));
+    invoke<PanelLayout>("get_panel_layout").then((l) => (layout = l));
     invoke<NotificationEntry[]>("get_notifications").then((n) => (notifications = n));
     loadEntities();
     const unlisten = [
@@ -74,19 +72,11 @@
   </header>
 
   <section class="favs" aria-label={t.favorites}>
-    {#if tiles.length === 0}
+    {#if layout.cards.length === 0}
       <p class="hint">{t.noFavoritesHint}</p>
       <button type="button" onclick={openMain}>{t.chooseFavorites}</button>
     {:else}
-      <div class="grid">
-        {#each tiles as e}
-          <button type="button" class="tile" class:on={isOn(e.state)} onclick={() => toggle(e.entity_id)}>
-            <Icon path={domainIcon(e.domain)} size={24} />
-            <span class="name">{e.name}</span>
-            <small>{stateLabel(e.state)}</small>
-          </button>
-        {/each}
-      </div>
+      <PanelGrid {layout} {entities} onaction={act} />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   </section>
@@ -155,39 +145,6 @@
     flex: 1;
     overflow-y: auto;
     min-height: 0;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-  }
-  .tile {
-    height: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    padding: var(--space-3);
-    text-align: left;
-    background: var(--surface);
-    color: var(--fg);
-    border-color: var(--border);
-    font-weight: 400;
-  }
-  .tile .name {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 600;
-  }
-  .tile.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-  }
-  .tile.on small {
-    color: var(--on-accent);
   }
   h2 {
     color: var(--muted);

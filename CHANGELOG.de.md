@@ -11,6 +11,9 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Bei Verbindungsproblemen (Sensoren oder Push-Kanal) erscheint eine Benachrichtigung mit dem Fehler; abschaltbar unter Allgemein. Das Tray-Menü wird bei langen Fehlertexten nicht mehr extrem breit, den vollen Text zeigt der Tooltip.
 - Schnellzugriff und Dashboard lassen sich optional verschieben und in der Größe ändern (Seite Tray, standardmäßig aus). Position und Größe werden gemerkt, mit Zurücksetzen-Knopf.
 - Suche: optionaler Entitätsfilter (gelistete Entitäten ausblenden oder nur diese anzeigen, IDs oder Muster mit `*`).
+- Der Schnellzugriff zeigt Karten verschiedener Typen auf einem Raster mit 2 bis 6 Spalten (bis zu 24 Karten, Größen bis 3x3): Entität, Taste, Schalter, Person, Licht (Helligkeitsregler), Rollladen (auf, stopp, zu, Position), Klima (Solltemperatur und Modus), Kamera (Standbild, alle 5 bis 300 Sekunden neu geladen, solange der Schnellzugriff offen ist) und Eigene Aktion (ein erlaubter Dienstaufruf). Bearbeiten auf der Seite Übersicht: Typ, Größe, Reihenfolge, Spalten.
+- Jeder Dienstaufruf der App läuft jetzt durch eine Positivliste aus Domains und Diensten. Eigene Aktionen können nichts anderes aufrufen und kein Ziel wählen.
+- Die Favoritenliste folgt jetzt den Karten des Schnellzugriffs (deren schaltbare Entitäten) und wird beim ersten Start in einfache 1x1-Entitätskarten übernommen.
 
 ### Geändert
 

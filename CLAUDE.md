@@ -15,6 +15,7 @@ docker compose -f dev/ha/docker-compose.yml up -d   # local test HA on 127.0.0.1
 
 - `src-tauri/src/ha/`: HA protocol (registration, webhook payloads, WebSocket messages, client). No Tauri imports; tested against fixtures and a mock server.
 - `src-tauri/src/os/`: one trait per OS capability (system info, idle, secrets, ...), `cfg`-gated impls plus a `Mock`. The only place with `#[cfg(target_os)]`.
+- `src-tauri/src/panel/`: quick panel layout (cards, validation, migration from `favorites`) and the card actions that become service calls. Pure.
 - `src-tauri/src/sensors/`: turns `os` readings into `ha` sensor payloads. Pure.
 - `src-tauri/src/actions/`: allowlisted PC commands that HA may trigger.
 - `src-tauri/src/app/`: Tauri glue (tray, windows, IPC commands, settings). Thin, no logic. `mod.rs` holds state and setup, `connect.rs` registration and service start, `ui_commands.rs` simple settings commands, `util.rs` the `lock()` helper (ignores poisoning) and `send_webhook`.
@@ -27,7 +28,7 @@ Windows (use these names in code, docs and chat; label in tauri.conf.json / Rust
 | Name | German UI | Label | What |
 |---|---|---|---|
 | Settings window | Einstellungen | `main` | Settings, overview, all pages. Destroyed on close. |
-| Quick panel | Schnellzugriff | `flyout` | Small tray popup: status, favorites, last notifications. |
+| Quick panel | Schnellzugriff | `flyout` | Small tray popup: status, cards on a grid, last notifications. |
 | Dashboard | Dashboard | `dashboard` | HA web UI in a tray popup, no IPC. Optional. |
 | Search overlay | Suche | `overlay` | Entity search by hotkey. |
 | Toast | Toast | `toast` | Own notification window when system notifications are off. |

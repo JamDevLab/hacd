@@ -170,7 +170,7 @@ impl PushChannel {
                     return SessionEnd::Retry("HA stopped answering".into());
                 }
                 Some(call) = call_rx.recv() => {
-                    send!(ws::call_service(next_id, call.domain, call.service, &call.entity_id));
+                    send!(ws::call_service(next_id, &call.request));
                     pending.insert(next_id, call.reply);
                     next_id += 1;
                 }

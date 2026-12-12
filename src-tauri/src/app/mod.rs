@@ -12,6 +12,7 @@ mod migrate;
 mod notifications;
 mod overlay;
 mod popup_geometry;
+mod panel;
 mod search;
 mod sensor_config;
 mod sensor_loop;
@@ -155,7 +156,12 @@ pub fn run() {
             search::set_search_filter,
             search::get_search_entities,
             favorites::get_favorites,
-            favorites::set_favorites,
+            panel::get_panel_layout,
+            panel::set_panel_layout,
+            panel::new_panel_card,
+            panel::get_panel_entities,
+            panel::panel_action,
+            panel::get_camera_image,
             favorites::toggle_entity,
             dashboard::get_dashboard_config,
             dashboard::set_dashboard_config,

@@ -1,9 +1,9 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "./events";
-  import { mdiClose, mdiStarOutline } from "@mdi/js";
+  import { mdiStarOutline } from "@mdi/js";
   import { onMount } from "svelte";
-  import EntityPicker from "./EntityPicker.svelte";
+  import PanelEditor from "./PanelEditor.svelte";
   import Icon from "./Icon.svelte";
   import { domainIcon, domainOf, isAction, isOn } from "./domainIcons";
   import { stateLabel, t } from "./i18n";
@@ -12,16 +12,14 @@
   let favorites = $state<string[]>([]);
   let entities = $state<Entity[]>([]);
   let editing = $state(false);
-  let draft = $state<string[]>([]);
-  let adding = $state("");
   let error = $state("");
 
   const byId = $derived(new Map(entities.map((e) => [e.entity_id, e])));
   // Fall back to the id while HA is not connected, so the list still shows what is configured.
-  const rows = $derived(favorites.map((id) => byId.get(id) ?? { entity_id: id, domain: domainOf(id), name: id, state: "" }));
-  const addable = $derived(entities.filter((e) => !draft.includes(e.entity_id)));
+  const rows = $derived(favorites.map((id) => byId.get(id) ?? { entity_id: id, domain: domainOf(id), name: id, state: "", attrs: {} }));
 
-  const loadEntities = () => invoke<Entity[]>("get_entities").then((e) => (entities = e));
+  const loadEntities = () => invoke<Entity[]>("get_panel_entities").then((e) => (entities = e));
+  const loadFavorites = () => invoke<string[]>("get_favorites").then((f) => (favorites = f));
 
   async function toggle(id: string) {
     error = "";
@@ -32,30 +30,13 @@
     }
   }
 
-  function edit() {
-    draft = [...favorites];
-    error = "";
-    editing = true;
-  }
-
-  async function save() {
-    try {
-      await invoke("set_favorites", { favorites: draft });
-      favorites = draft;
-      editing = false;
-      error = "";
-    } catch (e) {
-      error = String(e);
-    }
-  }
-
-  function add(id: string) {
-    if (byId.has(id)) draft = [...draft, id];
-    adding = "";
+  function saved() {
+    editing = false;
+    loadFavorites();
   }
 
   onMount(() => {
-    invoke<string[]>("get_favorites").then((f) => (favorites = f));
+    loadFavorites();
     loadEntities();
     const unlisten = listen("entities-changed", loadEntities);
     return () => {
@@ -67,23 +48,8 @@
 <section class="card" aria-labelledby="c-fav">
   <h2 id="c-fav"><Icon path={mdiStarOutline} /> {t.favorites}</h2>
   {#if editing}
-    <ul>
-      {#each draft as id}
-        <li>
-          <Icon path={domainIcon(domainOf(id))} />
-          <span class="name">{byId.get(id)?.name ?? id}</span>
-          <button type="button" class="secondary" aria-label={t.removeFavorite(byId.get(id)?.name ?? id)} onclick={() => (draft = draft.filter((d) => d !== id))}>
-            <Icon path={mdiClose} />
-          </button>
-        </li>
-      {/each}
-    </ul>
-    <EntityPicker bind:value={adding} entities={addable} label={t.addFavoriteLabel} onpick={add} />
-    {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
-    <div class="actions">
-      <button type="button" onclick={save}>{t.save}</button>
-      <button type="button" class="secondary" onclick={() => (editing = false)}>{t.cancel}</button>
-    </div>
+    <h3>{t.panelCards}</h3>
+    <PanelEditor {entities} onsaved={saved} oncancel={() => (editing = false)} />
   {:else}
     {#if rows.length === 0}
       <p class="hint">{t.noFavorites}</p>
@@ -103,7 +69,7 @@
         {/each}
       </ul>
     {/if}
-    <button type="button" class="link" onclick={edit}>{t.edit}</button>
+    <button type="button" class="link" onclick={() => (editing = true)}>{t.edit}</button>
   {/if}
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
@@ -159,11 +125,6 @@
   .switch[aria-checked="true"]::after {
     left: 20px;
     background: var(--on-accent);
-  }
-  .actions {
-    display: flex;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
   }
   .link {
     background: none;

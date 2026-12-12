@@ -1,6 +1,7 @@
 //! Tests for the WebSocket session against a fake HA.
 
 use super::*;
+use crate::ha::services::ServiceRequest;
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
@@ -93,7 +94,7 @@ async fn delivers_push_once_and_confirms_each_delivery() {
 #[tokio::test]
 async fn call_service_without_session_fails_at_once() {
     let err = HaLink::default()
-        .call_service("light", "toggle", "light.desk")
+        .call_service(ServiceRequest::simple("light", "toggle", "light.desk").unwrap())
         .await
         .unwrap_err();
     assert!(err.contains("not connected"));
@@ -160,11 +161,11 @@ async fn fills_entity_store_and_runs_service_calls_on_the_same_session() {
             .unwrap();
     }
     assert_eq!(link.entities()[0].name, "Desk");
-    link.call_service("light", "toggle", "light.desk")
+    link.call_service(ServiceRequest::simple("light", "toggle", "light.desk").unwrap())
         .await
         .unwrap();
     let err = link
-        .call_service("light", "toggle", "light.desk")
+        .call_service(ServiceRequest::simple("light", "toggle", "light.desk").unwrap())
         .await
         .unwrap_err();
     assert!(err.contains("not_found"), "{err}");

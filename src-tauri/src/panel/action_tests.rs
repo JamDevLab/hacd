@@ -1,0 +1,127 @@
+use super::*;
+use serde_json::{Map, Value, json};
+
+#[test]
+fn light_brightness_becomes_brightness_pct() {
+    let c = new_card("light.desk", None, &[]).unwrap();
+    let r = request(&c, "brightness", Some(&json!(40.4))).unwrap();
+    assert_eq!((r.domain(), r.service()), ("light", "turn_on"));
+    assert_eq!(r.data()["brightness_pct"], 40);
+    for bad in [json!(0), json!(101), json!("50"), json!(null)] {
+        assert!(request(&c, "brightness", Some(&bad)).is_err(), "{bad}");
+    }
+    assert!(request(&c, "brightness", None).is_err());
+}
+
+#[test]
+fn cover_actions_map_to_cover_services() {
+    let c = new_card("cover.blind", None, &[]).unwrap();
+    for (action, service) in [
+        ("open", "open_cover"),
+        ("close", "close_cover"),
+        ("stop", "stop_cover"),
+    ] {
+        let r = request(&c, action, None).unwrap();
+        assert_eq!((r.domain(), r.service()), ("cover", service));
+    }
+    let r = request(&c, "position", Some(&json!(30))).unwrap();
+    assert_eq!(r.data()["position"], 30);
+    assert!(request(&c, "position", Some(&json!(101))).is_err());
+    assert!(request(&c, "brightness", Some(&json!(5))).is_err());
+}
+
+#[test]
+fn climate_temperature_snaps_to_half_degrees_and_mode_is_checked() {
+    let c = new_card("climate.living", None, &[]).unwrap();
+    let r = request(&c, "temperature", Some(&json!(21.3))).unwrap();
+    assert_eq!((r.domain(), r.service()), ("climate", "set_temperature"));
+    assert_eq!(r.data()["temperature"], 21.5);
+    assert!(request(&c, "temperature", Some(&json!(150))).is_err());
+    assert!(request(&c, "temperature", Some(&json!("hot"))).is_err());
+    let r = request(&c, "mode", Some(&json!("heat"))).unwrap();
+    assert_eq!(r.service(), "set_hvac_mode");
+    assert_eq!(r.data()["hvac_mode"], "heat");
+    assert!(request(&c, "mode", Some(&json!("; rm -rf /"))).is_err());
+    assert!(request(&c, "mode", None).is_err());
+}
+
+fn custom(service: &str, data: Value) -> Card {
+    let mut c = new_card("light.desk", Some(CardType::Custom), &[]).unwrap();
+    c.service = service.into();
+    c.data = data.as_object().cloned().unwrap_or_default();
+    c
+}
+
+#[test]
+fn custom_card_runs_its_saved_allowlisted_service() {
+    let c = custom(
+        "light.turn_on",
+        json!({"brightness_pct": 50, "effect": "party"}),
+    );
+    c.check().unwrap();
+    let r = request(&c, "run", Some(&json!("script.evil"))).unwrap();
+    assert_eq!(
+        (r.domain(), r.service(), r.entity_id()),
+        ("light", "turn_on", "light.desk")
+    );
+    assert_eq!(r.data()["brightness_pct"], 50);
+    assert!(request(&c, "toggle", None).is_err());
+}
+
+#[test]
+fn custom_card_rejects_unknown_services_retargeting_and_odd_data() {
+    for (service, data) in [
+        ("shell_command.run", json!({})),
+        ("homeassistant.restart", json!({})),
+        ("light", json!({})),
+        ("light.turn_on", json!({"entity_id": "all"})),
+        ("light.turn_on", json!({"nested": {"a": 1}})),
+        ("light.turn_on", json!({"list": [1]})),
+        ("light.turn_on", json!({"Bad Key": 1})),
+    ] {
+        assert!(
+            custom(service, data.clone()).check().is_err(),
+            "{service} {data}"
+        );
+    }
+    let too_many: Map<String, Value> = (0..9).map(|i| (format!("k{i}"), json!(i))).collect();
+    assert!(
+        custom("light.turn_on", Value::Object(too_many))
+            .check()
+            .is_err()
+    );
+    assert!(
+        custom("light.turn_on", json!({"s": "x".repeat(201)}))
+            .check()
+            .is_err()
+    );
+}
+
+#[test]
+fn camera_images_come_from_the_camera_proxy_of_the_entity_only() {
+    assert_eq!(
+        camera_path("camera.front_door").as_deref(),
+        Some("/api/camera_proxy/camera.front_door")
+    );
+    for bad in [
+        "light.x",
+        "camera",
+        "camera.",
+        "camera.a/../b",
+        "camera.a?x=1",
+        "http://evil/x",
+    ] {
+        assert_eq!(camera_path(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn camera_card_needs_a_sane_interval_and_has_no_actions() {
+    let mut c = new_card("camera.door", None, &[]).unwrap();
+    assert_eq!(c.interval, 10);
+    assert!(request(&c, "toggle", None).is_err());
+    for (secs, ok) in [(4, false), (5, true), (300, true), (301, false), (0, false)] {
+        c.interval = secs;
+        assert_eq!(c.check().is_ok(), ok, "{secs}");
+    }
+}

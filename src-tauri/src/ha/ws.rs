@@ -2,6 +2,7 @@
 //! Shapes: docs/research/ha-protocol.md section 3.
 
 use super::HaError;
+use super::services::ServiceRequest;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::time::{Duration, SystemTime};
@@ -86,15 +87,18 @@ pub fn subscribe_entities(id: u64) -> String {
     json!({ "id": id, "type": "subscribe_entities" }).to_string()
 }
 
-pub fn call_service(id: u64, domain: &str, service: &str, entity_id: &str) -> String {
-    json!({
+pub fn call_service(id: u64, call: &ServiceRequest) -> String {
+    let mut msg = json!({
         "id": id,
         "type": "call_service",
-        "domain": domain,
-        "service": service,
-        "target": { "entity_id": entity_id },
-    })
-    .to_string()
+        "domain": call.domain,
+        "service": call.service,
+        "target": { "entity_id": call.entity_id },
+    });
+    if !call.data.is_empty() {
+        msg["service_data"] = call.data.clone().into();
+    }
+    msg.to_string()
 }
 
 pub fn ping(id: u64) -> String {
@@ -180,13 +184,21 @@ mod tests {
 
     #[test]
     fn call_service_targets_one_entity() {
-        let v: Value =
-            serde_json::from_str(&call_service(7, "light", "toggle", "light.desk")).unwrap();
+        let req = ServiceRequest::simple("light", "toggle", "light.desk").unwrap();
+        let v: Value = serde_json::from_str(&call_service(7, &req)).unwrap();
         assert_eq!(
             v,
             json!({"id": 7, "type": "call_service", "domain": "light", "service": "toggle",
                    "target": {"entity_id": "light.desk"}})
         );
+    }
+
+    #[test]
+    fn call_service_sends_data_as_service_data() {
+        let data = json!({"brightness_pct": 40}).as_object().unwrap().clone();
+        let req = ServiceRequest::new("light", "turn_on", "light.desk", data).unwrap();
+        let v: Value = serde_json::from_str(&call_service(8, &req)).unwrap();
+        assert_eq!(v["service_data"], json!({"brightness_pct": 40}));
     }
 
     #[test]

@@ -8,6 +8,7 @@ pub mod entity_filter;
 pub mod link;
 pub mod push;
 pub mod registration;
+pub mod services;
 pub mod webhook;
 pub mod ws;
 pub mod ws_client;

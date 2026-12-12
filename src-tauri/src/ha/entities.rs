@@ -2,7 +2,7 @@
 //! docs/research/ha-protocol.md section 3). Keeps only what the hotkey picker needs.
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -14,7 +14,21 @@ pub struct Entity {
     pub name: String,
     /// `mdi:...` as sent by HA; absent when the entity has no custom icon.
     pub icon: Option<String>,
+    /// Only the attributes in `KEPT_ATTRS`, as sent by HA.
+    pub attrs: Map<String, Value>,
 }
+
+/// Attributes the quick panel cards read (names from HA core: light, cover, climate).
+const KEPT_ATTRS: [&str; 8] = [
+    "brightness",
+    "supported_color_modes",
+    "current_position",
+    "temperature",
+    "current_temperature",
+    "hvac_modes",
+    "min_temp",
+    "max_temp",
+];
 
 #[derive(Debug, Default)]
 pub struct Entities(BTreeMap<String, Entity>);
@@ -38,11 +52,15 @@ impl Entities {
             if let Some(i) = diff["+"]["a"]["icon"].as_str() {
                 entity.icon = Some(i.into());
             }
+            entity.attrs.extend(kept_attrs(&diff["+"]["a"]));
             for removed in diff["-"]["a"].as_array().into_iter().flatten() {
                 match removed.as_str() {
                     Some("friendly_name") => entity.name = id.clone(),
                     Some("icon") => entity.icon = None,
-                    _ => {}
+                    Some(k) => {
+                        entity.attrs.remove(k);
+                    }
+                    None => {}
                 }
             }
         }
@@ -72,7 +90,26 @@ fn entity_from(id: &str, e: &Value) -> Entity {
         state: e["s"].as_str().unwrap_or_default().into(),
         name: e["a"]["friendly_name"].as_str().unwrap_or(id).into(),
         icon: e["a"]["icon"].as_str().map(Into::into),
+        attrs: kept_attrs(&e["a"]).collect(),
     }
+}
+
+fn kept_attrs(attrs: &Value) -> impl Iterator<Item = (String, Value)> + '_ {
+    KEPT_ATTRS
+        .into_iter()
+        .filter_map(|k| Some((k.to_string(), attrs.get(k)?.clone())))
+}
+
+/// HA's entity id shape: `domain.object_id`, lowercase letters, digits and `_` only.
+pub fn is_entity_id(id: &str) -> bool {
+    let part = |p: &str| {
+        !p.is_empty()
+            && !p.starts_with('_')
+            && !p.ends_with('_')
+            && p.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    };
+    id.split_once('.').is_some_and(|(d, o)| part(d) && part(o)) && !id.contains("__")
 }
 
 pub fn domain(entity_id: &str) -> &str {
@@ -184,6 +221,44 @@ mod tests {
         }}));
         let names: Vec<_> = s.list().into_iter().map(|e| e.name).collect();
         assert_eq!(names, ["Alpha", "bravo", "Charlie"]);
+    }
+
+    #[test]
+    fn keeps_only_panel_attributes_and_applies_diffs() {
+        let mut s = store(json!({"a": {
+            "light.desk": {"s": "on", "a": {"brightness": 128, "rgb_color": [1, 2, 3], "friendly_name": "Desk"}}
+        }}));
+        let attrs = |s: &Entities| s.list()[0].attrs.clone();
+        assert_eq!(attrs(&s).len(), 1);
+        assert_eq!(attrs(&s)["brightness"], 128);
+        s.apply(
+            &json!({"c": {"light.desk": {"+": {"a": {"brightness": 10, "xy_color": [0, 0]}}}}}),
+        );
+        assert_eq!(attrs(&s)["brightness"], 10);
+        assert_eq!(attrs(&s).len(), 1);
+        s.apply(&json!({"c": {"light.desk": {"-": {"a": ["brightness"]}}}}));
+        assert!(attrs(&s).is_empty());
+    }
+
+    #[test]
+    fn entity_id_shape() {
+        for ok in ["light.desk", "input_boolean.a1", "sensor.x_2"] {
+            assert!(is_entity_id(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "light",
+            "light.",
+            ".x",
+            "Light.x",
+            "light.a b",
+            "light.a.b",
+            "light._x",
+            "li__ght.x",
+            "light.x_",
+        ] {
+            assert!(!is_entity_id(bad), "{bad}");
+        }
     }
 
     #[test]
