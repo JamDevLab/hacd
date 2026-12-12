@@ -7,12 +7,33 @@
     notifications,
     style,
     allowExternalImages,
-  }: { notifications: NotificationEntry[]; style: NotificationStyle; allowExternalImages: boolean } = $props();
+    sound,
+  }: {
+    notifications: NotificationEntry[];
+    style: NotificationStyle;
+    allowExternalImages: boolean;
+    sound: string;
+  } = $props();
   // svelte-ignore state_referenced_locally (initial value only; the select owns it afterwards)
   let selected = $state(style);
   // svelte-ignore state_referenced_locally
   let external = $state(allowExternalImages);
   let error = $state("");
+  // svelte-ignore state_referenced_locally
+  let kind = $state(sound.startsWith("file:") ? "file" : sound === "silent" ? "silent" : "default");
+  // svelte-ignore state_referenced_locally
+  let path = $state(sound.startsWith("file:") ? sound.slice(5).trim() : "");
+
+  function saveSound() {
+    error = "";
+    const value = kind === "file" ? `file:${path.trim()}` : kind;
+    invoke("set_notification_sound", { sound: value }).catch((e) => (error = String(e)));
+  }
+
+  function testSound() {
+    error = "";
+    invoke("test_notification_sound").catch((e) => (error = String(e)));
+  }
 
   // Saved immediately; applies to the next notification.
   function save() {
@@ -40,6 +61,21 @@
     </select>
     <small>{t.notificationStyleHint}</small>
   </label>
+  <label>
+    {t.soundLabel}
+    <select bind:value={kind} onchange={saveSound}>
+      <option value="default">{t.soundDefault}</option>
+      <option value="silent">{t.soundSilent}</option>
+      <option value="file">{t.soundFile}</option>
+    </select>
+  </label>
+  {#if kind === "file"}
+    <div class="row">
+      <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />
+      <button type="button" onclick={testSound} disabled={!path.trim().toLowerCase().endsWith(".wav")}>{t.soundTest}</button>
+    </div>
+    <small>{t.soundHint}</small>
+  {/if}
   <label class="check">
     <input type="checkbox" bind:checked={external} onchange={saveExternal} />
     {t.allowExternalImages}
@@ -69,6 +105,14 @@
 </section>
 
 <style>
+  .row {
+    display: flex;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+  }
+  .row input {
+    flex: 1;
+  }
   ul {
     list-style: none;
     margin: 0;

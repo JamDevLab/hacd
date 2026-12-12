@@ -20,6 +20,7 @@ pub struct StatusView {
     autostart: bool,
     check_updates_on_start: bool,
     notify_connection_errors: bool,
+    notification_sound: String,
     allow_external_images: bool,
     /// A registration exists (the services were started).
     configured: bool,
@@ -53,6 +54,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         check_updates_on_start: s.check_updates_on_start,
         notify_connection_errors: s.notify_connection_errors,
+        notification_sound: s.notification_sound.clone(),
         allow_external_images: s.allow_external_images,
         configured: lock(&state.conn).is_some(),
         status: lock(&state.status).clone(),
@@ -148,4 +150,36 @@ pub fn set_autostart(
         manager.disable()
     };
     result.map_err(|e| format!("could not change autostart: {e}"))
+}
+
+#[tauri::command]
+pub fn set_notification_sound(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    sound: String,
+) -> Result<(), String> {
+    require_main(&window)?;
+    if sound.len() > 600 {
+        return Err("sound setting too long".into());
+    }
+    let mut s = lock(&state.settings);
+    s.notification_sound = sound;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+/// Plays the chosen sound file, so the user can check it.
+#[tauri::command]
+pub fn test_notification_sound(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let entry = lock(&state.settings).notification_sound.clone();
+    match os::sound::Choice::parse(&entry) {
+        os::sound::Choice::File(path) => {
+            os::sound::play(std::path::Path::new(&path)).map_err(|e| e.to_string())
+        }
+        _ => Err("no sound file chosen".into()),
+    }
 }

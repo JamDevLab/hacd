@@ -11,6 +11,7 @@ use crate::ha::push::{Notification, Push};
 use crate::ha::webhook::notification_action_body;
 use crate::ha::ws_client::{PushChannel, PushStatus};
 use crate::os::notify::{self, NativeNotification};
+use crate::os::sound;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -107,9 +108,23 @@ pub(super) async fn show(app: &AppHandle, notification: Notification) {
         _ => None,
     };
     let id = NEXT_TOAST_ID.fetch_add(1, Ordering::Relaxed);
-    let style = lock(&app.state::<AppState>().settings).notification_style;
+    let (style, sound) = {
+        let state = app.state::<AppState>();
+        let s = lock(&state.settings);
+        (
+            s.notification_style,
+            sound::Choice::parse(&s.notification_sound),
+        )
+    };
+    // A file is played by us, so the notification system stays quiet for it.
+    if let sound::Choice::File(path) = &sound
+        && let Err(e) = sound::play(std::path::Path::new(path))
+    {
+        log::warn!("notification sound: {e}");
+    }
+    let silent = sound != sound::Choice::System;
     if style == NotificationStyle::System
-        && show_native(app, id, &notification, image.as_ref()).await
+        && show_native(app, id, &notification, image.as_ref(), silent).await
     {
         return;
     }
@@ -122,7 +137,13 @@ pub(super) async fn show(app: &AppHandle, notification: Notification) {
 }
 
 /// True if the OS showed it; false means "use the toast window".
-async fn show_native(app: &AppHandle, id: u64, n: &Notification, image: Option<&Image>) -> bool {
+async fn show_native(
+    app: &AppHandle,
+    id: u64,
+    n: &Notification,
+    image: Option<&Image>,
+    silent: bool,
+) -> bool {
     let native = NativeNotification {
         title: if n.title.is_empty() {
             "Home Assistant".into()
@@ -136,6 +157,7 @@ async fn show_native(app: &AppHandle, id: u64, n: &Notification, image: Option<&
             .iter()
             .map(|a| (a.action.clone(), a.title.clone()))
             .collect(),
+        silent,
     };
     let (handle, tag) = (app.clone(), n.tag.clone());
     let on_action: notify::OnAction = Box::new(move |action| {

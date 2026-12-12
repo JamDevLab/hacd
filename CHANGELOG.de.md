@@ -10,6 +10,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 - Der Schnellzugriff ist standardmäßig größer (460 x 640 px).
 - Der zweite Tray-Klick tauscht die Popups in beide Richtungen: Ist das Dashboard das Linksklick-Ziel, schließt er das Dashboard und öffnet den Schnellzugriff.
+- Benachrichtigungston: Systemton, stumm oder eine eigene WAV-Datei (mit Test-Knopf) unter Benachrichtigungen.
 - Dezente Animationen: Popups blenden ein, Buttons und Karten reagieren auf Klicks und Zustandswechsel, Verbindungspunkte pulsieren. Aus, wenn das System reduzierte Bewegung verlangt.
 - Editor für den Schnellzugriff: Karten lassen sich am Griff ziehen und neu ordnen (die Pfeil-Buttons bleiben).
 - Bei Verbindungsproblemen (Sensoren oder Push-Kanal) erscheint eine Benachrichtigung mit dem Fehler; abschaltbar unter Allgemein. Das Tray-Menü wird bei langen Fehlertexten nicht mehr extrem breit, den vollen Text zeigt der Tooltip.

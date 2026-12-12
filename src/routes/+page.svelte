@@ -49,7 +49,7 @@
       {#if page === "overview"}
         <Overview {info} {sensors} {notifications} onselect={go} />
       {:else if page === "notifications"}
-        <NotificationsPage {notifications} style={info.notification_style} allowExternalImages={info.allow_external_images} />
+        <NotificationsPage {notifications} style={info.notification_style} allowExternalImages={info.allow_external_images} sound={info.notification_sound} />
       {:else if page === "sensors"}
         <SensorsPage {sensors} deviceName={info.device_name} />
       {:else if page === "commands"}

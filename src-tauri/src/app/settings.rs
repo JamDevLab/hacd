@@ -129,6 +129,13 @@ pub struct Settings {
     /// A system notification when sensors or the push channel stop working.
     #[serde(default = "default_true")]
     pub notify_connection_errors: bool,
+    /// `default`, `silent` or `file:<path to a WAV>`; see `os::sound::Choice`.
+    #[serde(default = "default_sound")]
+    pub notification_sound: String,
+}
+
+fn default_sound() -> String {
+    "default".into()
 }
 
 fn default_true() -> bool {
@@ -299,6 +306,7 @@ mod tests {
             },
             check_updates_on_start: false,
             notify_connection_errors: true,
+            notification_sound: default_sound(),
             allow_external_images: true,
         };
         s.save(&path).unwrap();

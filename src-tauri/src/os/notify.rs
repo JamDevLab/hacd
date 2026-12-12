@@ -12,6 +12,8 @@ pub struct NativeNotification {
     pub image: Option<PathBuf>,
     /// (action id, button label)
     pub actions: Vec<(String, String)>,
+    /// No sound from the notification system (the app plays its own, or none).
+    pub silent: bool,
 }
 
 /// Called with the action id when the user clicks one of the buttons.
@@ -42,6 +44,9 @@ mod imp {
             crate::IDENTIFIER
         };
         let mut toast = Toast::new(app_id).title(&n.title).text1(&n.body);
+        if n.silent {
+            toast = toast.sound(None);
+        }
         if let Some(img) = &n.image {
             toast = toast.image(img, "");
         }
@@ -84,6 +89,9 @@ mod imp {
                 .appname("HA Companion Desktop")
                 .summary(&n.title)
                 .body(&n.body);
+            if n.silent {
+                notification.hint(notify_rust::Hint::SuppressSound(true));
+            }
             if let Some(img) = &n.image {
                 notification.image_path(&img.to_string_lossy());
             }
@@ -139,6 +147,7 @@ mod tests {
             body: "b".into(),
             image: None,
             actions: vec![("OPEN".into(), "Open".into())],
+            silent: false,
         };
         assert!(known_action(&n.actions, "OPEN"));
         assert!(!known_action(&n.actions, "default"));
