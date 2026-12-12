@@ -10,10 +10,11 @@
   import TileCard from "./TileCard.svelte";
   import type { Entity, PanelLayout } from "../types";
 
-  let { layout, entities, pending = [], onaction }: {
+  let { layout, entities, pending = [], canMap = false, onaction }: {
     layout: PanelLayout;
     entities: Entity[];
     pending?: string[];
+    canMap?: boolean;
     onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
 
@@ -36,7 +37,7 @@
       {:else if card.type === "custom"}
         <CustomCard {card} {entity} {act} />
       {:else}
-        <TileCard {card} {entity} {act} />
+        <TileCard {card} {entity} {act} {canMap} />
       {/if}
     </div>
   {/each}

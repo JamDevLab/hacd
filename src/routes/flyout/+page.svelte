@@ -55,6 +55,7 @@
   );
 
   async function act(cardId: string, action: string, value?: Value) {
+    if (action === "map") return void invoke("open_dashboard_map");
     error = "";
     const card = layout.cards.find((c) => c.id === cardId);
     const entity = entities.find((e) => e.entity_id === card?.entity);
@@ -124,7 +125,7 @@
       <p class="hint">{t.noFavoritesHint}</p>
       <button type="button" onclick={openMain}>{t.chooseFavorites}</button>
     {:else}
-      <PanelGrid {layout} entities={shown} pending={Object.keys(pending)} onaction={act} />
+      <PanelGrid {layout} entities={shown} canMap={!!info?.dashboard_enabled} pending={Object.keys(pending)} onaction={act} />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   </section>

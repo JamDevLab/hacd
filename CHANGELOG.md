@@ -15,6 +15,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - PC commands: the Example popup has tabs per command group (basic, volume and media, open URL, custom program, play sound).
 - Search page: pattern list is editable in place, example patterns can be added with a click, short explanation of `*`.
 - The quick panel is larger by default (460 x 640 px).
+- Quick panel: a click on a person card opens the Home Assistant map (`/map`) in the dashboard window (needs the dashboard enabled).
 - Quick panel cards: new switch cards are 2 wide, camera cards 3 x 2; sizes 3x1 and 3x2 can be chosen.
 - Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
 - System notification sounds can be picked by name (as in the ntfy app), with a test button.
