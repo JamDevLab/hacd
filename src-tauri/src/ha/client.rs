@@ -34,6 +34,10 @@ impl Image {
             "image/gif" => "gif",
             "image/webp" => "webp",
             "image/bmp" => "bmp",
+            "audio/mpeg" | "audio/mp3" => "mp3",
+            "audio/ogg" | "application/ogg" => "ogg",
+            "audio/flac" | "audio/x-flac" => "flac",
+            m if m.starts_with("audio/") => "wav",
             _ => "img",
         }
     }
@@ -55,13 +59,24 @@ fn image_mime(content_type: &str) -> Option<&'static str> {
 
 fn audio_mime(content_type: &str) -> Option<&'static str> {
     let essence = content_type.split(';').next()?.trim().to_ascii_lowercase();
-    ["audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"]
-        .into_iter()
-        .find(|m| *m == essence)
+    [
+        "audio/wav",
+        "audio/x-wav",
+        "audio/wave",
+        "audio/vnd.wave",
+        "audio/mpeg",
+        "audio/mp3",
+        "audio/ogg",
+        "application/ogg",
+        "audio/flac",
+        "audio/x-flac",
+    ]
+    .into_iter()
+    .find(|m| *m == essence)
 }
 
 const MAX_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
-const MAX_AUDIO_BYTES: u64 = 20 * 1024 * 1024;
+const MAX_AUDIO_BYTES: u64 = 30 * 1024 * 1024;
 
 /// A path (`/api/camera_proxy/...`) is resolved against HA. Returns the URL and whether it is HA itself.
 pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
@@ -187,7 +202,7 @@ impl HaClient {
             .await
     }
 
-    /// Loads a WAV file for `command_play_sound`. Only HA itself is contacted.
+    /// Loads an audio file (wav, mp3, ogg, flac) for `command_play_sound`. Only HA itself is contacted.
     pub async fn fetch_audio(&self, token: &str, url: &str) -> Result<Image, HaError> {
         self.fetch_limited(token, url, false, audio_mime, MAX_AUDIO_BYTES)
             .await

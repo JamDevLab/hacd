@@ -1,5 +1,6 @@
-//! Plays a WAV file (notification sounds, `command_play_sound`) and stops it again.
-//! Windows: `PlaySoundW`; Linux: the first of paplay, pw-play, aplay that starts.
+//! Plays a sound file (notification sounds, `command_play_sound`) and stops it again.
+//! Windows: rodio (wav, mp3, ogg, flac). Linux: the first installed player that starts, so the
+//! .deb needs no audio library (rodio would need libasound2).
 
 use super::OsError;
 use std::path::Path;
@@ -18,42 +19,62 @@ impl Choice {
     pub fn parse(entry: &str) -> Self {
         let e = entry.trim();
         match e.get(..5).filter(|p| p.eq_ignore_ascii_case("file:")) {
-            Some(_) if is_wav(e[5..].trim()) => Choice::File(e[5..].trim().to_string()),
+            Some(_) if is_audio(e[5..].trim()) => Choice::File(e[5..].trim().to_string()),
             _ if e.eq_ignore_ascii_case("silent") => Choice::Silent,
             _ => Choice::System,
         }
     }
 }
 
-/// `.wav` extension, any case. Content is not checked: a broken file just plays nothing.
-pub fn is_wav(path: &str) -> bool {
+/// Extensions we play, any case. Content is not checked: a broken file just plays nothing.
+pub const EXTENSIONS: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
+
+pub fn is_audio(path: &str) -> bool {
     Path::new(path)
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+        .is_some_and(|e| EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use windows::Win32::Media::Audio::{
-        PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT, SND_PURGE,
-    };
-    use windows::core::HSTRING;
+    use crate::sync::lock;
+    use std::sync::{Mutex, mpsc};
+    use std::time::Duration;
+
+    /// Tells the playing thread to stop; replaced by every new sound.
+    static STOP: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
 
     pub fn play(path: &Path) -> Result<(), OsError> {
-        let name = HSTRING::from(path.as_os_str());
-        // Async: returns at once; a new sound replaces a running one.
-        let ok = unsafe { PlaySoundW(&name, None, SND_FILENAME | SND_ASYNC | SND_NODEFAULT) };
-        if ok.as_bool() {
-            Ok(())
-        } else {
-            Err(OsError::Command("could not play the sound file".into()))
-        }
+        let file = std::fs::File::open(path).map_err(|e| OsError::Command(e.to_string()))?;
+        stop();
+        let (tx, rx) = mpsc::channel();
+        *lock(&STOP) = Some(tx);
+        // The output stream must stay alive while the sound plays, so the thread owns it.
+        std::thread::spawn(move || {
+            let Ok(mut device) = rodio::DeviceSinkBuilder::open_default_sink() else {
+                return;
+            };
+            device.log_on_drop(false);
+            let player = match rodio::play(device.mixer(), file) {
+                Ok(player) => player,
+                Err(e) => return log::warn!("cannot play the sound file: {e}"),
+            };
+            while !player.empty() {
+                if rx.recv_timeout(Duration::from_millis(100))
+                    != Err(mpsc::RecvTimeoutError::Timeout)
+                {
+                    player.stop();
+                    break;
+                }
+            }
+        });
+        Ok(())
     }
 
     pub fn stop() {
-        unsafe {
-            let _ = PlaySoundW(None, None, SND_PURGE);
+        if let Some(tx) = lock(&STOP).take() {
+            let _ = tx.send(());
         }
     }
 }
@@ -66,7 +87,13 @@ mod imp {
     use std::sync::Mutex;
 
     static PLAYING: Mutex<Option<Child>> = Mutex::new(None);
-    const PLAYERS: &[(&str, &[&str])] = &[("paplay", &[]), ("pw-play", &[]), ("aplay", &["-q"])];
+    const PLAYERS: &[(&str, &[&str])] = &[
+        ("ffplay", &["-nodisp", "-autoexit", "-loglevel", "quiet"]),
+        ("mpv", &["--no-video", "--really-quiet"]),
+        ("paplay", &[]),
+        ("pw-play", &[]),
+        ("aplay", &["-q"]),
+    ];
 
     pub fn play(path: &Path) -> Result<(), OsError> {
         stop();
@@ -84,7 +111,7 @@ mod imp {
             }
         }
         Err(OsError::Command(
-            "no sound player found (paplay, pw-play or aplay)".into(),
+            "no sound player found (ffplay, mpv, paplay, pw-play or aplay)".into(),
         ))
     }
 
@@ -111,7 +138,11 @@ mod tests {
             Choice::parse("FILE: C:\\s\\ding.WAV "),
             Choice::File("C:\\s\\ding.WAV".into())
         );
-        // Not a wav: the system sound, never an attempt to play it.
-        assert_eq!(Choice::parse("file:/a/b.mp3"), Choice::System);
+        assert_eq!(
+            Choice::parse("file:/a/b.mp3"),
+            Choice::File("/a/b.mp3".into())
+        );
+        // Not audio: the system sound, never an attempt to play it.
+        assert_eq!(Choice::parse("file:/a/b.exe"), Choice::System);
     }
 }

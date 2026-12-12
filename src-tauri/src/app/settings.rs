@@ -129,7 +129,7 @@ pub struct Settings {
     /// A system notification when sensors or the push channel stop working.
     #[serde(default = "default_true")]
     pub notify_connection_errors: bool,
-    /// `default`, `silent` or `file:<path to a WAV>`; see `os::sound::Choice`.
+    /// `default`, `silent` or `file:<path to an audio file>`; see `os::sound::Choice`.
     #[serde(default = "default_sound")]
     pub notification_sound: String,
 }

@@ -72,7 +72,7 @@
   {#if kind === "file"}
     <div class="row">
       <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />
-      <button type="button" onclick={testSound} disabled={!path.trim().toLowerCase().endsWith(".wav")}>{t.soundTest}</button>
+      <button type="button" onclick={testSound} disabled={!/\.(wav|mp3|ogg|flac)$/i.test(path.trim())}>{t.soundTest}</button>
     </div>
     <small>{t.soundHint}</small>
   {/if}

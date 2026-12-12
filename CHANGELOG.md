@@ -9,8 +9,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - The quick panel is larger by default (460 x 640 px).
-- Notification sound: system sound, silent, or your own WAV file (with a test button), under Notifications.
-- PC commands `command_play_sound` and `command_stop_sound`: HA can play a WAV file from its own server on the PC (off by default).
+- Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
+- PC commands `command_play_sound` and `command_stop_sound`: HA can play a sound file (wav, mp3, ogg, flac) from its own server on the PC (off by default).
 - Subtle animations: popups fade in, buttons and cards react to presses and state changes, connecting dots pulse. Disabled when the system asks for reduced motion.
 - A second tray click now swaps the popups in both directions: with the dashboard as left-click target it closes the dashboard and opens the quick panel.
 - Quick panel editor: drag cards by the grip to reorder them (the arrow buttons stay).

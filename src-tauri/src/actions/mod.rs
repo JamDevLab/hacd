@@ -66,7 +66,7 @@ pub enum Action {
     Media(MediaKey),
     /// No OS call: the sensor loop sends every value again.
     ResendSensors,
-    /// An HA-hosted WAV (path or URL), fetched and played by the app.
+    /// An HA-hosted audio file (path or URL), fetched and played by the app.
     PlaySound(String),
     StopSound,
     OpenUrl(String),

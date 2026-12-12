@@ -112,7 +112,7 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Fetches the WAV from HA (same host only, size and type checked) and plays it.
+/// Fetches the audio file from HA (same host only, size and type checked) and plays it.
 async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
     let (client, token, _) = conn_parts(app).ok_or("not connected")?;
     let audio = client
@@ -124,8 +124,9 @@ async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
         .app_cache_dir()
         .map_err(|e| e.to_string())?
         .join("sound");
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let file = dir.join("play.wav");
+    let file = dir.join(format!("play.{}", audio.extension()));
     std::fs::write(&file, &audio.bytes).map_err(|e| e.to_string())?;
     os::sound::play(&file).map_err(|e| e.to_string())
 }
