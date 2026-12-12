@@ -10,7 +10,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Personenkarten zeigen per Klick Standortdetails (Koordinaten, Genauigkeit, Quelle).
+- Personenkarten zeigen per Klick ihre Entfernung zu Hause.
 - Eigene Seiten Schnellzugriff, Tray und Dashboard in den Einstellungen; neue Option „Dashboard im Hintergrund geladen halten“ (öffnet schneller, braucht mehr Speicher).
 - Seite Info: „Alle Einstellungen zurücksetzen“ mit Rückfrage; behält Verbindung und Registrierung, startet danach neu.
 - PC-Befehle: Das Beispiel-Fenster hat Reiter je Befehlsgruppe (Basis, Lautstärke und Medien, URL öffnen, eigenes Programm, Sound abspielen).

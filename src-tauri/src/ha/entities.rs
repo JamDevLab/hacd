@@ -1,6 +1,7 @@
 //! Entity store fed by the `subscribe_entities` events (compressed shape, see
 //! docs/research/ha-protocol.md section 3). Keeps only what the hotkey picker needs.
 
+use super::geo;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -19,7 +20,7 @@ pub struct Entity {
 }
 
 /// Attributes the quick panel cards read (names from HA core: light, cover, climate, person).
-const KEPT_ATTRS: [&str; 16] = [
+const KEPT_ATTRS: [&str; 14] = [
     "brightness",
     "hs_color",
     "rgb_color",
@@ -34,8 +35,6 @@ const KEPT_ATTRS: [&str; 16] = [
     "hvac_action",
     "latitude",
     "longitude",
-    "gps_accuracy",
-    "source",
 ];
 
 #[derive(Debug, Default)]
@@ -79,6 +78,21 @@ impl Entities {
         }
     }
 
+    /// Persons with coordinates get `distance_home_m` (metres to `zone.home`), computed here so the UI stays display-only.
+    fn add_home_distance(&self, all: &mut [Entity]) {
+        let Some(home) = self.0.get("zone.home").and_then(coords) else {
+            return;
+        };
+        for e in all.iter_mut().filter(|e| e.domain == "person") {
+            if let Some(p) = coords(e) {
+                e.attrs.insert(
+                    "distance_home_m".into(),
+                    geo::distance_m(home, p).round().into(),
+                );
+            }
+        }
+    }
+
     pub fn clear(&mut self) {
         self.0.clear();
     }
@@ -86,9 +100,17 @@ impl Entities {
     /// All entities, sorted by name (case-insensitive).
     pub fn list(&self) -> Vec<Entity> {
         let mut all: Vec<Entity> = self.0.values().cloned().collect();
+        self.add_home_distance(&mut all);
         all.sort_by_cached_key(|e| (e.name.to_lowercase(), e.entity_id.clone()));
         all
     }
+}
+
+fn coords(e: &Entity) -> Option<(f64, f64)> {
+    Some((
+        e.attrs.get("latitude")?.as_f64()?,
+        e.attrs.get("longitude")?.as_f64()?,
+    ))
 }
 
 fn entity_from(id: &str, e: &Value) -> Entity {
@@ -174,6 +196,26 @@ mod tests {
             "light.desk": {"s": "off", "a": {"friendly_name": "Desk", "icon": "mdi:lamp"}, "c": "01", "lc": 1.0},
             "sun.sun": {"s": "above_horizon", "a": {}, "c": "02", "lc": 1.0}
         }})
+    }
+
+    #[test]
+    fn person_gets_distance_to_home() {
+        let s = store(json!({"a": {
+            "zone.home": {"s": "0", "a": {"latitude": 52.52, "longitude": 13.405}},
+            "person.a": {"s": "not_home", "a": {"latitude": 53.551, "longitude": 9.994}},
+            "person.b": {"s": "unknown", "a": {}}
+        }}));
+        let list = s.list();
+        let dist = |id: &str| {
+            list.iter()
+                .find(|e| e.entity_id == id)
+                .unwrap()
+                .attrs
+                .get("distance_home_m")
+                .cloned()
+        };
+        assert!(dist("person.a").unwrap().as_f64().unwrap() > 250_000.0);
+        assert_eq!(dist("person.b"), None);
     }
 
     #[test]

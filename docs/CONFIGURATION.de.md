@@ -182,7 +182,7 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Entität | Symbol, Name, Zustand. Ein Klick schaltet, wenn die Domain das kann, sonst nur Anzeige. |
 | Taste | Szene, Skript, Button oder Input-Button: Klick führt aus. |
 | Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
-| Person | Name und Zone. Ein Klick zeigt Koordinaten, Genauigkeit und Quelle (keine Karte, nichts wird aus dem Internet geladen). |
+| Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause (keine Karte, nichts wird aus dem Internet geladen). |
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
 | Rollladen | Auf, Stopp, Zu und ein Positionsregler, wenn der Rollladen seine Position meldet. |
 | Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. |

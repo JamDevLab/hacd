@@ -5,6 +5,7 @@ pub mod client;
 pub mod dashboard;
 pub mod entities;
 pub mod entity_filter;
+pub mod geo;
 pub mod link;
 pub mod push;
 pub mod registration;
