@@ -35,7 +35,7 @@
 
 <div class="entity" onfocusin={() => (focused = true)} onfocusout={leave}>
   <Icon path={domainIcon(current?.domain ?? domainOf(value))} />
-  <input bind:value placeholder={t.entityPlaceholder} aria-label={label} autocomplete="off" />
+  <input bind:value placeholder={t.entityPlaceholder} aria-label={label} autocomplete="off" onclick={() => (focused = true)} oninput={() => (focused = true)} />
   {#if current}<small>{stateLabel(current.state)}</small>{/if}
   {#if focused && matches.length}
     <ul>
