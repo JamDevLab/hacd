@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Tile toggles open/close (or opens the popup in detail mode); the corner layer has open, stop, close, presets and a slider.
+  // Tile toggles open/close; the corner menu opens a layer (or the popup in detail mode) with has open, stop, close, presets and a slider.
   import { mdiArrowDown, mdiArrowUp, mdiStop } from "@mdi/js";
   import Icon from "../Icon.svelte";
   import { domainIcon, isOn } from "../domainIcons";
@@ -15,7 +15,7 @@
   const name = $derived(cardName(card, entity));
 </script>
 
-<CardShell on={isOn(entity.state)} {name} onmain={() => (card.detail ? onpopup?.(card.id) : act("toggle"))} layer={card.detail ? undefined : layer}>
+<CardShell on={isOn(entity.state)} {name} onmain={() => act("toggle")} layer={card.detail ? undefined : layer} oncorner={card.detail ? () => onpopup?.(card.id) : undefined}>
   {#snippet tile()}
     <Icon path={domainIcon(entity.domain)} size={22} />
     <span class="name">{name}</span>

@@ -7,7 +7,7 @@
   import { cardName } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, fit = "cover" }: { card: Card; entity: Entity; fit?: "cover" | "contain" } = $props();
+  let { card, entity, fit = "cover", seconds }: { card: Card; entity: Entity; fit?: "cover" | "contain"; seconds?: number } = $props();
 
   let src = $state("");
   let failed = $state(false);
@@ -28,7 +28,7 @@
 
   onMount(() => {
     load();
-    const timer = setInterval(() => document.hidden || load(), Math.max(5, card.interval ?? 10) * 1000);
+    const timer = setInterval(() => document.hidden || load(), (seconds ?? Math.max(5, card.interval ?? 10)) * 1000);
     return () => clearInterval(timer);
   });
 </script>

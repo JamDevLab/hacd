@@ -48,8 +48,8 @@
   }
 </script>
 
-<!-- detail cards (air conditioners) open a popup with all controls; the others switch on a click and keep a small layer -->
-<CardShell {on} {tone} {name} onmain={() => (card.detail ? onpopup?.(card.id) : act(entity.state === "off" ? "on" : "off"))} layer={card.detail ? undefined : layer}>
+<!-- a click switches on/off; detail cards (air conditioners) open the popup from the corner menu, the others get a small layer -->
+<CardShell {on} {tone} {name} onmain={() => act(entity.state === "off" ? "on" : "off")} layer={card.detail ? undefined : layer} oncorner={card.detail ? () => onpopup?.(card.id) : undefined}>
   {#snippet tile()}
     <span class="top">
       <Icon path={modeIcons[entity.state] ?? mdiThermostat} size={20} />

@@ -8,7 +8,7 @@
 </script>
 
 <PanelPopup title={cardName(card, entity)} height="auto" {onclose}>
-  <div class="view"><CameraView {card} {entity} fit="contain" /></div>
+  <div class="view"><CameraView {card} {entity} fit="contain" seconds={1} /></div>
 </PanelPopup>
 
 <style>
