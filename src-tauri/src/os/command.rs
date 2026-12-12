@@ -101,12 +101,10 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         Action::Mute => cmd("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "1"]),
         Action::Unmute => cmd("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", "0"]),
         Action::Hibernate => cmd("systemctl", &["hibernate"]),
-        Action::Logoff => match std::env::var("XDG_SESSION_ID") {
-            Ok(id) if !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric()) => {
-                cmd("loginctl", &["terminate-session", &id])
-            }
-            _ => Err(OsError::Unsupported("log off (no XDG_SESSION_ID)")),
-        },
+        Action::Logoff => cmd(
+            "loginctl",
+            &["terminate-session", &super::session::session_id()],
+        ),
         // shortcut: no reliable way on Wayland, xset only works on X11; add if requested.
         Action::MonitorOff => Err(OsError::Unsupported("monitor off")),
         Action::Media(key) => cmd(
@@ -189,21 +187,6 @@ mod tests {
             (open.program.as_str(), open.args),
             ("xdg-open", vec!["https://example.org/".to_string()])
         );
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn linux_logoff_needs_a_plain_session_id() {
-        // SAFETY: only this test touches the variable.
-        unsafe { std::env::set_var("XDG_SESSION_ID", "c2") };
-        assert_eq!(
-            command_line(&Action::Logoff).unwrap().args,
-            ["terminate-session", "c2"]
-        );
-        unsafe { std::env::set_var("XDG_SESSION_ID", "--x y") };
-        assert!(command_line(&Action::Logoff).is_err());
-        unsafe { std::env::remove_var("XDG_SESSION_ID") };
-        assert!(command_line(&Action::Logoff).is_err());
     }
 
     #[cfg(windows)]

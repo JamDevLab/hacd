@@ -35,23 +35,30 @@ impl IdleTime for SystemIdle {
     }
 }
 
-/// Linux: GNOME's Mutter idle monitor (milliseconds).
-// shortcut: GNOME only. KDE's org.freedesktop.ScreenSaver and X11 are not tried, upgrade on request.
+/// Linux: GNOME's Mutter idle monitor, else KDE's `org.freedesktop.ScreenSaver` (both in ms).
+// shortcut: X11 without either desktop is not tried, upgrade on request.
 #[cfg(target_os = "linux")]
 impl IdleTime for SystemIdle {
     fn idle_seconds(&mut self) -> Result<u64, OsError> {
         use std::time::Duration;
         let conn = dbus::blocking::Connection::new_session()
             .map_err(|_| OsError::Unsupported("no D-Bus session bus"))?;
-        let proxy = conn.with_proxy(
-            "org.gnome.Mutter.IdleMonitor",
-            "/org/gnome/Mutter/IdleMonitor/Core",
-            Duration::from_secs(2),
-        );
-        let (ms,): (u64,) = proxy
+        let timeout = Duration::from_secs(2);
+        let gnome = conn
+            .with_proxy(
+                "org.gnome.Mutter.IdleMonitor",
+                "/org/gnome/Mutter/IdleMonitor/Core",
+                timeout,
+            )
             .method_call("org.gnome.Mutter.IdleMonitor", "GetIdletime", ())
-            .map_err(|_| OsError::Unsupported("idle time (needs GNOME)"))?;
-        Ok(ms / 1000)
+            .map(|(ms,): (u64,)| ms);
+        let ms = gnome.or_else(|_| {
+            conn.with_proxy("org.freedesktop.ScreenSaver", "/ScreenSaver", timeout)
+                .method_call("org.freedesktop.ScreenSaver", "GetSessionIdleTime", ())
+                .map(|(ms,): (u32,)| u64::from(ms))
+        });
+        ms.map(|ms| ms / 1000)
+            .map_err(|_| OsError::Unsupported("idle time (needs GNOME or KDE)"))
     }
 }
 

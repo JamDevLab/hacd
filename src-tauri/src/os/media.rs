@@ -68,6 +68,12 @@ mod linux {
         }
     }
 
+    /// `mpris:length` is an `x` by spec, but some players send `t`.
+    pub(super) fn length_us(v: &dyn RefArg) -> Option<i64> {
+        v.as_i64()
+            .or_else(|| v.as_u64().and_then(|u| i64::try_from(u).ok()))
+    }
+
     pub fn read() -> Result<Option<MediaSession>, OsError> {
         let conn =
             Connection::new_session().map_err(|_| OsError::Unsupported("no D-Bus session bus"))?;
@@ -110,7 +116,7 @@ mod linux {
                 .to_string(),
             duration_secs: meta
                 .get("mpris:length")
-                .and_then(|v| v.0.as_i64())
+                .and_then(|v| length_us(&v.0))
                 .filter(|us| *us > 0)
                 .map(|us| us as u64 / 1_000_000),
         }))
@@ -193,5 +199,13 @@ mod tests {
         assert_eq!(status_from_mpris("Paused"), MediaStatus::Paused);
         assert_eq!(status_from_mpris("Stopped"), MediaStatus::Stopped);
         assert_eq!(status_from_mpris("???"), MediaStatus::Stopped);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn mpris_length_accepts_signed_and_unsigned() {
+        assert_eq!(linux::length_us(&5_000_000_i64), Some(5_000_000));
+        assert_eq!(linux::length_us(&5_000_000_u64), Some(5_000_000));
+        assert_eq!(linux::length_us(&"x".to_string()), None);
     }
 }

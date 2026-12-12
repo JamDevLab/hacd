@@ -8,6 +8,19 @@ pub trait Session: Send {
 
 pub struct SystemSession;
 
+/// `XDG_SESSION_ID` if it is a plain id, else loginctl's `auto` (the caller's own session):
+/// GUI processes on systemd desktops often have no such variable, and it must never become an option.
+#[cfg(target_os = "linux")]
+pub fn session_id() -> String {
+    pick_session_id(std::env::var("XDG_SESSION_ID").ok())
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn pick_session_id(env: Option<String>) -> String {
+    env.filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))
+        .unwrap_or_else(|| "auto".into())
+}
+
 /// Output of `loginctl show-session -p LockedHint --value`.
 #[cfg(any(target_os = "linux", test))]
 fn parse_locked_hint(output: &str) -> Option<bool> {
@@ -59,12 +72,8 @@ impl Session for SystemSession {
 #[cfg(target_os = "linux")]
 impl Session for SystemSession {
     fn is_locked(&mut self) -> Result<bool, OsError> {
-        let id = std::env::var("XDG_SESSION_ID")
-            .ok()
-            .filter(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()))
-            .ok_or(OsError::Unsupported("XDG_SESSION_ID not set"))?;
         let out = std::process::Command::new("loginctl")
-            .args(["show-session", &id, "-p", "LockedHint", "--value"])
+            .args(["show-session", &session_id(), "-p", "LockedHint", "--value"])
             .output()
             .map_err(|_| OsError::Unsupported("loginctl not available"))?;
         parse_locked_hint(&String::from_utf8_lossy(&out.stdout))
@@ -93,6 +102,14 @@ impl Session for MockSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn session_id_falls_back_to_auto() {
+        assert_eq!(pick_session_id(Some("c2".into())), "c2");
+        for bad in [None, Some(String::new()), Some("--x y".into())] {
+            assert_eq!(pick_session_id(bad), "auto");
+        }
+    }
 
     #[test]
     fn parses_locked_hint() {
