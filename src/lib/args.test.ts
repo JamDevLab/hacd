@@ -1,3 +1,4 @@
+// @ts-nocheck: uses node:assert, no @types/node in this project
 // Run: node --experimental-strip-types src/lib/args.test.ts
 import assert from "node:assert/strict";
 import { joinArgs, parseArgs } from "./args.ts";
