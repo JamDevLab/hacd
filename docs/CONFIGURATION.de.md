@@ -51,7 +51,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |
 
-Eigene Programme (ID, Programm, Argumente) legst du nur in der App fest. HA sendet nur die ID. Es kann Programm und Argumente nie ändern, und nichts läuft über eine Shell.
+Eigene Programme (ID, Programm, Argumente) legst du nur in der App fest. HA sendet nur die ID. Es kann Programm und Argumente nie ändern, und nichts läuft über eine Shell. Im Argumentfeld setzt du ein Argument mit Leerzeichen in doppelte Anführungszeichen (`--title "mein Titel"`); `\"` und `\\` stehen für ein Anführungszeichen oder einen Backslash innerhalb der Anführungszeichen.
 
 ### Warum Befehle über `notify` laufen
 

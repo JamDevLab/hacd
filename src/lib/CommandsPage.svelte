@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import { joinArgs, parseArgs } from "./args";
   import { t } from "./i18n";
   import { slug } from "./slug";
   import CommandExample from "./CommandExample.svelte";
@@ -28,7 +29,7 @@
     { key: "sound", label: t.builtins.sound, message: "command_play_sound", data: { url: "/local/chime.wav" } },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url", data: { url: "https://www.home-assistant.io" } },
   ];
-  // Args are edited as one line; the rows hold the text, Rust gets the split list.
+  // Args are edited as one line; the rows hold the text, Rust gets the parsed list (double quotes group words).
   type CustomRow = { id: string; program: string; args: string };
   let enabled = $state<Enabled>({});
   let custom = $state<CustomRow[]>([]);
@@ -54,11 +55,10 @@
       await invoke("set_commands_config", {
         config: {
           enabled,
-          // shortcut: args are split on spaces, so one argument cannot contain a space; upgrade to one input per argument if needed.
           custom: custom.map((c) => ({
             id: c.id.trim(),
             program: c.program.trim(),
-            args: c.args.split(" ").filter(Boolean),
+            args: parseArgs(c.args),
           })),
         },
       });
@@ -73,7 +73,7 @@
       "get_commands_config",
     ).then((c) => {
       enabled = c.enabled;
-      custom = c.custom.map((x) => ({ ...x, args: x.args.join(" ") }));
+      custom = c.custom.map((x) => ({ ...x, args: joinArgs(x.args) }));
     });
   });
 </script>

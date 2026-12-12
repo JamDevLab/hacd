@@ -51,7 +51,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` of a custom entry | your program | your program |
 
-Custom programs (id, program, arguments) are defined only in the app. HA sends just the id; it can never change the program or its arguments, and nothing runs through a shell.
+Custom programs (id, program, arguments) are defined only in the app. HA sends just the id; it can never change the program or its arguments, and nothing runs through a shell. In the arguments field, put an argument that contains spaces in double quotes (`--title "my title"`); use `\"` and `\\` for a quote or backslash inside quotes.
 
 ### Why commands go through `notify`
 
