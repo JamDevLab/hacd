@@ -177,7 +177,6 @@ pub fn run() {
             dashboard::get_dashboard_config,
             dashboard::set_dashboard_config,
             dashboard::open_dashboard,
-            dashboard::open_dashboard_map,
             windows::close_popup,
             windows::open_main_window,
             notifications::get_notifications,

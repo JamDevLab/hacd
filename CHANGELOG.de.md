@@ -10,12 +10,12 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Personenkarten zeigen per Klick Standortdetails (Koordinaten, Genauigkeit, Quelle).
 - Eigene Seiten Schnellzugriff, Tray und Dashboard in den Einstellungen; neue Option „Dashboard im Hintergrund geladen halten“ (öffnet schneller, braucht mehr Speicher).
 - Seite Info: „Alle Einstellungen zurücksetzen“ mit Rückfrage; behält Verbindung und Registrierung, startet danach neu.
 - PC-Befehle: Das Beispiel-Fenster hat Reiter je Befehlsgruppe (Basis, Lautstärke und Medien, URL öffnen, eigenes Programm, Sound abspielen).
 - Seite Suche: Die Musterliste ist direkt bearbeitbar, Beispielmuster lassen sich per Klick hinzufügen, kurze Erklärung zu `*`.
 - Der Schnellzugriff ist standardmäßig größer (460 x 640 px).
-- Schnellzugriff: Ein Klick auf eine Personenkarte öffnet die Home-Assistant-Karte (`/map`) im Dashboard-Fenster (Dashboard muss aktiviert sein).
 - Der zweite Tray-Klick tauscht die Popups in beide Richtungen: Ist das Dashboard das Linksklick-Ziel, schließt er das Dashboard und öffnet den Schnellzugriff.
 - Karten im Schnellzugriff: neue Schalter-Karten sind 2 breit, Kamera-Karten 3 x 2; die Größen 3x1 und 3x2 sind wählbar.
 - Benachrichtigungston: Systemton, stumm oder eine eigene Sounddatei (wav, mp3, ogg, flac; mit Test-Knopf) unter Benachrichtigungen.

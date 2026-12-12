@@ -104,24 +104,6 @@ pub fn open_dashboard(app: AppHandle, window: WebviewWindow) {
     super::windows::close_popup(window);
 }
 
-/// Quick panel person card: the HA map in the dashboard window (a fixed path, nothing from HA).
-#[tauri::command]
-pub fn open_dashboard_map(app: AppHandle, window: WebviewWindow) {
-    super::windows::close_popup(window);
-    tauri::async_runtime::spawn_blocking(move || {
-        let _serialized = lock(&TOGGLE);
-        if !lock(&app.state::<AppState>().settings).dashboard_enabled {
-            return;
-        }
-        if let Some(old) = app.get_webview_window(LABEL) {
-            let _ = old.destroy();
-        }
-        if let Err(e) = create(&app, None, Some("/map")) {
-            log::error!("could not open the map: {e}");
-        }
-    });
-}
-
 /// Tray click (`Some`) or menu entry (`None`). Off the main thread: creating a window from
 /// there can deadlock on Windows.
 pub fn toggle_async(app: &AppHandle, click: Click) {
@@ -149,18 +131,17 @@ fn toggle(app: &AppHandle, click: Click) {
     match existing {
         Some(w) => show(&w),
         None => {
-            if let Err(e) = create(app, click, None) {
+            if let Err(e) = create(app, click) {
                 log::error!("could not open dashboard: {e}");
             }
         }
     }
 }
 
-fn create(app: &AppHandle, click: Click, path: Option<&str>) -> Result<(), String> {
+fn create(app: &AppHandle, click: Click) -> Result<(), String> {
     let (url, size) = {
         let s = lock(&app.state::<AppState>().settings).clone();
-        let target = path.unwrap_or(&s.dashboard_url);
-        let url = rules::resolve(&s.ha_url, target).map_err(|e| e.to_string())?;
+        let url = rules::resolve(&s.ha_url, &s.dashboard_url).map_err(|e| e.to_string())?;
         (url, clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE)))
     };
     let style = popup_geometry::style_of(app, LABEL);

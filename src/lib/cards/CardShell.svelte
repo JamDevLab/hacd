@@ -9,7 +9,7 @@
     on?: boolean;
     tone?: string;
     name: string;
-    onmain: () => void;
+    onmain?: () => void; // omitted: the tile itself opens the layer
     tile: Snippet;
     layer?: Snippet;
   } = $props();
@@ -30,7 +30,7 @@
 <svelte:window onpointerdown={(e) => open && !root?.contains(e.target as Node) && (open = false)} onkeydowncapture={key} />
 
 <div class="pcard shell {tone}" class:on bind:this={root}>
-  <button type="button" class="main" onclick={onmain}>{@render tile()}</button>
+  <button type="button" class="main" onclick={onmain ?? (() => (open = !open))}>{@render tile()}</button>
   {#if layer}
     {#if open}<div class="layer">{@render layer()}</div>{/if}
     <button type="button" class="corner" bind:this={menu} aria-expanded={open} aria-label={t.cardMenu(name)} onclick={() => (open = !open)}>

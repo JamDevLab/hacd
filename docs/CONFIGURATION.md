@@ -182,7 +182,7 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Entity | Icon, name, state. A click switches if the domain supports it, otherwise display only. |
 | Button | Scene, script, button or input button: click runs it. |
 | Switch | Switch, input boolean, fan or automation: click toggles. |
-| Person | Name and home or away. A click opens the HA map (`/map`) in the dashboard window, if the dashboard is enabled. |
+| Person | Name and zone. A click shows coordinates, accuracy and source (no map, nothing is loaded from the internet). |
 | Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
 | Cover | Open, stop, close, and a position slider if the cover reports its position. |
 | Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. |
