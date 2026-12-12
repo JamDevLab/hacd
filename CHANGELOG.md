@@ -16,6 +16,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Quick panel cards: new switch cards are 2 wide, camera cards 3 x 2; sizes 3x1 and 3x2 can be chosen.
 - Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
 - System notification sounds can be picked by name (as in the ntfy app), with a test button.
+- Sensors > Advanced: the update interval (normal and fast) can be changed.
 - Quick panel cards show a spinner and the new state at once after a click; without confirmation from HA after 6 s the click is taken back and an error is shown.
 - The entity filter on the Search page suggests entities (by name or entity id) while you type.
 - Sensor "Audio playing" (off by default): whether sound plays on the default output.
