@@ -90,3 +90,46 @@ button:disabled {
 .error-text {
   color: var(--err);
 }
+
+/* Motion: short and subtle; switched off for users who prefer reduced motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body > div,
+  main {
+    animation: rise 150ms ease-out;
+  }
+  main > :first-child,
+  .shell main > * {
+    animation: fade 180ms ease-out;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  button,
+  .pcard {
+    transition:
+      background-color 150ms,
+      border-color 150ms,
+      color 150ms,
+      transform 80ms;
+  }
+  .dot.connecting,
+  .dot.pending {
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+}
