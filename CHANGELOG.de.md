@@ -6,6 +6,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Jede Karte kann ein eigenes Symbol (30 zur Auswahl) und eine Farbe für den Zustand „an“ haben.
+
 ## [0.2.0] - 2026-12-12
 
 ### Hinzugefügt

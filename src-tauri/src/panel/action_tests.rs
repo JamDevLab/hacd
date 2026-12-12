@@ -226,3 +226,16 @@ fn cover_presets_are_limited() {
     c.presets = vec![1; 7];
     assert!(c.check().is_err());
 }
+
+#[test]
+fn card_colour_and_icon_are_checked() {
+    let mut c = new_card("light.desk", None, &[]).unwrap();
+    c.color = "teal".into();
+    c.icon = "lamp".into();
+    assert!(c.check().is_ok());
+    c.color = "url(javascript:x)".into();
+    assert!(c.check().is_err());
+    c.color = String::new();
+    c.icon = "Bad Icon!".into();
+    assert!(c.check().is_err());
+}

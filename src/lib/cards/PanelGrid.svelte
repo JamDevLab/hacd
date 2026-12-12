@@ -1,6 +1,6 @@
 <script lang="ts">
   // The quick panel grid: one CSS grid, cards placed in order with their column/row spans.
-  import { cardName, missing, type Value } from "./cards";
+  import { cardColors, cardName, missing, type Value } from "./cards";
   import "./cards.css";
   import CameraCard from "./CameraCard.svelte";
   import ClimateCard from "./ClimateCard.svelte";
@@ -39,6 +39,9 @@
       class="cell"
       class:pending={pending.includes(card.id)}
       class:over={dragOver === i && dragFrom !== i}
+      class:colored={!!cardColors[card.color ?? ""]}
+      style:--card-color={cardColors[card.color ?? ""]?.bg}
+      style:--card-on={cardColors[card.color ?? ""]?.fg}
       style:grid-column="span {Math.min(card.w, layout.columns)}"
       style:grid-row="span {card.h}"
       role="presentation"
@@ -87,6 +90,11 @@
   .cell {
     min-width: 0;
     position: relative;
+  }
+  .cell.colored :global(.pcard.on) {
+    background: var(--card-color);
+    border-color: var(--card-color);
+    color: var(--card-on);
   }
   .face {
     height: 100%;

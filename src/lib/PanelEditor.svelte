@@ -4,7 +4,7 @@
   import { mdiArrowDown, mdiArrowUp, mdiClose } from "@mdi/js";
   import { onMount } from "svelte";
   import PanelGrid from "./cards/PanelGrid.svelte";
-  import { cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
+  import { cardColors, cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
   import { customIcons } from "./cards/customIcons";
   import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
@@ -175,12 +175,18 @@
         {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
       </select>
     </div>
+    <div class="line">
+      <select aria-label={t.cardIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
+        <option value="">{t.customIcons[""]}</option>
+        {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
+      </select>
+      <select aria-label={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
+        <option value="">{t.cardColors[""]}</option>
+        {#each Object.keys(cardColors) as k}<option value={k}>{t.cardColors[k]}</option>{/each}
+      </select>
+    </div>
     {#if c.type === "custom"}
       <div class="form">
-        <select aria-label={t.customIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
-          <option value="">{t.customIcons[""]}</option>
-          {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
-        </select>
         <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} />
         <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} />
       </div>
@@ -244,8 +250,7 @@
   .form {
     flex-wrap: wrap;
   }
-  .form input,
-  .form select {
+  .form input {
     flex: 1 1 140px;
     min-width: 0;
   }

@@ -57,6 +57,7 @@ export type Card = {
   interval?: number;
   detail?: boolean;
   presets?: number[];
+  color?: string;
 };
 export type PanelLayout = { columns: number; cards: Card[] };
 export type UpdateStatus =

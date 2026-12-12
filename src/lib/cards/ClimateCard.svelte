@@ -6,7 +6,7 @@
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
   import LayerSwitch from "./LayerSwitch.svelte";
-  import { cardName, type Act } from "./cards";
+  import { cardName, iconOf, type Act } from "./cards";
   import { modeIcons } from "./climate";
   import type { Card, Entity } from "../types";
 
@@ -52,7 +52,7 @@
 <CardShell {on} {tone} {name} onmain={() => act(entity.state === "off" ? "on" : "off")} layer={card.detail ? undefined : layer} oncorner={card.detail ? () => onpopup?.(card.id) : undefined}>
   {#snippet tile()}
     <span class="top">
-      <Icon path={modeIcons[entity.state] ?? mdiThermostat} size={20} />
+      <Icon path={iconOf(card, modeIcons[entity.state] ?? mdiThermostat)} size={20} />
       {#if card.w > 1}<small>{stateLabel(entity.state)}</small>{/if}
     </span>
     <span class="name">{name}</span>

@@ -1,13 +1,36 @@
-import { mdiBellOutline, mdiFan, mdiHomeOutline, mdiLightbulbOutline, mdiLockOutline, mdiPlay, mdiPower, mdiStarOutline } from "@mdi/js";
+import { mdiBedOutline, mdiBellOutline, mdiBlindsHorizontal, mdiCarOutline, mdiCctv, mdiCoffeeOutline, mdiDoor, mdiFan, mdiFire, mdiFlash, mdiGarage, mdiHomeOutline, mdiLampOutline, mdiLightbulbOutline, mdiLockOutline, mdiMusic, mdiPlay, mdiPower, mdiRobotVacuum, mdiShieldHomeOutline, mdiSnowflake, mdiSofaOutline, mdiSpeaker, mdiSprinkler, mdiStarOutline, mdiTelevision, mdiThermometer, mdiWashingMachine, mdiWaterOutline, mdiWeatherSunny, mdiWindowOpenVariant } from "@mdi/js";
 
-/** Icons a custom card can use; the card stores only the key (checked by Rust). */
+/** Icons a card can use instead of its default; the card stores only the key (checked by Rust). */
 export const customIcons: Record<string, string> = {
   power: mdiPower,
   lightbulb: mdiLightbulbOutline,
+  lamp: mdiLampOutline,
   play: mdiPlay,
   home: mdiHomeOutline,
   bell: mdiBellOutline,
   lock: mdiLockOutline,
+  shield: mdiShieldHomeOutline,
   star: mdiStarOutline,
   fan: mdiFan,
+  thermometer: mdiThermometer,
+  fire: mdiFire,
+  snowflake: mdiSnowflake,
+  water: mdiWaterOutline,
+  sprinkler: mdiSprinkler,
+  sun: mdiWeatherSunny,
+  garage: mdiGarage,
+  door: mdiDoor,
+  window: mdiWindowOpenVariant,
+  blinds: mdiBlindsHorizontal,
+  sofa: mdiSofaOutline,
+  bed: mdiBedOutline,
+  coffee: mdiCoffeeOutline,
+  tv: mdiTelevision,
+  speaker: mdiSpeaker,
+  music: mdiMusic,
+  camera: mdiCctv,
+  car: mdiCarOutline,
+  washer: mdiWashingMachine,
+  vacuum: mdiRobotVacuum,
+  flash: mdiFlash,
 };

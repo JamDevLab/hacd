@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Every card can have its own icon (30 to choose from) and a colour for its "on" state.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

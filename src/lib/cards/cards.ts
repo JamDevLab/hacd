@@ -1,4 +1,5 @@
 import { domainOf } from "../domainIcons";
+import { customIcons } from "./customIcons";
 import type { Card, CardType, Entity } from "../types";
 
 /** One number, one word or a number pair (hue, saturation). */
@@ -33,3 +34,18 @@ export const sizeOptions = (_type: CardType, columns: number) =>
   ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns);
 
 export const cardName = (card: Card, entity: Entity) => card.label || entity.name;
+
+/** Card colours (key stored on the card, checked by Rust). `fg` is the text colour on top of `bg`. */
+export const cardColors: Record<string, { bg: string; fg: string }> = {
+  red: { bg: "#e5484d", fg: "#ffffff" },
+  orange: { bg: "#f76b15", fg: "#ffffff" },
+  yellow: { bg: "#ffc53d", fg: "#1a1a1a" },
+  green: { bg: "#30a46c", fg: "#ffffff" },
+  teal: { bg: "#12a594", fg: "#ffffff" },
+  blue: { bg: "#3e63dd", fg: "#ffffff" },
+  purple: { bg: "#8e4ec6", fg: "#ffffff" },
+  pink: { bg: "#d6409f", fg: "#ffffff" },
+};
+
+/** The card's own icon, else the given default. */
+export const iconOf = (card: Card, fallback: string) => customIcons[card.icon ?? ""] ?? fallback;

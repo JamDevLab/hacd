@@ -4,7 +4,7 @@
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
-  import { cardName } from "./cards";
+  import { cardName, iconOf } from "./cards";
   import type { Card, Entity } from "../types";
 
   let { card, entity, map = false, onpopup }: { card: Card; entity: Entity; map?: boolean; onpopup?: (cardId: string) => void } = $props();
@@ -17,7 +17,7 @@
 </script>
 
 {#snippet tile()}
-  <Icon path={domainIcon(entity.domain)} size={24} />
+  <Icon path={iconOf(card, domainIcon(entity.domain))} size={24} />
   <span class="name">{name}</span>
   <small>{stateLabel(entity.state)}</small>
 {/snippet}

@@ -5,7 +5,7 @@
   import { domainIcon, isOn } from "../domainIcons";
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
-  import { cardName, type Act } from "./cards";
+  import { cardName, iconOf, type Act } from "./cards";
   import { presetsOf } from "./cover";
   import type { Card, Entity } from "../types";
 
@@ -17,7 +17,7 @@
 
 <CardShell on={isOn(entity.state)} {name} onmain={() => act("toggle")} layer={card.detail ? undefined : layer} oncorner={card.detail ? () => onpopup?.(card.id) : undefined}>
   {#snippet tile()}
-    <Icon path={domainIcon(entity.domain)} size={22} />
+    <Icon path={iconOf(card, domainIcon(entity.domain))} size={22} />
     <span class="name">{name}</span>
     <small>{stateLabel(entity.state)}{position === null ? "" : ` ${position}%`}</small>
     {#if position !== null}<span class="meter" aria-hidden="true"><i style:width="{position}%"></i></span>{/if}

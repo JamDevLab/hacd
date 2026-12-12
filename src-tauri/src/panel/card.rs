@@ -33,7 +33,7 @@ pub struct Card {
     /// Own card name; empty = the entity's name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub label: String,
-    /// Custom: key of one of the UI's fixed icons; empty = default.
+    /// Key of one of the UI's fixed icons; empty = the type's default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub icon: String,
     /// Custom: `domain.service`.
@@ -48,6 +48,9 @@ pub struct Card {
     /// Climate and cover: a click opens a popup with all controls instead of switching or showing a small layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detail: bool,
+    /// Colour of the card while on (a key of `COLORS`); empty = the theme colour.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub color: String,
     /// Cover: quick positions in percent; empty = the UI's default 20/50/100.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub presets: Vec<u8>,
@@ -65,6 +68,10 @@ const MAX_TEXT: usize = 40;
 const MAX_DATA_KEYS: usize = 8;
 const MAX_DATA_TEXT: usize = 200;
 const MAX_PRESETS: usize = 6;
+/// Keys of the UI's card colours (`cardColors` in src/lib/cards/cards.ts).
+const COLORS: [&str; 8] = [
+    "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink",
+];
 pub const CAMERA_INTERVAL: std::ops::RangeInclusive<u32> = 5..=300;
 
 fn slug(s: &str, max: usize) -> bool {
@@ -89,6 +96,7 @@ impl Card {
             interval: 0,
             detail: false,
             presets: Vec::new(),
+            color: String::new(),
         }
     }
 
@@ -151,6 +159,12 @@ impl Card {
         if self.label.chars().count() > MAX_TEXT {
             return Err(format!("Label: at most {MAX_TEXT} characters."));
         }
+        if !self.icon.is_empty() && !slug(&self.icon, MAX_TEXT) {
+            return Err("Invalid icon.".into());
+        }
+        if !self.color.is_empty() && !COLORS.contains(&self.color.as_str()) {
+            return Err("Unknown card colour.".into());
+        }
         if self.presets.len() > MAX_PRESETS || self.presets.iter().any(|p| *p > 100) {
             return Err(format!(
                 "Presets: at most {MAX_PRESETS} values from 0 to 100."
@@ -168,9 +182,6 @@ impl Card {
     }
 
     fn check_custom(&self) -> Result<(), String> {
-        if !self.icon.is_empty() && !slug(&self.icon, MAX_TEXT) {
-            return Err("Invalid icon.".into());
-        }
         if self.data.len() > MAX_DATA_KEYS {
             return Err(format!("At most {MAX_DATA_KEYS} data fields."));
         }

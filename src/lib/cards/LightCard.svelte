@@ -6,7 +6,7 @@
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
   import LayerSwitch from "./LayerSwitch.svelte";
-  import { cardName, type Act } from "./cards";
+  import { cardName, iconOf, type Act } from "./cards";
   import { hsOf } from "./color";
   import type { Card, Entity } from "../types";
 
@@ -31,7 +31,7 @@
 
 <CardShell {on} {name} onmain={() => act("toggle")} layer={dimmable ? layer : undefined}>
   {#snippet tile()}
-    <Icon path={domainIcon(entity.domain)} size={22} />
+    <Icon path={iconOf(card, domainIcon(entity.domain))} size={22} />
     <span class="name">{name}</span>
     <small>{stateLabel(entity.state)}{dimmable && on ? ` ${percent}%` : ""}</small>
   {/snippet}
