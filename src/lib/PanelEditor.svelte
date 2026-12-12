@@ -42,6 +42,7 @@
     const card = await fresh(id, undefined, draft.cards.map((c) => c.id));
     if (!card) return;
     error = "";
+    snap();
     draft.cards.push(card);
     selected = card.id;
     remember(card);
@@ -51,29 +52,49 @@
     const old = draft.cards[i];
     const card = await fresh(old.entity, type, []);
     if (!card) return;
+    snap();
     draft.cards[i] = { ...card, id: old.id, label: old.label };
     remember(draft.cards[i]);
   }
 
   function setSize(card: Card, size: string) {
+    snap();
     [card.w, card.h] = size.split("x").map(Number);
   }
 
   function move(i: number, by: number) {
     const j = i + by;
     if (j < 0 || j >= draft.cards.length) return;
+    snap();
     [draft.cards[i], draft.cards[j]] = [draft.cards[j], draft.cards[i]];
+  }
+
+  // Undo: a snapshot of the draft before each structural change (not before every keystroke in a name).
+  let history = $state<PanelLayout[]>([]);
+  const snap = () => history.push($state.snapshot(draft) as PanelLayout);
+  function undo() {
+    const prev = history.pop();
+    if (prev) draft = prev;
+  }
+  function key(ev: KeyboardEvent) {
+    const typing = ev.target instanceof HTMLElement && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName);
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && !typing) {
+      ev.preventDefault();
+      undo();
+    }
   }
 
   let selected = $state("");
   const sel = $derived(draft.cards.find((c) => c.id === selected));
 
   function reorder(from: number, to: number) {
+    snap();
     const [card] = draft.cards.splice(from, 1);
     draft.cards.splice(to, 0, card);
   }
 
   function remove(i: number) {
+    snap();
     draft.cards.splice(i, 1);
     selected = draft.cards[Math.min(i, draft.cards.length - 1)]?.id ?? "";
   }
@@ -116,11 +137,11 @@
   });
 </script>
 
-<svelte:window ondragover={autoscroll} />
+<svelte:window ondragover={autoscroll} onkeydown={key} />
 
 <label class="cols">
   {t.panelColumns}
-  <select bind:value={draft.columns}>
+  <select value={draft.columns} onchange={(ev) => { snap(); draft.columns = Number(ev.currentTarget.value); }}>
     {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
   </select>
 </label>
@@ -170,6 +191,7 @@
 {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>
+  <button type="button" class="secondary" disabled={history.length === 0} onclick={undo}>{t.undo}</button>
   <button type="button" class="secondary" onclick={oncancel}>{t.cancel}</button>
 </div>
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}

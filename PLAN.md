@@ -43,11 +43,6 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Sensors:** disk and network interface selection, VPN sensor, update intervals under Advanced.
 - **Settings UI:** separate Quick panel, Tray and Dashboard pages, reworked Search page and examples, "Reset all settings", Disconnect.
 
-## Left for the 0.1.1 release
-
-- [ ] Test on real Windows and Linux (tray swap, sounds, cards, updater from 0.1.0).
-- [ ] Push, tag `v0.1.1`, let the release workflow run, check installers and `latest.json`.
-
 ## Known gaps
 
 - Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
@@ -60,7 +55,9 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - mDNS discovery, OAuth login, macOS.
-- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). The map opens in a popup (`PanelPopup.svelte`, reusable for other entities). Open: avatar marker (`entity_picture` through the HA client), accuracy circle, dragging.
+- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). The map opens in a popup (`PanelPopup.svelte`, reusable for other entities). Done since: dragging, zoom, live position, "updated X ago". Open: avatar marker (`entity_picture` through the HA client), accuracy circle.
+- Popups for camera and climate (detail mode for air conditioners), own card names, and the quick panel editor on the card preview (with undo) are done. Open: climate range mode (`target_temp_low`/`high`), custom cards with state display, slider and several actions.
+- Test on real Windows: popups, map, editor drag and drop, updater from 0.1.0.
 - Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
