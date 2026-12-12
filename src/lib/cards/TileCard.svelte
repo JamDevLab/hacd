@@ -7,7 +7,7 @@
   import { cardName, type Act } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, act, map = null }: { card: Card; entity: Entity; act: Act; map?: { distance: boolean } | null } = $props();
+  let { card, entity, act, map = false }: { card: Card; entity: Entity; act: Act; map?: boolean } = $props();
 </script>
 
 {#snippet body()}

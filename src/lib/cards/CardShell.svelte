@@ -32,12 +32,9 @@
 <div class="pcard shell {tone}" class:on bind:this={root}>
   <button type="button" class="main" onclick={onmain ?? (() => (open = !open))}>{@render tile()}</button>
   {#if layer}
-    {#if open}
-      <!-- A layer without a corner button is closed by tapping it (buttons inside keep their own action). -->
-      <div class="layer" role="presentation" onclick={(e) => !onmain && !(e.target as HTMLElement).closest("button") && (open = false)}>{@render layer()}</div>
-    {/if}
-    {#if onmain}<button type="button" class="corner" bind:this={menu} aria-expanded={open} aria-label={t.cardMenu(name)} onclick={() => (open = !open)}>
+    {#if open}<div class="layer">{@render layer()}</div>{/if}
+    <button type="button" class="corner" bind:this={menu} aria-expanded={open} aria-label={t.cardMenu(name)} onclick={() => (open = !open)}>
       <Icon path={open ? mdiClose : mdiDotsHorizontal} size={16} />
-    </button>{/if}
+    </button>
   {/if}
 </div>

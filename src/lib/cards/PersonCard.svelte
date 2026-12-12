@@ -8,7 +8,7 @@
   import { cardName } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, map = null }: { card: Card; entity: Entity; map?: { distance: boolean } | null } = $props();
+  let { card, entity, map = false }: { card: Card; entity: Entity; map?: boolean } = $props();
 
   const name = $derived(cardName(card, entity));
   const num = (v: unknown) => (typeof v === "number" ? v : null);
@@ -26,9 +26,7 @@
 </CardShell>
 
 {#snippet layer()}
-  {#if !map || !hasPosition || map.distance}
-    <div class="bar">{stateLabel(entity.state)}{map && distance ? ` · ${t.distanceHome(distance)}` : ""}</div>
-  {/if}
+  <div class="bar">{stateLabel(entity.state)}{map && distance ? ` · ${t.distanceHome(distance)}` : ""}</div>
   {#if map && hasPosition}
     <PersonMap cardId={card.id} />
   {:else}

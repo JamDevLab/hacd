@@ -115,9 +115,6 @@ pub struct Settings {
     /// Person cards show a map (tiles from openstreetmap.org); off because the tile server sees the area.
     #[serde(default)]
     pub person_map: bool,
-    /// Show the distance to home above the person map.
-    #[serde(default = "default_true")]
-    pub person_map_distance: bool,
     #[serde(default)]
     pub flyout_style: PopupStyle,
     #[serde(default)]
@@ -323,7 +320,6 @@ mod tests {
             dashboard_hide_on_blur: false,
             dashboard_keep_loaded: true,
             person_map: true,
-            person_map_distance: false,
             flyout_style: PopupStyle {
                 movable: true,
                 resizable: true,

@@ -17,7 +17,6 @@ pub struct StatusView {
     dashboard_enabled: bool,
     dashboard_keep_loaded: bool,
     person_map: bool,
-    person_map_distance: bool,
     tray_click: settings::TrayClick,
     tray_icon: settings::TrayIconStyle,
     autostart: bool,
@@ -53,7 +52,6 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,
         person_map: s.person_map,
-        person_map_distance: s.person_map_distance,
         tray_click: s.tray_click,
         tray_icon: s.tray_icon,
         // The OS is the source of truth (asked without holding a lock); unreadable means "off".
@@ -103,12 +101,10 @@ pub fn set_person_map(
     window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     enabled: bool,
-    distance: bool,
 ) -> Result<(), String> {
     require_main(&window)?;
     let mut s = lock(&state.settings);
     s.person_map = enabled;
-    s.person_map_distance = distance;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
 }

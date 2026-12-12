@@ -60,7 +60,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - mDNS discovery, OAuth login, macOS.
-- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). Open: a popup over the quick panel as an alternative to the in-card map (useful for other entities too), avatar marker (`entity_picture` through the HA client), accuracy circle, dragging.
+- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). Open: avatar marker (`entity_picture` through the HA client), accuracy circle, dragging.
 - Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
