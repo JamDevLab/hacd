@@ -6,6 +6,23 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-13
+
+### Geändert
+
+- Die Dashboard-URL darf eine andere Adresse als die Home-Assistant-URL sein (zum Beispiel deine lokale, während HA auf die externe URL eingestellt ist). Die Einstellungsseite zeigt nur eine Warnung.
+
+### Behoben
+
+- Anmeldung per Browser: Ein zweiter Versuch scheiterte, weil Home Assistant einen schon benutzten Namen für ein Langzeit-Token ablehnt. Jede Anmeldung nutzt jetzt einen neuen Namen, und eine Fehlermeldung zeigt den Grund von Home Assistant.
+- Anmeldung per Browser: Eine hängende oder fehlerhafte lokale Verbindung beendet die Anmeldung nicht mehr.
+
+### Sicherheit
+
+- `set_check_updates_on_start` prüft, dass der Aufruf aus dem Einstellungsfenster kommt.
+- Die Abfrage der externen IP begrenzt die gelesenen Bytes, auch ohne `Content-Length`-Header.
+- Der Signierschlüssel für Updates steht nur dem Build-Schritt des Release-Workflows zur Verfügung.
+
 ## [0.3.0] - 2026-12-13
 
 ### Hinzugefügt
@@ -119,7 +136,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1

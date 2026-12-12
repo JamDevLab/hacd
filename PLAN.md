@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.2.0 is released; 0.3.0 (card types, sensor history, browser login, mDNS, script sensors) is prepared as the first public preview. Last updated 2026-12-13.
+Status: 0.3.1 is released (card types, sensor history, browser login, mDNS, script sensors): the first public preview. Last updated 2026-12-13.
 
 ## Goal
 

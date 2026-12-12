@@ -6,6 +6,23 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-13
+
+### Changed
+
+- The dashboard URL may be another address than the Home Assistant URL (for example your local one while HA is set to its external URL). The settings page only shows a warning.
+
+### Fixed
+
+- Browser login: a second attempt failed because Home Assistant refuses a long-lived token name that is already used. Each login now uses a new name, and an error shows Home Assistant's reason.
+- Browser login: a stalled or broken local connection no longer ends the login.
+
+### Security
+
+- `set_check_updates_on_start` checks that it is called from the settings window.
+- The external IP lookup limits the bytes it reads, also without a `Content-Length` header.
+- The updater signing key is only available to the build step of the release workflow.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added
@@ -119,7 +136,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1
