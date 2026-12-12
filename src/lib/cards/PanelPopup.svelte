@@ -33,7 +33,7 @@
         {#if subtitle}<small>{subtitle}</small>{/if}
         {#if note}<small class="note">{note}</small>{/if}
       </div>
-      <button type="button" class="secondary icon" aria-label={t.dismiss} onclick={onclose}><Icon path={mdiClose} /></button>
+      <button type="button" class="close" aria-label={t.dismiss} onclick={onclose}><Icon path={mdiClose} /></button>
     </header>
     <div class="content">{@render children()}</div>
   </div>
@@ -78,6 +78,22 @@
   }
   .titles small {
     color: var(--muted);
+  }
+  .close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 50%;
+  }
+  .close:hover {
+    background: var(--border);
+    color: var(--fg);
   }
   .content {
     flex: 1;

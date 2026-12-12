@@ -1,8 +1,9 @@
 <script lang="ts">
   // Settings-window editor for the quick panel: columns and a list of cards. Rust validates on save.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp, mdiClose, mdiDragVertical } from "@mdi/js";
+  import { mdiArrowDown, mdiArrowUp, mdiClose } from "@mdi/js";
   import { onMount } from "svelte";
+  import PanelGrid from "./cards/PanelGrid.svelte";
   import { cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
   import { customIcons } from "./cards/customIcons";
   import EntityPicker from "./EntityPicker.svelte";
@@ -42,6 +43,7 @@
     if (!card) return;
     error = "";
     draft.cards.push(card);
+    selected = card.id;
     remember(card);
   }
 
@@ -63,26 +65,27 @@
     [draft.cards[i], draft.cards[j]] = [draft.cards[j], draft.cards[i]];
   }
 
-  let dragFrom = $state<number | null>(null);
-  let dragOver = $state<number | null>(null);
+  let selected = $state("");
+  const sel = $derived(draft.cards.find((c) => c.id === selected));
+
+  function reorder(from: number, to: number) {
+    const [card] = draft.cards.splice(from, 1);
+    draft.cards.splice(to, 0, card);
+  }
+
+  function remove(i: number) {
+    draft.cards.splice(i, 1);
+    selected = draft.cards[Math.min(i, draft.cards.length - 1)]?.id ?? "";
+  }
 
   // The webview does not scroll while dragging, so nudge the page when the pointer nears its top or bottom edge.
   function autoscroll(ev: DragEvent) {
-    if (dragFrom === null) return;
     const area = document.querySelector("main");
     if (!area) return;
     const { top, bottom } = area.getBoundingClientRect();
     const EDGE = 60;
     if (ev.clientY < top + EDGE) area.scrollBy(0, -20);
     else if (ev.clientY > bottom - EDGE) area.scrollBy(0, 20);
-  }
-
-  function drop(to: number) {
-    if (dragFrom !== null && dragFrom !== to) {
-      const [card] = draft.cards.splice(dragFrom, 1);
-      draft.cards.splice(to, 0, card);
-    }
-    dragFrom = dragOver = null;
   }
 
   async function save() {
@@ -121,58 +124,48 @@
     {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
   </select>
 </label>
-<ul>
-  {#each draft.cards as c, i (c.id)}
-    {@const e = entityOf(c)}
-    {@const name = cardName(c, e)}
-    <li
-      class:over={dragOver === i && dragFrom !== i}
-      ondragover={(ev) => { if (dragFrom !== null) { ev.preventDefault(); dragOver = i; } }}
-      ondrop={(ev) => { ev.preventDefault(); drop(i); }}
-    >
-      <div class="line">
-        <span
-          class="grip"
-          role="presentation"
-          draggable="true"
-          title={t.dragToReorder}
-          ondragstart={(ev) => { dragFrom = i; ev.dataTransfer?.setData("text/plain", c.id); }}
-          ondragend={() => (dragFrom = dragOver = null)}
-        ><Icon path={mdiDragVertical} /></span>
-        <Icon path={domainIcon(e.domain)} />
-        <input class="name" bind:value={c.label} placeholder={e.name} aria-label={t.cardName} maxlength="40" />
-        <button type="button" class="secondary mini" aria-label={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
-        <button type="button" class="secondary mini" aria-label={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
-        <button type="button" class="secondary mini" aria-label={t.removeCard(name)} onclick={() => draft.cards.splice(i, 1)}><Icon path={mdiClose} /></button>
-      </div>
-      <div class="line">
-        <small class="id">{c.entity}</small>
-      </div>
-      <div class="line">
-        <select aria-label={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
-          {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
+<p class="hint">{t.editHint}</p>
+<div class="stage">
+  <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = id), onmove: reorder }} />
+</div>
+{#if sel}
+  {@const c = sel}
+  {@const e = entityOf(c)}
+  {@const i = draft.cards.indexOf(c)}
+  {@const name = cardName(c, e)}
+  <section class="detail" aria-label={name}>
+    <div class="line">
+      <Icon path={domainIcon(e.domain)} />
+      <small class="id">{c.entity}</small>
+      <button type="button" class="secondary mini" aria-label={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
+      <button type="button" class="secondary mini" aria-label={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
+      <button type="button" class="secondary mini" aria-label={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiClose} /></button>
+    </div>
+    <input bind:value={c.label} placeholder={e.name} aria-label={t.cardName} maxlength="40" />
+    <div class="line">
+      <select aria-label={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
+        {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
+      </select>
+      <select aria-label={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
+        {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
+      </select>
+    </div>
+    {#if c.type === "custom"}
+      <div class="form">
+        <select aria-label={t.customIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
+          <option value="">{t.customIcons[""]}</option>
+          {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
         </select>
-        <select aria-label={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
-          {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
-        </select>
+        <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} />
+        <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} />
       </div>
-      {#if c.type === "custom"}
-        <div class="form">
-          <select aria-label={t.customIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
-            <option value="">{t.customIcons[""]}</option>
-            {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
-          </select>
-          <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} />
-          <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} />
-        </div>
-      {:else if c.type === "climate"}
-        <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
-      {:else if c.type === "camera"}
-        <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
-      {/if}
-    </li>
-  {/each}
-</ul>
+    {:else if c.type === "climate"}
+      <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
+    {:else if c.type === "camera"}
+      <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
+    {/if}
+  </section>
+{/if}
 <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
 {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
 <div class="actions">
@@ -182,29 +175,27 @@
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 
 <style>
-  .grip {
-    cursor: grab;
-    display: inline-flex;
-    opacity: 0.6;
-  }
-  li.over {
-    box-shadow: 0 -2px 0 var(--accent, currentColor);
-  }
   .cols {
     margin-bottom: var(--space-2);
     max-width: 120px;
   }
-  ul {
-    list-style: none;
-    margin: 0 0 var(--space-2);
-    padding: 0;
+  .stage {
+    max-width: 460px;
+    margin-bottom: var(--space-2);
   }
-  li {
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: 460px;
     margin-bottom: var(--space-2);
     padding: var(--space-2);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
+  }
+  .detail .line {
+    margin-top: 0;
   }
   .id {
     flex: 1;
@@ -227,10 +218,6 @@
   .form input,
   .form select {
     flex: 1 1 140px;
-    min-width: 0;
-  }
-  .name {
-    flex: 1;
     min-width: 0;
   }
   .mini {

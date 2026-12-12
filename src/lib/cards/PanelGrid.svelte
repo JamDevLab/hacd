@@ -1,6 +1,6 @@
 <script lang="ts">
   // The quick panel grid: one CSS grid, cards placed in order with their column/row spans.
-  import { missing, type Value } from "./cards";
+  import { cardName, missing, type Value } from "./cards";
   import "./cards.css";
   import CameraCard from "./CameraCard.svelte";
   import ClimateCard from "./ClimateCard.svelte";
@@ -10,23 +10,43 @@
   import TileCard from "./TileCard.svelte";
   import type { Entity, PanelLayout } from "../types";
 
-  let { layout, entities, pending = [], map = false, onpopup, onaction }: {
+  let { layout, entities, pending = [], map = false, editor, onpopup, onaction }: {
     layout: PanelLayout;
     entities: Entity[];
     pending?: string[];
     map?: boolean;
+    /** Settings editor: cards become selectable and draggable instead of working. */
+    editor?: { selected: string; onselect: (id: string) => void; onmove: (from: number, to: number) => void };
     onpopup?: (cardId: string) => void;
     onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
 
   const byId = $derived(new Map(entities.map((e) => [e.entity_id, e])));
+  let dragFrom = $state<number | null>(null);
+  let dragOver = $state<number | null>(null);
+
+  function drop(to: number) {
+    if (dragFrom !== null && dragFrom !== to) editor?.onmove(dragFrom, to);
+    dragFrom = dragOver = null;
+  }
 </script>
 
 <div class="grid" style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))">
-  {#each layout.cards as card (card.id)}
+  {#each layout.cards as card, i (card.id)}
     {@const entity = byId.get(card.entity) ?? missing(card.entity)}
     {@const act = (action: string, value?: Value) => onaction(card.id, action, value)}
-    <div class="cell" class:pending={pending.includes(card.id)} style:grid-column="span {Math.min(card.w, layout.columns)}" style:grid-row="span {card.h}">
+    <div
+      class="cell"
+      class:pending={pending.includes(card.id)}
+      class:over={dragOver === i && dragFrom !== i}
+      style:grid-column="span {Math.min(card.w, layout.columns)}"
+      style:grid-row="span {card.h}"
+      role="presentation"
+      ondragover={(ev) => { if (editor && dragFrom !== null) { ev.preventDefault(); dragOver = i; } }}
+      ondrop={(ev) => { ev.preventDefault(); drop(i); }}
+    >
+      <!-- inert: while editing, a click selects the card and never switches a real device -->
+      <div class="face" inert={!!editor}>
       {#if card.type === "light"}
         <LightCard {card} {entity} {act} />
       {:else if card.type === "cover"}
@@ -39,6 +59,20 @@
         <CustomCard {card} {entity} {act} />
       {:else}
         <TileCard {card} {entity} {act} {map} {onpopup} />
+      {/if}
+      </div>
+      {#if editor}
+        <button
+          type="button"
+          class="pick"
+          class:selected={editor.selected === card.id}
+          aria-pressed={editor.selected === card.id}
+          aria-label={cardName(card, entity)}
+          draggable="true"
+          onclick={() => editor.onselect(card.id)}
+          ondragstart={(ev) => { dragFrom = i; ev.dataTransfer?.setData("text/plain", card.id); }}
+          ondragend={() => (dragFrom = dragOver = null)}
+        ></button>
       {/if}
     </div>
   {/each}
@@ -53,6 +87,31 @@
   .cell {
     min-width: 0;
     position: relative;
+  }
+  .face {
+    height: 100%;
+  }
+  .pick {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 0;
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    cursor: grab;
+  }
+  .pick:hover {
+    border-color: var(--border);
+  }
+  .pick.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .cell.over {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+    border-radius: 12px;
   }
   /* Waiting for HA: a small spinner in the bottom corner and a slightly dimmed card. */
   .cell.pending {
