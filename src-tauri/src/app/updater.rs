@@ -112,7 +112,12 @@ pub async fn install_update(app: AppHandle, window: tauri::WebviewWindow) -> Res
 }
 
 #[tauri::command]
-pub fn set_check_updates_on_start(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+pub fn set_check_updates_on_start(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let mut s = lock(&state.settings);
     s.check_updates_on_start = enabled;
     s.save(&state.settings_path)

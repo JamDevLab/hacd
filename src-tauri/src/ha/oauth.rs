@@ -57,10 +57,10 @@ pub async fn wait_for_code(listener: TcpListener, state: &str) -> Result<String,
         loop {
             let (mut sock, _) = listener.accept().await.ok()?;
             let mut buf = vec![0u8; 4096];
-            let n = timeout(STEP_TIMEOUT, sock.read(&mut buf))
-                .await
-                .ok()?
-                .ok()?;
+            // A stalled or broken stranger must not end the login: drop it and keep listening.
+            let Ok(Ok(n)) = timeout(STEP_TIMEOUT, sock.read(&mut buf)).await else {
+                continue;
+            };
             let code = code_from_request(&String::from_utf8_lossy(&buf[..n]), state);
             let (status, body) = if code.is_some() {
                 ("200 OK", PAGE)

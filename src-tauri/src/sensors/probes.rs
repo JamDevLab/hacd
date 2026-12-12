@@ -59,7 +59,16 @@ pub async fn external_ip() -> Option<IpAddr> {
     if !resp.status().is_success() || resp.content_length().unwrap_or(0) > 100 {
         return None;
     }
-    parse_ip(&resp.text().await.ok()?)
+    // Content-Length can be absent (chunked), so cap what is actually read.
+    let mut resp = resp;
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.ok()? {
+        body.extend_from_slice(&chunk);
+        if body.len() > 100 {
+            return None;
+        }
+    }
+    parse_ip(&String::from_utf8_lossy(&body))
 }
 
 #[cfg(test)]
