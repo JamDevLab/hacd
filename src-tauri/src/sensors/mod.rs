@@ -45,7 +45,7 @@ const fn def(id: &'static str, group: Group, default_on: bool) -> SensorDef {
 
 /// Everything the user can switch, in display order. Only the first three were there before M6
 /// and stay on by default; everything else is opt-in.
-pub const CATALOG: [SensorDef; 22] = [
+pub const CATALOG: [SensorDef; 23] = [
     def("cpu_usage", Group::System, true),
     def("memory_usage", Group::System, true),
     def("last_boot", Group::System, true),
@@ -58,6 +58,7 @@ pub const CATALOG: [SensorDef; 22] = [
     def("local_ip", Group::Network, false),
     def("network_received", Group::Network, false),
     def("network_sent", Group::Network, false),
+    def("vpn_active", Group::Network, false),
     def("idle_time", Group::HomeOffice, false),
     def("user_active", Group::HomeOffice, false),
     def("camera_in_use", Group::HomeOffice, false),

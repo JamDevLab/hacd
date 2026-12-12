@@ -18,6 +18,8 @@ Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf
 
 Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht.
 
+Der Sensor **VPN aktiv** ist an, wenn eine Netzwerkschnittstelle am Namen wie ein VPN aussieht (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` oder mit `vpn` im Namen; Windows: VPN, TAP, TUN, WireGuard, OpenVPN oder Wintun im Adapternamen). Ob die Verbindung steht, sieht er nicht: Ein Adapter, der im getrennten Zustand installiert bleibt, zählt als aktiv.
+
 Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleibt nicht verfügbar, wenn nichts gefunden wird): Die CPU-Temperatur nutzt die Temperatursensoren des Betriebssystems (Linux hwmon, etwa k10temp oder coretemp; unter Windows braucht das oft Administratorrechte oder zeigt nichts). GPU-Temperatur und -Last nutzen sysfs bei AMD unter Linux und `nvidia-smi` bei NVIDIA unter Linux und Windows (wird nur gestartet, solange der Sensor an ist, und nach 5 Sekunden beendet). Es werden keine Treiber oder Dienste installiert. AMD- und Intel-GPUs unter Windows werden noch nicht unterstützt.
 
 Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attributen `media_title`, `media_artist`, `media_album`, `app` und `media_duration` (Sekunden). Windows: die Mediensitzung des Systems. Linux: jeder MPRIS-Player auf dem Session-Bus. Er wird alle paar Sekunden geprüft.

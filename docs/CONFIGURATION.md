@@ -18,6 +18,8 @@ The **active window** sensor sends the title of the focused window (cut at 255 c
 
 Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside.
 
+The **VPN active** sensor is on when a network interface looks like a VPN by its name (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` or containing `vpn`; Windows: VPN, TAP, TUN, WireGuard, OpenVPN or Wintun in the adapter name). It cannot see whether the link is up, so an adapter that stays installed while disconnected counts as active.
+
 Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.

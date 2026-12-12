@@ -16,6 +16,16 @@ pub fn local_ip_sensor(ip: Ipv4Addr) -> Sensor {
     )
 }
 
+pub fn vpn_sensor(active: bool) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        "vpn_active",
+        "VPN active",
+        "mdi:vpn",
+        json!(active),
+    )
+}
+
 pub fn rate_sensors(r: &NetRates) -> Vec<Sensor> {
     let rate = |id, name, icon, kbps: f64| {
         Sensor::new(
@@ -53,6 +63,13 @@ mod tests {
         let s = local_ip_sensor(Ipv4Addr::new(192, 168, 1, 20));
         assert_eq!(s.state, json!("192.168.1.20"));
         assert_eq!(s.state_class, None);
+    }
+
+    #[test]
+    fn vpn_is_a_binary_sensor() {
+        let s = vpn_sensor(true);
+        assert_eq!(s.unique_id, "vpn_active");
+        assert_eq!(s.state, json!(true));
     }
 
     #[test]

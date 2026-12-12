@@ -17,6 +17,28 @@ pub trait NetworkInfo: Send {
     fn rates(&mut self) -> Option<NetRates>;
     /// Counts only this interface from now on; empty = all non-loopback interfaces.
     fn select(&mut self, interface: &str);
+    /// A VPN-looking interface exists.
+    fn vpn_active(&mut self) -> bool;
+}
+
+/// shortcut: judged by interface name only and sysinfo reports no link state, so a leftover
+/// adapter (Windows keeps TAP/WireGuard adapters) counts as active; upgrade to the OS adapter status if that bites.
+fn is_vpn_name(name: &str, windows: bool) -> bool {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains("vpn") {
+        return true;
+    }
+    if windows {
+        // TAP and TUN stay case-sensitive so "Teredo Tunneling" does not match.
+        name.contains("TAP")
+            || name.contains("TUN")
+            || lower.contains("wireguard")
+            || lower.contains("wintun")
+    } else {
+        ["tun", "tap", "wg", "ppp", "ipsec"]
+            .iter()
+            .any(|p| lower.starts_with(p))
+    }
 }
 
 /// Interface names `select` accepts (no loopback).
@@ -83,6 +105,13 @@ impl SysinfoNetwork {
 }
 
 impl NetworkInfo for SysinfoNetwork {
+    fn vpn_active(&mut self) -> bool {
+        self.networks.refresh(true);
+        self.networks
+            .keys()
+            .any(|n| is_vpn_name(&n.to_string_lossy(), cfg!(windows)))
+    }
+
     fn select(&mut self, interface: &str) {
         self.interface = interface.into();
     }
@@ -113,6 +142,7 @@ impl NetworkInfo for SysinfoNetwork {
 pub struct MockNetwork {
     pub ip: Option<Ipv4Addr>,
     pub rates: Option<NetRates>,
+    pub vpn: bool,
 }
 
 #[cfg(test)]
@@ -126,6 +156,10 @@ impl NetworkInfo for MockNetwork {
     }
 
     fn select(&mut self, _interface: &str) {}
+
+    fn vpn_active(&mut self) -> bool {
+        self.vpn
+    }
 }
 
 #[cfg(test)]
@@ -144,6 +178,28 @@ mod tests {
         assert!(is_loopback("Loopback Pseudo-Interface 1"));
         assert!(!is_loopback("eth0"));
         assert!(!is_loopback("Ethernet"));
+    }
+
+    #[test]
+    fn vpn_names() {
+        for n in ["tun0", "tap1", "wg0", "ppp0", "ipsec0", "NordVPN-lan"] {
+            assert!(is_vpn_name(n, false), "{n}");
+        }
+        for n in ["eth0", "wlan0", "docker0", "br-tunnel", "lo"] {
+            assert!(!is_vpn_name(n, false), "{n}");
+        }
+        for n in [
+            "TAP-Windows Adapter V9",
+            "Wintun Userspace Tunnel",
+            "WireGuard Tunnel",
+            "OpenVPN Data Channel Offload",
+            "TUN Adapter",
+        ] {
+            assert!(is_vpn_name(n, true), "{n}");
+        }
+        for n in ["Ethernet", "Wi-Fi", "Teredo Tunneling Pseudo-Interface"] {
+            assert!(!is_vpn_name(n, true), "{n}");
+        }
     }
 
     #[test]

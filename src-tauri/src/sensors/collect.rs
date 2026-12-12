@@ -4,7 +4,7 @@ use super::SensorToggles;
 use super::desktop::{active_window_sensor, audio_playing_sensor, locked_sensor, volume_sensors};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
-use super::network::{local_ip_sensor, rate_sensors};
+use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
 use super::power::battery_sensors;
 use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
 use super::system::{disk_sensor, system_sensors};
@@ -90,6 +90,9 @@ impl Sources {
             }
             if wants(&["network_received", "network_sent"]) {
                 out.extend(self.network.rates().iter().flat_map(rate_sensors));
+            }
+            if wants(&["vpn_active"]) {
+                out.push(vpn_sensor(self.network.vpn_active()));
             }
             if wants(&["idle_time", "user_active"])
                 && let Ok(secs) = self.idle.idle_seconds()
@@ -195,6 +198,7 @@ mod tests {
                     received_kbps: 1.0,
                     sent_kbps: 2.0,
                 }),
+                vpn: false,
             }),
             presence: Box::new(MockPresence {
                 camera: Some(true),
