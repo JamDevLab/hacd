@@ -171,9 +171,9 @@ media_player:
 
 The volume slider works but shows no current value: `universal` copies `volume_level` from another entity unchanged and expects 0-1, while the sensor is 0-100.
 
-## Favorites and quick panel
+## Quick panel
 
-The quick panel is a grid of cards. Edit it on the Overview page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1, 2x1, 2x2), order (up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The Overview list shows the switchable entities of the cards (the "favorites"): lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1, 2x1, 2x2), order (up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The list there shows the switchable entities of the cards: lights, switches, fans, covers, media players, automations, input booleans get a switch; scenes, scripts and buttons an "Activate" button. The same entities come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
 
 | Card type | Shows and does |
 |---|---|
@@ -195,9 +195,9 @@ Linux: some tray implementations (AppIndicator) open the menu on left click and 
 
 ## Search overlay
 
-Press `Ctrl+Shift+H` (changeable or off on the Hotkeys page) to search all supported entities by name or id. Arrow keys select, Enter switches, Escape closes. With an empty search the favorites come first. On Linux global hotkeys work on X11 only.
+Press `Ctrl+Shift+H` (changeable or off on the Hotkeys page) to search all supported entities by name or id. Arrow keys select, Enter switches, Escape closes. With an empty search the switchable entities of the quick panel come first. On Linux global hotkeys work on X11 only.
 
-Search page: tick domains to limit the list, and use the entity filter to hide single entities ("Hide these entities") or to list only some ("Show only these entities"). Entries are entity ids (`light.desk`) or patterns with `*` (`light.kitchen_*`, `switch.*`). Favorites always show; hotkeys are not affected. Mode "Off" keeps the list but ignores it.
+Search page: the entity filter hides single entities ("Hide these entities") or lists only some ("Show only these entities"). Entries are entity ids (`light.desk`) or patterns with `*` (`light.kitchen_*`, `switch.*`); edit them in place, delete or add them, or click an example. The quick panel entities always show; hotkeys are not affected. Mode "Off" keeps the list but ignores it.
 
 ## Hotkeys
 
@@ -207,19 +207,23 @@ On Linux, global hotkeys work on X11 only, not on Wayland.
 
 ## Dashboard
 
-Optional (Settings, "Dashboard", off by default): a window at the tray icon that shows your Home Assistant dashboard. It is its own small window: tray menu "Dashboard" or the dashboard button in the quick panel opens it, the same again or losing focus (optional) hides it. Hiding keeps the page loaded, so reopening is instant.
+Optional (Settings, "Dashboard" page, off by default): a window at the tray icon that shows your Home Assistant dashboard. It is its own small window: tray menu "Dashboard" or the dashboard button in the quick panel opens it, the same again or losing focus (optional) hides it. Hiding keeps the page loaded, so reopening is instant.
 
 - Login: the normal Home Assistant login page. Tick "Keep me logged in"; the session stays in the app's webview profile.
 - URL: empty opens the HA start page. Use a path on the same host, for example `/lovelace/pc` for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
 - Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
-- Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open. The window size is remembered.
+- Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open, unless "Keep the dashboard loaded in the background" is on (faster opening, more memory). The window size is remembered.
 - Window style: see "Moving and resizing popups" below. By default there is no title bar and the window can not be resized.
 
 ## Moving and resizing popups
 
-Settings, "Tray & Dashboard", "Popup windows": the quick panel and the dashboard open at the tray icon. On some desktops (for example Ubuntu with the panel at the top) that spot is wrong, so each window has two options, both off by default:
+Settings, "Quick panel" and "Dashboard" pages, section "Window": the quick panel and the dashboard open at the tray icon. On some desktops (for example Ubuntu with the panel at the top) that spot is wrong, so each window has two options, both off by default:
 
 - Movable: the quick panel is dragged by its header, the dashboard gets a normal title bar. The last position is remembered and used instead of the tray position. If it is no longer on a connected monitor, the tray position is used again.
 - Resizable: the window can be resized at its edges and the last size is remembered (the dashboard size fields above follow it).
 
 "Reset position and size" forgets both and closes the window; it reopens at the default. Popups still close (quick panel) or hide (dashboard, if "hide on focus loss" is on) when they lose focus; dragging by the title bar or header keeps the focus.
+
+## Reset all settings
+
+Info page, "Reset all settings" (with a confirmation): sets every setting back to its default and restarts the app. The Home Assistant URL, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.

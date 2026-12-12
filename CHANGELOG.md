@@ -8,6 +8,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Own Quick panel, Tray and Dashboard pages in the settings; new option "Keep the dashboard loaded in the background" (faster opening, more memory).
+- Info page: "Reset all settings" with confirmation; keeps the connection and registration, then restarts.
+- PC commands: the Example popup has tabs per command group (basic, volume and media, open URL, custom program, play sound).
+- Search page: pattern list is editable in place, example patterns can be added with a click, short explanation of `*`.
 - The quick panel is larger by default (460 x 640 px).
 - Quick panel cards: new switch cards are 2 wide, camera cards 3 x 2; sizes 3x1 and 3x2 can be chosen.
 - Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
@@ -23,12 +27,16 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - A system notification names the error when the sensors or the push channel stop working (can be switched off under General). The tray menu no longer grows wide with long error texts; the full text is in the tray tooltip.
 - Quick panel and dashboard can optionally be moved and resized (Tray page, off by default). Position and size are remembered, with a reset button.
 - Search overlay: optional entity filter (hide or show only listed entities, ids or `*` patterns).
-- The quick panel shows typed cards on a grid of 2 to 6 columns (up to 24 cards, sizes up to 3x3): entity, button, switch, person, light (brightness slider), cover (open, stop, close, position), climate (target temperature and mode), camera (still image, reloaded every 5 to 300 seconds while the panel is open) and custom (one allowlisted service call). Edit them on the Overview page: type, size, order, columns.
+- The quick panel shows typed cards on a grid of 2 to 6 columns (up to 24 cards, sizes up to 3x3): entity, button, switch, person, light (brightness slider), cover (open, stop, close, position), climate (target temperature and mode), camera (still image, reloaded every 5 to 300 seconds while the panel is open) and custom (one allowlisted service call). Edit them on the Quick panel page: type, size, order, columns.
 - Every service call from the app now passes one allowlist of domains and services. Custom cards cannot call anything else and cannot choose a target.
 - The favorites list now follows the quick panel cards (their switchable entities) and is migrated into plain 1x1 entity cards on first start.
 
 ### Changed
 
+- Sensors page: the drive and interface selects sit inline in the sensor row.
+- The quick panel editor and its window options moved from Overview and Tray to the new Quick panel page; "favorites" wording is gone from the settings.
+- PC commands page: shorter labels and a cleaner row layout.
+- Search page: the domain selection is removed (the entity filter replaces it); stored domain settings still apply.
 - A second click on the tray icon while the quick panel is open closes it and opens the dashboard (if enabled).
 - The dashboard window can no longer be resized unless "Resizable" is on.
 - License is now Apache-2.0 (previously AGPL-3.0-or-later). The contributor license agreement is dropped; contributions are accepted under Apache-2.0, section 5. Release 0.1.0 stays under the AGPL.

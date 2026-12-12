@@ -8,6 +8,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Eigene Seiten Schnellzugriff, Tray und Dashboard in den Einstellungen; neue Option „Dashboard im Hintergrund geladen halten“ (öffnet schneller, braucht mehr Speicher).
+- Seite Info: „Alle Einstellungen zurücksetzen“ mit Rückfrage; behält Verbindung und Registrierung, startet danach neu.
+- PC-Befehle: Das Beispiel-Fenster hat Reiter je Befehlsgruppe (Basis, Lautstärke und Medien, URL öffnen, eigenes Programm, Sound abspielen).
+- Seite Suche: Die Musterliste ist direkt bearbeitbar, Beispielmuster lassen sich per Klick hinzufügen, kurze Erklärung zu `*`.
 - Der Schnellzugriff ist standardmäßig größer (460 x 640 px).
 - Der zweite Tray-Klick tauscht die Popups in beide Richtungen: Ist das Dashboard das Linksklick-Ziel, schließt er das Dashboard und öffnet den Schnellzugriff.
 - Karten im Schnellzugriff: neue Schalter-Karten sind 2 breit, Kamera-Karten 3 x 2; die Größen 3x1 und 3x2 sind wählbar.
@@ -23,12 +27,16 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Bei Verbindungsproblemen (Sensoren oder Push-Kanal) erscheint eine Benachrichtigung mit dem Fehler; abschaltbar unter Allgemein. Das Tray-Menü wird bei langen Fehlertexten nicht mehr extrem breit, den vollen Text zeigt der Tooltip.
 - Schnellzugriff und Dashboard lassen sich optional verschieben und in der Größe ändern (Seite Tray, standardmäßig aus). Position und Größe werden gemerkt, mit Zurücksetzen-Knopf.
 - Suche: optionaler Entitätsfilter (gelistete Entitäten ausblenden oder nur diese anzeigen, IDs oder Muster mit `*`).
-- Der Schnellzugriff zeigt Karten verschiedener Typen auf einem Raster mit 2 bis 6 Spalten (bis zu 24 Karten, Größen bis 3x3): Entität, Taste, Schalter, Person, Licht (Helligkeitsregler), Rollladen (auf, stopp, zu, Position), Klima (Solltemperatur und Modus), Kamera (Standbild, alle 5 bis 300 Sekunden neu geladen, solange der Schnellzugriff offen ist) und Eigene Aktion (ein erlaubter Dienstaufruf). Bearbeiten auf der Seite Übersicht: Typ, Größe, Reihenfolge, Spalten.
+- Der Schnellzugriff zeigt Karten verschiedener Typen auf einem Raster mit 2 bis 6 Spalten (bis zu 24 Karten, Größen bis 3x3): Entität, Taste, Schalter, Person, Licht (Helligkeitsregler), Rollladen (auf, stopp, zu, Position), Klima (Solltemperatur und Modus), Kamera (Standbild, alle 5 bis 300 Sekunden neu geladen, solange der Schnellzugriff offen ist) und Eigene Aktion (ein erlaubter Dienstaufruf). Bearbeiten auf der Seite Schnellzugriff: Typ, Größe, Reihenfolge, Spalten.
 - Jeder Dienstaufruf der App läuft jetzt durch eine Positivliste aus Domains und Diensten. Eigene Aktionen können nichts anderes aufrufen und kein Ziel wählen.
 - Die Favoritenliste folgt jetzt den Karten des Schnellzugriffs (deren schaltbare Entitäten) und wird beim ersten Start in einfache 1x1-Entitätskarten übernommen.
 
 ### Geändert
 
+- Sensorseite: Laufwerk- und Schnittstellenauswahl stehen direkt in der Sensorzeile.
+- Der Editor des Schnellzugriffs und seine Fensteroptionen sind von Übersicht und Tray auf die neue Seite Schnellzugriff gewandert; „Favoriten“ kommt in den Einstellungen nicht mehr vor.
+- Seite PC-Befehle: kürzere Bezeichnungen und saubereres Zeilenlayout.
+- Seite Suche: Die Bereichsauswahl entfällt (der Entitätsfilter ersetzt sie); gespeicherte Bereiche gelten weiter.
 - Ein zweiter Klick auf das Tray-Symbol bei offenem Schnellzugriff schließt ihn und öffnet das Dashboard (falls aktiviert).
 - Das Dashboard-Fenster lässt sich nur noch skalieren, wenn „Größe änderbar“ an ist.
 - Die Lizenz ist jetzt Apache-2.0 (vorher AGPL-3.0-or-later). Die Beitragsvereinbarung (CLA) entfällt; Beiträge werden unter Apache-2.0, Abschnitt 5, angenommen. Version 0.1.0 bleibt unter der AGPL.

@@ -1,0 +1,90 @@
+<script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import { onMount } from "svelte";
+  import PopupStyleCard from "./PopupStyleCard.svelte";
+  import { t } from "./i18n";
+  import type { Info } from "./types";
+
+  let { info }: { info: Info } = $props();
+
+  type Config = { enabled: boolean; url: string; hide_on_blur: boolean; width: number; height: number };
+  let cfg = $state<Config>({ enabled: false, url: "", hide_on_blur: true, width: 800, height: 600 });
+  /* svelte-ignore state_referenced_locally */
+  let keepLoaded = $state(info.dashboard_keep_loaded);
+  let error = $state("");
+  let saved = $state(false);
+
+  const load = () => invoke<Config>("get_dashboard_config").then((c) => (cfg = c));
+
+  async function save(event: Event) {
+    event.preventDefault();
+    error = "";
+    saved = false;
+    try {
+      await invoke("set_dashboard_config", { config: cfg });
+      saved = true;
+    } catch (e) {
+      error = t.dashboardErrors[String(e)] ?? String(e);
+    }
+  }
+
+  onMount(() => {
+    load();
+  });
+</script>
+
+<h1>{t.dashboard}</h1>
+
+<section class="card">
+  <form onsubmit={save}>
+    <label class="check">
+      <input type="checkbox" bind:checked={cfg.enabled} />
+      {t.dashboardEnable}
+    </label>
+    <label>
+      {t.dashboardUrl}
+      <input bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
+      <small>{t.dashboardUrlHint}</small>
+    </label>
+    <label class="check">
+      <input type="checkbox" bind:checked={cfg.hide_on_blur} />
+      {t.dashboardHideOnBlur}
+    </label>
+    <label>
+      {t.dashboardSize}
+      <span class="size">
+        <input type="number" min="320" max="4000" bind:value={cfg.width} aria-label={t.width} />×
+        <input type="number" min="240" max="4000" bind:value={cfg.height} aria-label={t.height} />
+      </span>
+    </label>
+    <small>{t.dashboardLoginHint}</small>
+    <div><button type="submit">{t.save}</button></div>
+    {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+    {#if saved}<p role="status">{t.saved}</p>{/if}
+  </form>
+</section>
+
+<PopupStyleCard popup="dashboard" onreset={load}>
+  <label class="check">
+    <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_dashboard_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
+    {t.dashboardKeepLoaded}
+  </label>
+  <small>{t.dashboardKeepLoadedHint}</small>
+</PopupStyleCard>
+
+<style>
+  .size {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+  .size input {
+    width: 6em;
+  }
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 480px;
+  }
+</style>

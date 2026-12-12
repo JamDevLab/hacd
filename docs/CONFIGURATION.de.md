@@ -171,9 +171,9 @@ media_player:
 
 Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal` übernimmt `volume_level` unverändert aus einer anderen Entität und erwartet 0-1, der Sensor liefert aber 0-100.
 
-## Favoriten und Schnellzugriff
+## Schnellzugriff
 
-Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Übersicht („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1, 2x1, 2x2), Reihenfolge (hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste in der Übersicht zeigt die schaltbaren Entitäten der Karten („Favoriten“): Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1, 2x1, 2x2), Reihenfolge (hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Liste dort zeigt die schaltbaren Entitäten der Karten: Lampen, Schalter, Ventilatoren, Rollläden, Mediaplayer, Automationen und Input-Booleans bekommen einen Schalter, Szenen, Skripte und Buttons einen „Aktivieren“-Button. Dieselben Entitäten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
 
 | Kartentyp | Zeigt und tut |
 |---|---|
@@ -195,9 +195,9 @@ Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das M
 
 ## Suche
 
-Mit `Strg+Umschalt+H` (auf der Seite Hotkeys änderbar oder abschaltbar) suchst du alle unterstützten Entitäten nach Name oder ID. Pfeiltasten wählen aus, Enter schaltet, Escape schließt. Bei leerer Suche stehen die Favoriten oben. Unter Linux funktionieren globale Hotkeys nur mit X11.
+Mit `Strg+Umschalt+H` (auf der Seite Hotkeys änderbar oder abschaltbar) suchst du alle unterstützten Entitäten nach Name oder ID. Pfeiltasten wählen aus, Enter schaltet, Escape schließt. Bei leerer Suche stehen die schaltbaren Entitäten des Schnellzugriffs oben. Unter Linux funktionieren globale Hotkeys nur mit X11.
 
-Auf der Seite Suche begrenzt du die Bereiche und kannst mit dem Entitätsfilter einzelne Entitäten ausblenden („Diese Entitäten ausblenden“) oder nur bestimmte anzeigen („Nur diese Entitäten anzeigen“). Einträge sind Entitäts-IDs (`light.desk`) oder Muster mit `*` (`light.kitchen_*`, `switch.*`). Favoriten werden immer angezeigt, Hotkeys sind nicht betroffen. Modus „Aus“ behält die Liste, ignoriert sie aber.
+Auf der Seite Suche kannst du mit dem Entitätsfilter einzelne Entitäten ausblenden („Diese Entitäten ausblenden“) oder nur bestimmte anzeigen („Nur diese Entitäten anzeigen“). Einträge sind Entitäts-IDs (`light.desk`) oder Muster mit `*` (`light.kitchen_*`, `switch.*`); du bearbeitest sie direkt in der Liste, löschst oder fügst welche hinzu oder klickst ein Beispiel an. Die Entitäten des Schnellzugriffs werden immer angezeigt, Hotkeys sind nicht betroffen. Modus „Aus“ behält die Liste, ignoriert sie aber.
 
 ## Hotkeys
 
@@ -207,19 +207,23 @@ Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
 
 ## Dashboard
 
-Optional (Einstellungen, „Dashboard“, standardmäßig aus): ein Fenster am Tray-Symbol, das dein Home-Assistant-Dashboard zeigt. Es ist ein eigenes kleines Fenster. Der Tray-Menüeintrag „Dashboard“ oder der Dashboard-Button im Schnellzugriff öffnet es, derselbe Klick noch einmal oder (optional) Fokusverlust blendet es aus. Ausgeblendet bleibt die Seite geladen, das erneute Öffnen geht also sofort.
+Optional (Einstellungen, Seite „Dashboard“, standardmäßig aus): ein Fenster am Tray-Symbol, das dein Home-Assistant-Dashboard zeigt. Es ist ein eigenes kleines Fenster. Der Tray-Menüeintrag „Dashboard“ oder der Dashboard-Button im Schnellzugriff öffnet es, derselbe Klick noch einmal oder (optional) Fokusverlust blendet es aus. Ausgeblendet bleibt die Seite geladen, das erneute Öffnen geht also sofort.
 
 - Anmeldung: die normale Anmeldeseite von Home Assistant. Setze „Angemeldet bleiben“. Die Sitzung bleibt im Webview-Profil der App.
 - URL: leer öffnet die HA-Startseite. Nimm einen Pfad auf demselben Rechner, zum Beispiel `/lovelace/pc` für ein eigenes schlankes Dashboard, oder `?kiosk` mit [kiosk-mode](https://github.com/NemesisRE/kiosk-mode), um Kopfzeile und Seitenleiste von HA auszublenden.
 - Sicherheit: Das Fenster hat keinen Zugriff auf diese App (kein IPC) und kann nur auf dem HA-Host und -Port navigieren. Andere Links öffnen sich im Browser.
-- Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen. Die Fenstergröße wird gemerkt.
+- Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen, außer „Dashboard im Hintergrund geladen halten“ ist an (öffnet schneller, braucht mehr Speicher). Die Fenstergröße wird gemerkt.
 - Fensterstil: siehe „Popups verschieben und skalieren“ unten. Standardmäßig gibt es keine Titelleiste und die Größe lässt sich nicht ändern.
 
 ## Popups verschieben und skalieren
 
-Einstellungen, „Tray & Dashboard“, „Popup-Fenster“: Schnellzugriff und Dashboard öffnen sich am Tray-Symbol. Auf manchen Desktops (zum Beispiel Ubuntu mit der Leiste oben) ist das die falsche Stelle, deshalb hat jedes Fenster zwei Optionen, beide standardmäßig aus:
+Einstellungen, Seiten „Schnellzugriff“ und „Dashboard“, Abschnitt „Fenster“: Schnellzugriff und Dashboard öffnen sich am Tray-Symbol. Auf manchen Desktops (zum Beispiel Ubuntu mit der Leiste oben) ist das die falsche Stelle, deshalb hat jedes Fenster zwei Optionen, beide standardmäßig aus:
 
 - Verschiebbar: Der Schnellzugriff wird an der Kopfzeile gezogen, das Dashboard bekommt eine normale Titelleiste. Die letzte Position wird gemerkt und statt der Tray-Position genutzt. Liegt sie auf keinem angeschlossenen Monitor mehr, gilt wieder die Tray-Position.
 - Größe änderbar: Das Fenster lässt sich an den Rändern skalieren, die letzte Größe wird gemerkt (die Größenfelder des Dashboards folgen ihr).
 
 „Position und Größe zurücksetzen“ vergisst beides und schließt das Fenster; es öffnet sich wieder an der Standardstelle. Popups schließen (Schnellzugriff) oder verbergen sich (Dashboard, wenn „Dashboard ausblenden, wenn es den Fokus verliert“ an ist) weiterhin bei Fokusverlust; Ziehen an Titelleiste oder Kopfzeile behält den Fokus.
+
+## Alle Einstellungen zurücksetzen
+
+Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück und startet die App neu. Die Home-Assistant-URL, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.
