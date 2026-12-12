@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Hinzugefügt
 
 - Jede Karte kann ein eigenes Symbol und eine Farbe für den Zustand „an“ haben. Die Symbolauswahl zeigt die Symbole und nimmt jedes Home-Assistant-Symbol (Material Design) per Namen oder das von HA gesetzte Entity-Symbol.
@@ -117,7 +119,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JamDevLab/hacd/releases/tag/v0.1.0

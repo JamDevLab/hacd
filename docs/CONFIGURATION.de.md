@@ -8,6 +8,8 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 „Im Netzwerk suchen“ lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und bietet Fundstellen als Knöpfe an, die die URL eintragen. Es sendet nichts an HA, nur Multicast-Anfragen im LAN; Firewalls oder VLANs können es blockieren, dann trage die URL von Hand ein. „Per Browser anmelden“ statt ein Token einzufügen: Die App öffnet die Anmeldeseite von Home Assistant, empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (wartet bis zu 5 Minuten) und legt dann ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an; du kannst es in HA unter Profil → Sicherheit widerrufen. Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID. „Trennen“ beendet das Senden und vergisst das Token; das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
+> **Bekannte Besonderheit:** Home Assistant legt für jedes Mobile-App-Gerät einen `device_tracker.<pc>` an. Er bleibt `unknown`, weil diese App keinen Standort sendet.
+
 > **Hinweis:** Bei einer `http://`-URL wird das Token unverschlüsselt durchs Netzwerk gesendet. Auf dem PC, auf dem Home Assistant selbst läuft (`localhost`, `127.0.0.1`), ist das in Ordnung. Für jeden anderen Rechner nutze `https://`. Die App zeigt bei `http://`-Adressen auf anderen Rechnern eine Warnung.
 
 ## Sensoren und Datenschutz

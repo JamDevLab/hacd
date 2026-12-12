@@ -34,7 +34,7 @@ Then open the settings window from the tray icon, enter the Home Assistant URL a
 
 ## Updates
 
-The app checks GitHub Releases (`releases/latest/download/latest.json`) on start (switch under General) and on the Info page. It never installs without a click, and the update must carry a valid signature. Until a signed release exists, the check reports "no update information found".
+The app checks GitHub Releases (`releases/latest/download/latest.json`) on start (switch under General) and on the Info page. It never installs without a click, and the update must carry a valid signature.
 
 ## Where data lives
 

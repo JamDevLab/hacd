@@ -14,7 +14,7 @@
 
 </div>
 
-HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS später). Sie meldet deinen PC über die Integration `mobile_app` bei Home Assistant an, sodass der PC als Gerät mit Sensoren erscheint. Benachrichtigungen, Schnellaktionen und PC-Befehle laufen über dieselbe Verbindung, ohne MQTT und ohne offenen Port am PC. Gedacht ist sie für Home-Assistant-Nutzer, die den PC in ihren Automationen haben wollen.
+HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine kleine Tray-App für Windows und Linux (macOS später). Sie meldet deinen PC über die Integration `mobile_app` bei Home Assistant an, sodass der PC als Gerät mit Sensoren erscheint. Benachrichtigungen, Schnellaktionen und PC-Befehle laufen über dieselbe Verbindung, ohne MQTT und ohne offenen Port am PC. Sie ist eine Desktop-App, keine HACS-Integration und kein Add-on, in Home Assistant wird nichts installiert. Gedacht ist sie für Home-Assistant-Nutzer, die den PC in ihren Automationen haben wollen.
 
 <p align="center">
   <img src="docs/screenshots/de/settings.png" width="520" alt="Einstellungsfenster, Seite Sensoren">
@@ -40,30 +40,32 @@ HA Companion Desktop ist eine kleine Tray-App für Windows und Linux (macOS spä
 
 ## Funktionen
 
-- **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, VPN, Leerlaufzeit, Kamera und Mikrofon in Benutzung, Audio läuft, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest.
+- **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, WLAN, Latenz zu HA, externe IP, VPN, Leerlaufzeit, Kamera und Mikrofon in Benutzung, Audio läuft, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest. Eigene Programme können außerdem Skript-Sensoren melden.
 - **Benachrichtigungen**: mit Bildern und Aktionsbuttons, als Systembenachrichtigung oder im eigenen Toast-Fenster der App. Ton: ein Systemton nach Namen, lautlos oder eine eigene Datei.
 - **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen, eine Sounddatei von HA abspielen oder stoppen (auch für TTS nutzbar) und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
-- **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera und eigener Dienstaufruf. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
+- **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
 - **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
 - **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
+- **Anmeldung**: Langzeit-Token einfügen oder im Browser anmelden; „Im Netzwerk suchen“ findet Home Assistant per mDNS.
 - **Sparsam**: Solange kein Fenster offen ist, läuft nur der Tray.
 - Oberfläche auf **Englisch und Deutsch**.
 
 ## Datenschutz
 
-- Keine Werbung, kein Tracking, keine Analyse. Die App spricht nur mit deinem Home-Assistant-Server und für die Update-Prüfung mit GitHub (unter Allgemein abschaltbar).
+- Keine Werbung, kein Tracking, keine Analyse. Die App spricht nur mit deinem Home-Assistant-Server und für die Update-Prüfung mit GitHub (unter Allgemein abschaltbar). Zwei optionale Funktionen kontaktieren andere: der Sensor „Externe IP“ fragt `api.ipify.org`, und die Personenkarte lädt OpenStreetMap-Kacheln.
 - Token und Webhook-ID liegen im Schlüsselbund des Betriebssystems, nie in einer Datei.
 - Sensoren außer CPU, Speicher und letztem Start sind standardmäßig aus. Kamera und Mikrofon melden nur „in Benutzung“, nie Inhalte. Details: [Konfiguration](docs/CONFIGURATION.de.md#sensoren-und-datenschutz).
 - Bei einer `http://`-Adresse läuft das Token unverschlüsselt durchs Netz. Die App warnt, wenn die Adresse nicht dieser PC ist.
 
 ## Schnellstart
 
-1. Installiere die App (siehe [Installation](docs/INSTALLATION.de.md); bis zum ersten Release [selbst bauen](docs/DEVELOPMENT.de.md)).
-2. Erzeuge in Home Assistant ein Langzeit-Zugriffstoken (Profil → Sicherheit).
-3. Öffne über das Tray-Symbol das Einstellungsfenster, trage Home-Assistant-URL, Token und einen Gerätenamen ein und drücke Verbinden.
+1. Lade den Installer vom [neuesten Release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` oder `.AppImage`) und installiere ihn, siehe [Installation](docs/INSTALLATION.de.md). Der Windows-Installer ist noch nicht codesigniert, SmartScreen kann also warnen (Weitere Informationen → Trotzdem ausführen). Prüfe den Download mit `SHA256SUMS.txt` oder `gh attestation verify`.
+2. Öffne über das Tray-Symbol das Einstellungsfenster und trage Home-Assistant-URL und Gerätenamen ein. Drücke **Per Browser anmelden** oder füge ein Langzeit-Zugriffstoken ein (Profil → Sicherheit) und drücke Verbinden.
 
-Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App.
+Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KWallet), und globale Hotkeys funktionieren nur mit X11.
+
+Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App. Der `device_tracker.<pc>`, den Home Assistant für jedes Mobile-App-Gerät anlegt, bleibt `unknown`, weil die App keinen Standort sendet.
 
 ## Dokumentation
 

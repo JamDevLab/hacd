@@ -34,7 +34,7 @@ Mit der GitHub-CLI prüfst du außerdem, wo die Datei gebaut wurde: `gh attestat
 
 ## Updates
 
-Die App prüft beim Start (Schalter unter Allgemein) und auf der Seite Info die GitHub Releases (`releases/latest/download/latest.json`). Sie installiert nie ohne Klick, und das Update muss eine gültige Signatur tragen. Solange es kein signiertes Release gibt, meldet die Prüfung „keine Update-Informationen gefunden“.
+Die App prüft beim Start (Schalter unter Allgemein) und auf der Seite Info die GitHub Releases (`releases/latest/download/latest.json`). Sie installiert nie ohne Klick, und das Update muss eine gültige Signatur tragen.
 
 ## Wo die Daten liegen
 

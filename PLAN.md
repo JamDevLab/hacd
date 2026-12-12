@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.1.0 is feature complete and waiting for its first release. Last updated 2026-12-07.
+Status: 0.2.0 is released; 0.3.0 (card types, sensor history, browser login, mDNS, script sensors) is prepared as the first public preview. Last updated 2026-12-13.
 
 ## Goal
 
@@ -14,7 +14,7 @@ Not a goal for now: full coverage of all HASS.Agent features, a satellite servic
 |---|---|---|
 | Stack | Rust backend, Svelte 5 UI, Tauri v2 | Small binary, system webview (WebView2 / WebKitGTK). |
 | Protocol | `mobile_app` + WebSocket | No broker needed. HA creates the PC as a device with entities. |
-| Login | Long-lived access token | Simple. OAuth is a possible later step. |
+| Login | Long-lived access token, or browser sign-in (HA OAuth, then a long-lived token) | No refresh logic needed. |
 | Secrets | OS keyring | Token and webhook id never touch the disk in plain text. |
 | Layout | One crate, one module per concern | More crates only pay off with a real plugin system. |
 | UI | Display only | Testable logic lives in Rust. |
@@ -43,6 +43,13 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Sensors:** disk and network interface selection, VPN sensor, update intervals under Advanced.
 - **Settings UI:** separate Quick panel, Tray and Dashboard pages, reworked Search page and examples, "Reset all settings", Disconnect.
 
+## Done (0.2.0 and 0.3.0)
+
+- **Quick panel:** person map, popups for camera, climate and cover, editor on the card preview, new card types (lock, vacuum, humidifier, alarm, weather, media player, sensor with history graph), own icons (including all HA/mdi icons) and colours.
+- **Connection:** mDNS search, sign in with the browser.
+- **Sensors:** Wi-Fi, latency to HA, external IP, script sensors.
+- **Settings:** language setting, tray menu in the OS language.
+
 ## Known gaps
 
 - Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
@@ -50,14 +57,15 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - `device_tracker.<pc>` created by HA stays "unknown".
 - Camera and microphone detection is the simplified version: Windows reads the registry consent store, Linux checks `/dev/video*` users and ALSA status. Media Foundation, Core Audio and PipeWire would be more reliable.
 
-## After 0.1.1 (planned for 0.2)
+## Open
 
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
-- macOS. (OAuth browser login: done, `ha/oauth.rs`; untested against a real HA.) (mDNS discovery: done, `ha/discover.rs`.)
-- Person card map: done in the first 0.2 step (OSM tiles via Rust, opt-in). The map opens in a popup (`PanelPopup.svelte`, reusable for other entities). Done since: dragging, zoom, live position, "updated X ago". Open: avatar marker (`entity_picture` through the HA client), accuracy circle.
-- Popups for camera and climate (detail mode for air conditioners), own card names, and the quick panel editor on the card preview (with undo) are done. Open: climate range mode (`target_temp_low`/`high`), custom cards with state display, slider and several actions.
-- Test on real Windows: popups, map, editor drag and drop, updater from 0.1.0.
+- macOS.
+- Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).
+- Person card map: open are accuracy details only.
+- Quick panel: custom cards with state display, slider and several actions; alarm panels that need a code.
+- Test on real Windows: popups, map, editor drag and drop, updater, the 0.3.0 features.
 - Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).

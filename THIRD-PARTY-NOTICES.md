@@ -26,6 +26,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | <https://github.com/dropbox/rust-alloc-no-stdlib> |
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | <https://github.com/dropbox/rust-alloc-no-stdlib> |
 | anyhow | 1.0.105 | MIT OR Apache-2.0 | <https://github.com/dtolnay/anyhow> |
+| arrayvec | 0.7.9 | MIT OR Apache-2.0 | <https://github.com/bluss/arrayvec> |
 | async-broadcast | 0.7.2 | MIT OR Apache-2.0 | <https://github.com/smol-rs/async-broadcast> |
 | async-channel | 2.5.0 | Apache-2.0 OR MIT | <https://github.com/smol-rs/async-channel> |
 | async-executor | 1.14.1 | Apache-2.0 OR MIT | <https://github.com/smol-rs/async-executor> |
@@ -44,11 +45,13 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | base64 | 0.23.1 | MIT OR Apache-2.0 | <https://github.com/marshallpierce/rust-base64> |
 | bit-set | 0.11.1 | Apache-2.0 OR MIT | <https://github.com/contain-rs/bit-vec> |
 | bit-vec | 0.10.2 | Apache-2.0 OR MIT | <https://github.com/contain-rs/bit-vec> |
+| bitflags | 1.3.2 | MIT OR Apache-2.0 | <https://github.com/bitflags/bitflags> |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | <https://github.com/bitflags/bitflags> |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | blocking | 1.7.0 | Apache-2.0 OR MIT | <https://github.com/smol-rs/blocking> |
 | brotli | 9.1.5 | BSD-3-Clause AND MIT | <https://github.com/dropbox/rust-brotli> |
 | brotli-decompressor | 6.4.2 | BSD-3-Clause/MIT | <https://github.com/dropbox/rust-brotli-decompressor> |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | <https://github.com/Lokathor/bytemuck> |
 | byteorder | 1.5.1 | Unlicense OR MIT | <https://github.com/BurntSushi/byteorder> |
 | bytes | 1.12.2 | MIT | <https://github.com/tokio-rs/bytes> |
 | cairo-rs | 0.22.11 | MIT | <https://github.com/gtk-rs/gtk-rs-core> |
@@ -63,6 +66,8 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | const-oid | 0.10.3 | Apache-2.0 OR MIT | <https://github.com/RustCrypto/formats> |
 | constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | <https://codeberg.org/cesarb/constant_time_eq> |
 | cookie | 0.18.3 | MIT OR Apache-2.0 | <https://github.com/SergioBenitez/cookie-rs> |
+| core_detect | 1.0.0 | MIT OR Apache-2.0 | <https://github.com/thomcc/core_detect> |
+| cpal | 0.18.2 | Apache-2.0 | <https://github.com/RustAudio/cpal> |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | crc32fast | 1.5.6 | MIT OR Apache-2.0 | <https://github.com/srijs/rust-crc32fast> |
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | <https://github.com/crossbeam-rs/crossbeam> |
@@ -74,6 +79,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | darling | 0.24.1 | MIT | <https://github.com/TedDriggs/darling> |
 | darling_core | 0.24.1 | MIT | <https://github.com/TedDriggs/darling> |
 | darling_macro | 0.24.1 | MIT | <https://github.com/TedDriggs/darling> |
+| dasp_sample | 0.11.0 | MIT OR Apache-2.0 | <https://github.com/rustaudio/sample.git> |
 | data-encoding | 2.11.1 | MIT | <https://github.com/ia0/data-encoding> |
 | dbus | 0.9.12 | Apache-2.0/MIT | <https://github.com/diwic/dbus-rs> |
 | dbus-secret-service | 4.2.0 | MIT OR Apache-2.0 | <https://github.com/open-source-cooperative/dbus-secret-service.git> |
@@ -93,6 +99,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | dtoa-short | 0.3.5 | MPL-2.0 | <https://github.com/upsuper/dtoa-short> |
 | dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 | <https://gitlab.com/kornelski/dunce> |
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 | <https://github.com/dtolnay/dyn-clone> |
+| encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | <https://github.com/hsivonen/encoding_rs> |
 | endi | 1.1.1 | MIT | <https://github.com/zeenix/endi> |
 | enumflags2 | 0.7.12 | MIT OR Apache-2.0 | <https://github.com/meithecatte/enumflags2> |
 | enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | <https://github.com/meithecatte/enumflags2> |
@@ -101,12 +108,14 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | errno | 0.3.15 | MIT OR Apache-2.0 | <https://github.com/lambda-fairy/rust-errno> |
 | event-listener | 5.4.2 | Apache-2.0 OR MIT | <https://github.com/smol-rs/event-listener> |
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | <https://github.com/smol-rs/event-listener-strategy> |
+| extended | 0.1.0 | MIT | <https://github.com/depp/extended-rs> |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | <https://github.com/smol-rs/fastrand> |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | <https://github.com/image-rs/fdeflate> |
 | fern | 0.7.1 | MIT | <https://github.com/daboross/fern> |
 | field-offset | 0.3.6 | MIT OR Apache-2.0 | <https://github.com/Diggsey/rust-field-offset> |
 | filetime | 0.2.30 | MIT/Apache-2.0 | <https://github.com/alexcrichton/filetime> |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 | <https://github.com/rust-lang/flate2-rs> |
+| flume | 0.11.1 | Apache-2.0 OR MIT | <https://github.com/zesterer/flume> |
 | fnv | 1.0.7 | Apache-2.0 / MIT | <https://github.com/servo/rust-fnv> |
 | foldhash | 0.2.0 | Zlib | <https://github.com/orlp/foldhash> |
 | form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | <https://github.com/servo/rust-url> |
@@ -165,6 +174,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | ident_case | 1.0.1 | MIT/Apache-2.0 | <https://github.com/TedDriggs/ident_case> |
 | idna | 1.1.0 | MIT OR Apache-2.0 | <https://github.com/servo/rust-url/> |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | <https://github.com/hsivonen/idna_adapter> |
+| if-addrs | 0.13.4 | MIT OR BSD-3-Clause | <https://github.com/messense/if-addrs> |
 | indexmap | 1.9.3 | Apache-2.0 OR MIT | <https://github.com/bluss/indexmap> |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | <https://github.com/indexmap-rs/indexmap> |
 | infer | 0.22.0 | MIT | <https://github.com/bojand/infer> |
@@ -177,6 +187,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | keyboard-types | 0.7.0 | MIT OR Apache-2.0 | <https://github.com/pyfisch/keyboard-types> |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | <https://github.com/rust-windowing/keyboard-types> |
 | keyring | 3.6.3 | MIT OR Apache-2.0 | <https://github.com/hwchen/keyring-rs.git> |
+| lazy_static | 1.5.1 | MIT OR Apache-2.0 | <https://github.com/rust-lang-nursery/lazy-static.rs> |
 | libappindicator | 0.10.0 | Apache-2.0 OR MIT | <https://crates.io/crates/libappindicator> |
 | libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | <https://crates.io/crates/libappindicator-sys> |
 | libc | 0.2.191 | MIT OR Apache-2.0 | <https://github.com/rust-lang/libc> |
@@ -187,6 +198,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | <https://github.com/Amanieu/parking_lot> |
 | log | 0.4.35 | MIT OR Apache-2.0 | <https://github.com/rust-lang/log> |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 | <https://github.com/servo/html5ever> |
+| mdns-sd | 0.13.11 | Apache-2.0 OR MIT | <https://github.com/keepsimple1/mdns-sd> |
 | memchr | 2.8.3 | Unlicense OR MIT | <https://github.com/BurntSushi/memchr> |
 | memoffset | 0.9.1 | MIT | <https://github.com/Gilnaa/memoffset> |
 | mime | 0.3.18 | MIT OR Apache-2.0 | <https://github.com/hyperium/mime> |
@@ -195,10 +207,15 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | <https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide> |
 | mio | 1.2.5 | MIT | <https://github.com/tokio-rs/mio> |
 | muda | 0.22.2 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/muda> |
+| multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT | <https://github.com/hsivonen/multiversion_no_op> |
 | new_debug_unreachable | 1.0.6 | MIT | <https://github.com/mbrubeck/rust-debug-unreachable> |
 | notify-rust | 4.19.0 | MIT OR Apache-2.0 | <https://github.com/hoodie/notify-rust> |
 | ntapi | 0.4.3 | Apache-2.0 OR MIT | <https://github.com/MSxDOS/ntapi> |
+| num-bigint | 0.4.8 | MIT OR Apache-2.0 | <https://github.com/rust-num/num-bigint> |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | <https://github.com/jhpratt/num-conv> |
+| num-integer | 0.1.47 | MIT OR Apache-2.0 | <https://github.com/rust-num/num-integer> |
+| num-rational | 0.4.2 | MIT OR Apache-2.0 | <https://github.com/rust-num/num-rational> |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | <https://github.com/rust-num/num-traits> |
 | num_threads | 0.1.8 | MIT OR Apache-2.0 | <https://github.com/jhpratt/num_threads> |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | <https://github.com/matklad/once_cell> |
 | openssl-probe | 0.2.2 | MIT OR Apache-2.0 | <https://github.com/rustls/openssl-probe> |
@@ -235,6 +252,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | reqwest | 0.12.28 | MIT OR Apache-2.0 | <https://github.com/seanmonstar/reqwest> |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 | <https://github.com/seanmonstar/reqwest> |
 | ring | 0.17.14 | Apache-2.0 AND ISC | <https://github.com/briansmith/ring> |
+| rodio | 0.23.0 | MIT OR Apache-2.0 | <https://github.com/RustAudio/rodio> |
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT | <https://github.com/rust-lang/rustc-hash> |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | <https://github.com/bytecodealliance/rustix> |
 | rustls | 0.23.48 | Apache-2.0 OR ISC OR MIT | <https://github.com/rustls/rustls> |
@@ -244,6 +262,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | rustls-webpki | 0.103.17 | ISC | <https://github.com/rustls/webpki> |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | <https://github.com/dtolnay/ryu> |
 | same-file | 1.0.6 | Unlicense/MIT | <https://github.com/BurntSushi/same-file> |
+| schannel | 0.1.30 | MIT | <https://github.com/steffengy/schannel-rs> |
 | schemars | 0.8.22 | MIT | <https://github.com/GREsau/schemars> |
 | schemars_derive | 0.8.22 | MIT | <https://github.com/GREsau/schemars> |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | <https://github.com/bluss/scopeguard> |
@@ -267,17 +286,30 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | sha2 | 0.11.3 | MIT OR Apache-2.0 | <https://github.com/RustCrypto/hashes> |
 | signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 | <https://github.com/vorner/signal-hook> |
 | simd-adler32 | 0.3.10 | MIT | <https://github.com/mcountryman/simd-adler32> |
+| simdutf8 | 0.1.5 | MIT OR Apache-2.0 | <https://github.com/rusticstuff/simdutf8> |
 | siphasher | 1.0.4 | MIT OR Apache-2.0 | <https://github.com/jedisct1/rust-siphash> |
 | slab | 0.4.12 | MIT | <https://github.com/tokio-rs/slab> |
 | smallvec | 1.16.6 | MIT OR Apache-2.0 | <https://github.com/smallvec/smallvec> |
+| socket2 | 0.5.10 | MIT OR Apache-2.0 | <https://github.com/rust-lang/socket2> |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 | <https://github.com/rust-lang/socket2> |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 | <https://github.com/rust-windowing/softbuffer> |
 | soup3 | 0.9.0 | MIT | <https://gitlab.gnome.org/World/Rust/soup3-rs> |
 | soup3-sys | 0.9.0 | MIT | <https://gitlab.gnome.org/World/Rust/soup3-rs> |
+| spin | 0.9.9 | MIT | <https://github.com/mvdnes/spin-rs.git> |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | <https://github.com/storyyeller/stable_deref_trait> |
 | string_cache | 0.11.0 | MIT OR Apache-2.0 | <https://github.com/servo/string-cache> |
 | strsim | 0.11.1 | MIT | <https://github.com/rapidfuzz/strsim-rs> |
 | subtle | 2.6.1 | BSD-3-Clause | <https://github.com/dalek-cryptography/subtle> |
+| symphonia | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-bundle-flac | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-bundle-mp3 | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-codec-pcm | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-codec-vorbis | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-core | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-format-ogg | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-format-riff | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-metadata | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
+| symphonia-utils-xiph | 0.5.5 | MPL-2.0 | <https://github.com/pdeljanov/Symphonia> |
 | syn | 2.0.119 | MIT OR Apache-2.0 | <https://github.com/dtolnay/syn> |
 | syn | 3.0.10 | MIT OR Apache-2.0 | <https://github.com/dtolnay/syn> |
 | sync_wrapper | 1.0.3 | Apache-2.0 | <https://github.com/Actyx/sync_wrapper> |
@@ -363,6 +395,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | windows-result | 0.4.1 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-sys | 0.101.0 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
+| windows-sys | 0.52.0 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-sys | 0.59.0 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-sys | 0.60.2 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 | <https://github.com/microsoft/windows-rs> |
@@ -403,6 +436,6 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 
 ## Licenses that need a note
 
-- **MPL-2.0** components (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`) are used unmodified; their source is available at the repositories above.
+- **MPL-2.0** components (`cssparser`, `cssparser-macros`, `dtoa-short`, `option-ext`, `selectors`, `symphonia*`) are used unmodified; their source is available at the repositories above.
 - **Apache-2.0** components: the license text is at <https://www.apache.org/licenses/LICENSE-2.0>.
 - **Unicode-3.0** (`icu_*` crates): <https://www.unicode.org/license.txt>.

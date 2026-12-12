@@ -14,7 +14,7 @@
 
 </div>
 
-HA Companion Desktop is a small tray app for Windows and Linux (macOS later). It registers your PC in Home Assistant through the `mobile_app` integration, so the PC shows up as a device with sensors. Notifications, quick actions and PC commands work over the same connection, without MQTT and without an open port on the PC. It is for Home Assistant users who want the PC in their automations.
+HA Companion Desktop (`hacd`) is an unofficial community project: a small tray app for Windows and Linux (macOS later). It registers your PC in Home Assistant through the `mobile_app` integration, so the PC shows up as a device with sensors. Notifications, quick actions and PC commands work over the same connection, without MQTT and without an open port on the PC. It is a desktop app, not a HACS integration or add-on, and nothing is installed in Home Assistant. It is for Home Assistant users who want the PC in their automations.
 
 <p align="center">
   <img src="docs/screenshots/en/settings.png" width="520" alt="Settings window, sensors page">
@@ -40,30 +40,32 @@ HA Companion Desktop is a small tray app for Windows and Linux (macOS later). It
 
 ## Features
 
-- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on.
+- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on. Your own programs can report script sensors too.
 - **Notifications**: with images and action buttons, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
 - **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play or stop a sound file from HA (also usable for TTS), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
-- **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera and custom service call. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
+- **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
 - **Dashboard**: your Home Assistant dashboard in a small tray window, optional, without access to the app.
+- **Login**: paste a long-lived token or sign in with the browser; "Search network" finds Home Assistant via mDNS.
 - **Light on resources**: only the tray runs while no window is open.
 - **English and German** interface.
 
 ## Privacy
 
-- No ads, no tracking, no analytics. The app talks only to your Home Assistant server and, for update checks, to GitHub (switch it off under General).
+- No ads, no tracking, no analytics. The app talks only to your Home Assistant server and, for update checks, to GitHub (switch it off under General). Two opt-in features contact others: the external IP sensor asks `api.ipify.org`, and the person map loads OpenStreetMap tiles.
 - The token and webhook id are stored in the OS keyring, never in a file.
 - Sensors beyond CPU, memory and last boot are off by default. Camera and microphone report only "in use", never content. Details: [Configuration](docs/CONFIGURATION.md#sensors-and-privacy).
 - With an `http://` address the token travels unencrypted. The app warns you if that address is not this PC.
 
 ## Quick start
 
-1. Install the app (see [Installation](docs/INSTALLATION.md); until the first release, [build it](docs/DEVELOPMENT.md)).
-2. In Home Assistant create a long-lived access token (Profile → Security).
-3. Open the settings window from the tray icon, enter the Home Assistant URL, the token and a device name, and press Connect.
+1. Download the installer from the [latest release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` or `.AppImage`) and install it, see [Installation](docs/INSTALLATION.md). The Windows installer is not code-signed yet, so SmartScreen may warn (More info → Run anyway). Check the download against `SHA256SUMS.txt` or with `gh attestation verify`.
+2. Open the settings window from the tray icon, enter the Home Assistant URL and a device name. Press **Sign in with browser**, or paste a long-lived access token (Profile → Security) and press Connect.
 
-The PC now appears under Settings → Devices & services → Mobile App.
+Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, and global hotkeys work on X11 only.
+
+The PC now appears under Settings → Devices & services → Mobile App. The `device_tracker.<pc>` that Home Assistant creates for every Mobile App device stays `unknown`, because the app sends no location.
 
 ## Documentation
 

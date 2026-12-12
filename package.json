@@ -1,7 +1,7 @@
 {
   "name": "hacd",
-  "version": "0.2.0",
-  "description": "",
+  "version": "0.3.0",
+  "description": "Tray companion app for Home Assistant on Windows and Linux: PC sensors, notifications, quick actions and PC commands, without MQTT.",
   "type": "module",
   "scripts": {
     "dev": "vite dev",
