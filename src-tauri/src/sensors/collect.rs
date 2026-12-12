@@ -1,5 +1,6 @@
 //! Reads only what the user switched on and builds the sensor payloads.
 
+use super::SensorToggles;
 use super::desktop::{active_window_sensor, locked_sensor, volume_sensors};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
@@ -7,7 +8,6 @@ use super::network::{local_ip_sensor, rate_sensors};
 use super::power::battery_sensors;
 use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
 use super::system::{disk_sensor, system_sensors};
-use super::{FAST_IDS, SensorToggles};
 use crate::ha::webhook::Sensor;
 use crate::os::audio::{Audio, SystemAudio};
 use crate::os::battery::{BatteryInfo, SystemBattery};
@@ -106,18 +106,20 @@ impl Sources {
                 out.extend(volume_sensors(&v));
             }
         }
-        if wants(&FAST_IDS) {
-            if let Ok(v) = self.presence.camera_in_use() {
-                out.push(camera_sensor(v));
-            }
-            if let Ok(v) = self.presence.microphone_in_use() {
-                out.push(microphone_sensor(v));
-            }
-            if on.is_on("now_playing")
-                && let Ok(m) = self.media.read()
-            {
-                out.push(now_playing_sensor(m.as_ref()));
-            }
+        if on.is_on("camera_in_use")
+            && let Ok(v) = self.presence.camera_in_use()
+        {
+            out.push(camera_sensor(v));
+        }
+        if on.is_on("microphone_in_use")
+            && let Ok(v) = self.presence.microphone_in_use()
+        {
+            out.push(microphone_sensor(v));
+        }
+        if on.is_on("now_playing")
+            && let Ok(m) = self.media.read()
+        {
+            out.push(now_playing_sensor(m.as_ref()));
         }
         out.retain(|s| on.is_on(s.unique_id));
         out
