@@ -64,9 +64,11 @@ pub fn get_sensors(state: State<'_, AppState>) -> Option<SensorsView> {
 
 #[tauri::command]
 pub fn set_notification_style(
+    window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     style: settings::NotificationStyle,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let mut s = lock(&state.settings);
     s.notification_style = style;
     s.save(&state.settings_path)
@@ -88,9 +90,11 @@ pub fn set_allow_external_images(
 
 #[tauri::command]
 pub fn set_tray_click(
+    window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     click: settings::TrayClick,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let mut s = lock(&state.settings);
     s.tray_click = click;
     s.save(&state.settings_path)
@@ -99,10 +103,12 @@ pub fn set_tray_click(
 
 #[tauri::command]
 pub fn set_tray_icon(
+    window: tauri::WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     style: settings::TrayIconStyle,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     if let Some(tray) = app.tray_by_id("main") {
         tray.set_icon(Some(tray::icon(&app, style)))
             .map_err(|e| e.to_string())?;

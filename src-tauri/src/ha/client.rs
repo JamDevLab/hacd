@@ -356,11 +356,18 @@ mod tests {
         // Port 1 on localhost is closed, so this fails fast with a connect error.
         let c = HaClient::new("http://127.0.0.1:1").unwrap();
         let err = c
-            .webhook("secret-webhook-id", &serde_json::json!({}))
+            .webhook(
+                "secretwebhookid0123456789abcdefghij",
+                &serde_json::json!({}),
+            )
             .await
             .unwrap_err();
         assert!(matches!(err, HaError::Network(_)));
-        assert!(!err.to_string().contains("secret-webhook-id"), "{err}");
+        assert!(
+            !err.to_string()
+                .contains("secretwebhookid0123456789abcdefghij"),
+            "{err}"
+        );
     }
 
     #[test]

@@ -59,7 +59,12 @@ pub fn get_search_domains(state: State<'_, AppState>) -> Vec<String> {
 }
 
 #[tauri::command]
-pub fn set_search_domains(state: State<'_, AppState>, domains: Vec<String>) -> Result<(), String> {
+pub fn set_search_domains(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    domains: Vec<String>,
+) -> Result<(), String> {
+    super::util::require_main(&window)?;
     if let Some(d) = domains
         .iter()
         .find(|d| !SUPPORTED_DOMAINS.contains(&d.as_str()))

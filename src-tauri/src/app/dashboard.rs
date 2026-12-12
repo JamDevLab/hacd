@@ -63,10 +63,12 @@ pub fn get_dashboard_config(state: State<'_, AppState>) -> DashboardConfig {
 /// The error is a code from `ha::dashboard::DashboardError`, translated by the UI.
 #[tauri::command]
 pub fn set_dashboard_config(
+    window: tauri::WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     config: DashboardConfig,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let url = config.url.trim().to_string();
     let size = clamp_size((config.width, config.height));
     let url_changed = {

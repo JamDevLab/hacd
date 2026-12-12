@@ -30,7 +30,12 @@ pub fn get_favorites(state: State<'_, AppState>) -> Vec<String> {
 }
 
 #[tauri::command]
-pub fn set_favorites(state: State<'_, AppState>, favorites: Vec<String>) -> Result<(), String> {
+pub fn set_favorites(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    favorites: Vec<String>,
+) -> Result<(), String> {
+    super::util::require_main(&window)?;
     validate(&favorites)?;
     let mut s = lock(&state.settings);
     s.favorites = favorites;
