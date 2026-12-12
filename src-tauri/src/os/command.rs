@@ -41,6 +41,10 @@ pub fn execute(action: &Action) -> Result<(), OsError> {
         Action::Unmute => return super::volume::set_mute(false),
         Action::MonitorOff => return super::monitor::off(),
         Action::Media(key) => return super::media_keys::press(*key),
+        Action::Sleep => {
+            super::suspend::sleep();
+            return Ok(());
+        }
         _ => {}
     }
     let line = command_line(action)?;
@@ -61,23 +65,22 @@ pub fn execute(action: &Action) -> Result<(), OsError> {
 }
 
 /// Windows: `rundll32 user32.dll,LockWorkStation`, `shutdown.exe /s|/r /t 0|/h|/l`,
-/// `rundll32 powrprof.dll,SetSuspendState 0,1,0` (hibernates if the PC has hibernation on),
 /// `rundll32 url.dll,FileProtocolHandler <url>`.
 #[cfg(windows)]
 fn builtin(action: &Action) -> Result<CommandLine, OsError> {
     match action {
         Action::Lock => cmd("rundll32.exe", &["user32.dll,LockWorkStation"]),
-        Action::Sleep => cmd("rundll32.exe", &["powrprof.dll,SetSuspendState", "0,1,0"]),
         Action::Shutdown => cmd("shutdown.exe", &["/s", "/t", "0"]),
         Action::Restart => cmd("shutdown.exe", &["/r", "/t", "0"]),
         Action::OpenUrl(url) => cmd("rundll32.exe", &["url.dll,FileProtocolHandler", url]),
         Action::Hibernate => cmd("shutdown.exe", &["/h"]),
         Action::Logoff => cmd("shutdown.exe", &["/l"]),
-        // These run in-process (Core Audio, SendInput, PostMessage), not as a program.
+        // These run in-process (Core Audio, SendInput, PostMessage, SetSuspendState), not as a program.
         Action::SetVolume(_)
         | Action::Mute
         | Action::Unmute
         | Action::MonitorOff
+        | Action::Sleep
         | Action::Media(_) => Err(OsError::Unsupported("in-process command")),
         Action::Run { .. } | Action::ResendSensors => unreachable_run(),
     }

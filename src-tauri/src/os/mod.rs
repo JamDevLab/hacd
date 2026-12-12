@@ -19,6 +19,8 @@ pub mod notify;
 pub mod presence;
 pub mod session;
 #[cfg(windows)]
+pub mod suspend;
+#[cfg(windows)]
 pub mod volume;
 pub mod webview;
 pub mod window;
