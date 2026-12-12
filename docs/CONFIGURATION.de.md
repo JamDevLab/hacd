@@ -182,7 +182,7 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Entität | Symbol, Name, Zustand. Ein Klick schaltet, wenn die Domain das kann, sonst nur Anzeige. |
 | Taste | Szene, Skript, Button oder Input-Button: Klick führt aus. |
 | Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
-| Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Zoom-Knöpfe, Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
+| Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Ziehen verschiebt, Mausrad oder Knöpfe zoomen, ein Knopf springt zurück zur Person; Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
 | Rollladen | Auf, Stopp, Zu und ein Positionsregler, wenn der Rollladen seine Position meldet. |
 | Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. |

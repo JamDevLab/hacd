@@ -8,7 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles, zoom buttons). Off by default; the tile server sees your IP address and the map area.
+- Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area.
 
 ## [0.1.1] - 2026-12-12
 

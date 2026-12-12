@@ -1,4 +1,4 @@
-//! Slippy-map tile math for the person card mini map (Web Mercator, 256 px tiles).
+//! Slippy-map math for the person card map (Web Mercator, 256 px tiles).
 
 use std::f64::consts::PI;
 use std::ops::RangeInclusive;
@@ -9,40 +9,20 @@ pub const ZOOMS: RangeInclusive<u8> = 3..=17;
 /// Highest latitude Web Mercator can show.
 const MAX_LAT: f64 = 85.0511;
 
-#[derive(Debug, PartialEq)]
-pub struct Grid {
-    /// 3x3 tiles around the point, row by row; `None` where the tile does not exist (poles).
-    pub tiles: [Option<(u8, u32, u32)>; 9],
-    /// Position of the point in pixels inside the 768 x 768 grid.
-    pub px: (f64, f64),
-}
-
-/// The 3x3 tiles around a point and where the point sits in them. `None` for bad input.
-pub fn grid(lat: f64, lon: f64, zoom: u8) -> Option<Grid> {
-    if !ZOOMS.contains(&zoom) || !lat.is_finite() || !lon.is_finite() || lon.abs() > 180.0 {
+/// A point as fractions of the whole world map (0..1 from the top left); the UI multiplies by
+/// `256 * 2^zoom` to get pixels at any zoom. `None` for bad input.
+pub fn world(lat: f64, lon: f64) -> Option<(f64, f64)> {
+    if !lat.is_finite() || !lon.is_finite() || lon.abs() > 180.0 {
         return None;
     }
-    let n = f64::from(1u32 << zoom);
     let lat = lat.clamp(-MAX_LAT, MAX_LAT).to_radians();
-    let xf = (lon + 180.0) / 360.0 * n;
-    let yf = (1.0 - lat.tan().asinh() / PI) / 2.0 * n;
-    let (cx, cy) = (xf.floor() as i64, yf.floor() as i64);
-    let size = 1i64 << zoom;
-    let mut tiles = [None; 9];
-    for (i, tile) in tiles.iter_mut().enumerate() {
-        let (x, y) = (cx + (i as i64 % 3) - 1, cy + (i as i64 / 3) - 1);
-        // The world repeats sideways; above and below the poles there is nothing.
-        if (0..size).contains(&y) {
-            *tile = Some((zoom, x.rem_euclid(size) as u32, y as u32));
-        }
-    }
-    Some(Grid {
-        tiles,
-        px: (
-            (xf - (cx - 1) as f64) * TILE_PX,
-            (yf - (cy - 1) as f64) * TILE_PX,
-        ),
-    })
+    Some(((lon + 180.0) / 360.0, (1.0 - lat.tan().asinh() / PI) / 2.0))
+}
+
+/// A tile that exists at this zoom, ready to fetch.
+pub fn tile(zoom: u8, x: u32, y: u32) -> Option<(u8, u32, u32)> {
+    let size = 1u32 << zoom;
+    (ZOOMS.contains(&zoom) && x < size && y < size).then_some((zoom, x, y))
 }
 
 /// The one tile URL we ever fetch (HTTPS, exactly as the OSM tile policy asks).
@@ -61,28 +41,27 @@ mod tests {
     #[test]
     fn known_point_lands_in_the_known_tile() {
         // Zoom 10 tile of Berlin (52.52, 13.405) is 550/335 (OSM slippy map table).
-        let g = grid(52.52, 13.405, 10).unwrap();
-        assert_eq!(g.tiles[4], Some((10, 550, 335)));
-        assert_eq!(g.tiles[0], Some((10, 549, 334)));
-        assert!((256.0..512.0).contains(&g.px.0) && (256.0..512.0).contains(&g.px.1));
+        let (x, y) = world(52.52, 13.405).unwrap();
+        let n = f64::from(1u32 << 10);
+        assert_eq!(((x * n) as u32, (y * n) as u32), (550, 335));
     }
 
     #[test]
-    fn world_wraps_sideways_and_stops_at_the_poles() {
-        let g = grid(0.0, -179.9, 3).unwrap();
-        assert_eq!(g.tiles[3].map(|t| t.1), Some(7));
-        let g = grid(85.0, 0.0, 3).unwrap();
-        assert!(g.tiles[0..3].iter().all(Option::is_none));
-        let g = grid(-90.0, 0.0, 3).unwrap();
-        assert!(g.tiles[6..9].iter().all(Option::is_none));
+    fn corners_and_bad_input() {
+        assert_eq!(world(0.0, -180.0).map(|p| p.0), Some(0.0));
+        assert_eq!(world(0.0, 0.0), Some((0.5, 0.5)));
+        assert!(world(90.0, 0.0).unwrap().1 > 0.0, "poles are clamped");
+        assert_eq!(world(f64::NAN, 0.0), None);
+        assert_eq!(world(0.0, 200.0), None);
     }
 
     #[test]
-    fn bad_input_is_refused() {
-        assert_eq!(grid(f64::NAN, 0.0, 10), None);
-        assert_eq!(grid(0.0, 200.0, 10), None);
-        assert_eq!(grid(0.0, 0.0, 2), None);
-        assert_eq!(grid(0.0, 0.0, 18), None);
+    fn only_existing_tiles_in_the_zoom_range() {
+        assert_eq!(tile(10, 550, 335), Some((10, 550, 335)));
+        assert_eq!(tile(3, 8, 0), None);
+        assert_eq!(tile(3, 0, 8), None);
+        assert_eq!(tile(2, 0, 0), None);
+        assert_eq!(tile(18, 0, 0), None);
     }
 
     #[test]

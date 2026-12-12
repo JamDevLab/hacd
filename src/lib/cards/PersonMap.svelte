@@ -1,42 +1,121 @@
 <script lang="ts">
-  // OSM mini map: Rust sends the 3x3 tiles as data URLs; this only lays them out around the marker.
+  // OSM map: Rust sends the tiles as data URLs; this lays them out, handles drag and zoom and fetches only what is on screen.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiMinus, mdiPlus } from "@mdi/js";
+  import { mdiCrosshairsGps, mdiMinus, mdiPlus } from "@mdi/js";
+  import { untrack } from "svelte";
   import Icon from "../Icon.svelte";
   import { t } from "../i18n";
 
   let { cardId }: { cardId: string } = $props();
 
-  type MapView = { tiles: (string | null)[]; x: number; y: number };
-  const ZOOM = { min: 8, max: 17 };
+  const TILE = 256;
+  const ZOOM = { min: 5, max: 17 };
   let zoom = $state(14);
-  let view = $state<MapView | null>(null);
+  let w = $state(0);
+  let h = $state(0);
+  let pos = $state<{ x: number; y: number } | null>(null); // the person, as fractions of the world
+  let center = $state<{ x: number; y: number } | null>(null); // map centre in world pixels at this zoom
+  let cache = $state<Record<string, string | null>>({}); // "z/x/y" -> data URL, null = failed
   let error = $state("");
+  let dragging = $state(false);
+  const pending = new Set<string>();
 
-  // A stale answer must not overwrite a newer zoom level.
-  let latest = 0;
-  $effect(() => {
-    const mine = ++latest;
-    invoke<MapView>("get_person_map", { cardId, zoom })
-      .then((v) => mine === latest && ((view = v), (error = "")))
-      .catch(() => mine === latest && (error = t.mapFailed));
+  const scale = $derived(TILE * 2 ** zoom);
+  const wrap = (x: number) => ((x % 2 ** zoom) + 2 ** zoom) % 2 ** zoom;
+  const marker = $derived(pos && center ? { x: w / 2 + pos.x * scale - center.x, y: h / 2 + pos.y * scale - center.y } : null);
+
+  // The tiles under the viewport; the world repeats sideways, so x is wrapped for the key only.
+  const visible = $derived.by(() => {
+    if (!center || !w || !h) return [];
+    const list: { key: string; x: number; y: number; left: number; top: number }[] = [];
+    const n = 2 ** zoom;
+    for (let y = Math.floor((center.y - h / 2) / TILE); y <= Math.floor((center.y + h / 2) / TILE); y++) {
+      if (y < 0 || y >= n) continue;
+      for (let x = Math.floor((center.x - w / 2) / TILE); x <= Math.floor((center.x + w / 2) / TILE); x++) {
+        list.push({ key: `${zoom}/${wrap(x)}/${y}`, x: wrap(x), y, left: Math.round(w / 2 + x * TILE - center.x), top: Math.round(h / 2 + y * TILE - center.y) });
+      }
+    }
+    return list;
   });
+
+  async function ensure() {
+    const need = visible.filter((v) => !(v.key in cache) && !pending.has(v.key));
+    if (need.length === 0) return;
+    const z = zoom;
+    need.forEach((v) => pending.add(v.key));
+    try {
+      const urls = await invoke<(string | null)[]>("get_map_tiles", { zoom: z, tiles: need.map((v) => [v.x, v.y]) });
+      need.forEach((v, i) => (cache[v.key] = urls[i]));
+    } catch {
+      error = t.mapFailed;
+    } finally {
+      need.forEach((v) => pending.delete(v.key));
+    }
+  }
+
+  $effect(() => {
+    invoke<{ x: number; y: number }>("get_person_position", { cardId })
+      .then((p) => ((pos = p), (center = { x: p.x * scale, y: p.y * scale })))
+      .catch(() => (error = t.mapFailed));
+  });
+
+  // Fetch when the view settles (not while dragging; that is throttled below).
+  $effect(() => {
+    visible;
+    if (!dragging) untrack(ensure);
+  });
+
+  function setZoom(z: number) {
+    if (!center || z < ZOOM.min || z > ZOOM.max) return;
+    const k = 2 ** (z - zoom);
+    center = { x: center.x * k, y: center.y * k };
+    zoom = z;
+  }
+
+  const recenter = () => pos && (center = { x: pos.x * scale, y: pos.y * scale });
+
+  let last = { x: 0, y: 0, fetched: 0, wheel: 0 };
+  const isButton = (e: Event) => (e.target as HTMLElement).closest("button");
+
+  function down(e: PointerEvent) {
+    if (isButton(e)) return;
+    dragging = true;
+    last = { ...last, x: e.clientX, y: e.clientY };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+
+  function move(e: PointerEvent) {
+    if (!dragging || !center) return;
+    const y = Math.min(scale, Math.max(0, center.y - (e.clientY - last.y)));
+    center = { x: center.x - (e.clientX - last.x), y };
+    last.x = e.clientX;
+    last.y = e.clientY;
+    if (Date.now() - last.fetched > 250) {
+      last.fetched = Date.now();
+      untrack(ensure);
+    }
+  }
+
+  function wheel(e: WheelEvent) {
+    if (Date.now() - last.wheel < 150) return;
+    last.wheel = Date.now();
+    setZoom(zoom + (e.deltaY < 0 ? 1 : -1));
+  }
 </script>
 
-<div class="map">
-  {#if view}
-    <div class="grid" style:left="calc(50% - {view.x}px)" style:top="calc(50% - {view.y}px)">
-      {#each view.tiles as tile}
-        {#if tile}<img src={tile} alt="" width="256" height="256" draggable="false" />{:else}<span></span>{/if}
-      {/each}
-    </div>
-    <span class="pin"></span>
+<div class="map" class:dragging bind:clientWidth={w} bind:clientHeight={h} role="application" aria-label={t.personMap} onpointerdown={down} onpointermove={move} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)} onwheel={wheel}>
+  {#if center}
+    {#each visible as v (v.key + v.left)}
+      {#if cache[v.key]}<img src={cache[v.key]} alt="" width="256" height="256" draggable="false" style:left="{v.left}px" style:top="{v.top}px" />{/if}
+    {/each}
+    {#if marker}<span class="pin" style:left="{marker.x}px" style:top="{marker.y}px"></span>{/if}
   {:else}
     <small class="status">{error || t.mapLoading}</small>
   {/if}
   <div class="zoom">
-    <button type="button" aria-label={t.mapZoomIn} disabled={zoom >= ZOOM.max} onclick={() => zoom++}><Icon path={mdiPlus} size={14} /></button>
-    <button type="button" aria-label={t.mapZoomOut} disabled={zoom <= ZOOM.min} onclick={() => zoom--}><Icon path={mdiMinus} size={14} /></button>
+    <button type="button" aria-label={t.mapZoomIn} disabled={zoom >= ZOOM.max} onclick={() => setZoom(zoom + 1)}><Icon path={mdiPlus} size={14} /></button>
+    <button type="button" aria-label={t.mapZoomOut} disabled={zoom <= ZOOM.min} onclick={() => setZoom(zoom - 1)}><Icon path={mdiMinus} size={14} /></button>
+    <button type="button" aria-label={t.mapRecenter} onclick={recenter}><Icon path={mdiCrosshairsGps} size={14} /></button>
   </div>
   <button type="button" class="attr" onclick={() => invoke("open_osm_copyright")}>© OpenStreetMap</button>
 </div>
@@ -50,13 +129,16 @@
     border-radius: var(--radius-sm, 6px);
     background: var(--bg);
   }
-  .grid {
-    position: absolute;
-    display: grid;
-    grid-template-columns: repeat(3, 256px);
+  .map {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .map.dragging {
+    cursor: grabbing;
   }
   img {
-    display: block;
+    position: absolute;
   }
   /* OSM only has a light style: invert it in the dark theme. */
   @media (prefers-color-scheme: dark) {
@@ -71,6 +153,7 @@
     width: 12px;
     height: 12px;
     margin: -6px 0 0 -6px;
+    pointer-events: none;
     border-radius: 50%;
     background: var(--accent);
     border: 2px solid #fff;
