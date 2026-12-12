@@ -20,6 +20,7 @@ export type Info = {
   dashboard_enabled: boolean;
   dashboard_keep_loaded: boolean;
   person_map: boolean;
+  person_map_distance: boolean;
   tray_click: TrayClick;
   tray_icon: TrayIconStyle;
   configured: boolean;

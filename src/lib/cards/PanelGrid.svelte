@@ -10,11 +10,11 @@
   import TileCard from "./TileCard.svelte";
   import type { Entity, PanelLayout } from "../types";
 
-  let { layout, entities, pending = [], map = false, onaction }: {
+  let { layout, entities, pending = [], map = null, onaction }: {
     layout: PanelLayout;
     entities: Entity[];
     pending?: string[];
-    map?: boolean;
+    map?: { distance: boolean } | null;
     onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
 

@@ -182,7 +182,7 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Entity | Icon, name, state. A click switches if the domain supports it, otherwise display only. |
 | Button | Scene, script, button or input button: click runs it. |
 | Switch | Switch, input boolean, fan or automation: click toggles. |
-| Person | Name and zone. A click shows the distance to home. With "Show a map on person cards" (Quick panel page, off by default) it also shows a small OpenStreetMap map with zoom buttons; use a card of 2x2 or larger. The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
+| Person | Name and zone. A click shows the distance to home. With "Show a map on person cards" (Quick panel page, off by default) a click switches the card to a small OpenStreetMap map with zoom buttons, and a click on the map switches back. Zone and distance above the map can be hidden, then the map fills the card and works at 1x1. The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
 | Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
 | Cover | Open, stop, close, and a position slider if the cover reports its position. |
 | Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. |
