@@ -8,6 +8,7 @@
   import "#lib/base.css";
   import Icon from "#lib/Icon.svelte";
   import PanelGrid from "#lib/cards/PanelGrid.svelte";
+  import type { Value } from "#lib/cards/cards.ts";
   import { t } from "#lib/i18n.ts";
   import type { Entity, Info, NotificationEntry, PanelLayout } from "#lib/types.ts";
 
@@ -53,7 +54,7 @@
     }),
   );
 
-  async function act(cardId: string, action: string, value?: number | string) {
+  async function act(cardId: string, action: string, value?: Value) {
     error = "";
     const card = layout.cards.find((c) => c.id === cardId);
     const entity = entities.find((e) => e.entity_id === card?.entity);

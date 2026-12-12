@@ -33,6 +33,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The quick panel shows typed cards on a grid of 2 to 6 columns (up to 24 cards, sizes up to 3x3): entity, button, switch, person, light (brightness slider), cover (open, stop, close, position), climate (target temperature and mode), camera (still image, reloaded every 5 to 300 seconds while the panel is open) and custom (one allowlisted service call). Edit them on the Quick panel page: type, size, order, columns.
 - Every service call from the app now passes one allowlist of domains and services. Custom cards cannot call anything else and cannot choose a target.
 - The favorites list now follows the quick panel cards (their switchable entities) and is migrated into plain 1x1 entity cards on first start.
+- Quick panel: light, cover and climate cards can be 1x1. A click on the tile switches; a corner button opens a layer with brightness, a colour picker (hue and saturation sliders, no system dialog), cover controls or the climate target stepper and modes. Climate cards got a new look with state colours.
 
 ### Changed
 

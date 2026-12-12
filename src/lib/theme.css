@@ -13,6 +13,10 @@
   --ok: #17702f;
   --warn: #8a5a00;
   --err: #b3261e;
+  --heat: #b24a08; /* climate card: heating / cooling accents */
+  --on-heat: #ffffff;
+  --cool: #1a5fb4;
+  --on-cool: #ffffff;
   --shadow: 0 1px 3px rgb(0 0 0 / 15%);
 
   --space-1: 4px;
@@ -45,6 +49,10 @@
     --ok: #6fcf8a;
     --warn: #f2c260;
     --err: #f28b82;
+    --heat: #ffa45c;
+    --on-heat: #2a1300;
+    --cool: #64b5f6;
+    --on-cool: #08182a;
     --shadow: 0 1px 3px rgb(0 0 0 / 50%);
   }
 }

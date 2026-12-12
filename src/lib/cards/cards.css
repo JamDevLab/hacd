@@ -60,3 +60,150 @@ button.pcard {
   display: grid;
   place-items: center;
 }
+
+/* Shell cards (light, cover, climate): whole tile is a button, corner button opens a layer. */
+.pcard.shell {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-2);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.pcard.on.heat {
+  background: var(--heat);
+  border-color: var(--heat);
+  color: var(--on-heat);
+}
+.pcard.on.cool {
+  background: var(--cool);
+  border-color: var(--cool);
+  color: var(--on-cool);
+}
+.pcard.on small {
+  color: inherit;
+}
+.pcard .main {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.pcard .main:focus-visible,
+.pcard .corner:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.pcard .corner {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.pcard .corner:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.pcard .corner[aria-expanded="true"] {
+  color: var(--fg);
+}
+.pcard .layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  border-radius: inherit;
+  animation: layer-in 0.12s ease-out;
+}
+.pcard .layer .bar {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+.pcard .layer .body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.pcard .layer .body::-webkit-scrollbar {
+  display: none;
+}
+.pcard .layer .row {
+  gap: var(--space-1);
+  justify-content: center;
+}
+.pcard .layer input[type="range"] {
+  height: 16px;
+}
+.pcard input.hue,
+.pcard input.sat {
+  appearance: none;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.pcard input.hue {
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.pcard input.sat {
+  background: linear-gradient(to right, #fff, var(--hue-color));
+}
+.pcard input.hue::-webkit-slider-thumb,
+.pcard input.sat::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 18px;
+  border: 2px solid #222;
+  border-radius: 4px;
+  background: #fff;
+}
+@keyframes layer-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcard.shell {
+    transition: none;
+  }
+  .pcard .layer {
+    animation: none;
+  }
+}
+.pcard .layer .mini {
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+}

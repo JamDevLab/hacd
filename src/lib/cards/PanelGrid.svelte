@@ -1,6 +1,6 @@
 <script lang="ts">
   // The quick panel grid: one CSS grid, cards placed in order with their column/row spans.
-  import { missing } from "./cards";
+  import { missing, type Value } from "./cards";
   import "./cards.css";
   import CameraCard from "./CameraCard.svelte";
   import ClimateCard from "./ClimateCard.svelte";
@@ -14,7 +14,7 @@
     layout: PanelLayout;
     entities: Entity[];
     pending?: string[];
-    onaction: (cardId: string, action: string, value?: number | string) => void;
+    onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
 
   const byId = $derived(new Map(entities.map((e) => [e.entity_id, e])));
@@ -23,7 +23,7 @@
 <div class="grid" style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))">
   {#each layout.cards as card (card.id)}
     {@const entity = byId.get(card.entity) ?? missing(card.entity)}
-    {@const act = (action: string, value?: number | string) => onaction(card.id, action, value)}
+    {@const act = (action: string, value?: Value) => onaction(card.id, action, value)}
     <div class="cell" class:pending={pending.includes(card.id)} style:grid-column="span {Math.min(card.w, layout.columns)}" style:grid-row="span {card.h}">
       {#if card.type === "light"}
         <LightCard {card} {entity} {act} />
@@ -52,14 +52,14 @@
     min-width: 0;
     position: relative;
   }
-  /* Waiting for HA: a small spinner in the corner and a slightly dimmed card. */
+  /* Waiting for HA: a small spinner in the bottom corner and a slightly dimmed card. */
   .cell.pending {
     pointer-events: none;
   }
   .cell.pending::after {
     content: "";
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     right: 8px;
     width: 12px;
     height: 12px;

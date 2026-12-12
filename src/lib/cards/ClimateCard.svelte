@@ -1,15 +1,36 @@
 <script lang="ts">
-  // Current and target temperature with plus/minus in 0.5 steps, and the HVAC mode.
-  import { mdiMinus, mdiPlus } from "@mdi/js";
+  // Tile: target and current temperature, state colour; a click switches on/off. Corner layer: target stepper and HVAC modes.
+  import {
+    mdiFan,
+    mdiFire,
+    mdiMinus,
+    mdiPlus,
+    mdiPower,
+    mdiSnowflake,
+    mdiSunSnowflakeVariant,
+    mdiThermostat,
+    mdiThermostatAuto,
+    mdiWaterPercent,
+  } from "@mdi/js";
   import Icon from "../Icon.svelte";
-  import { domainIcon, isOn } from "../domainIcons";
-  import { t } from "../i18n";
+  import { isOn } from "../domainIcons";
+  import { stateLabel, t } from "../i18n";
+  import CardShell from "./CardShell.svelte";
+  import LayerSwitch from "./LayerSwitch.svelte";
   import { cardName, type Act } from "./cards";
   import type { Card, Entity } from "../types";
 
   let { card, entity, act }: { card: Card; entity: Entity; act: Act } = $props();
 
-  const STEP = 0.5;
+  const modeIcons: Record<string, string> = {
+    off: mdiPower,
+    heat: mdiFire,
+    cool: mdiSnowflake,
+    heat_cool: mdiSunSnowflakeVariant,
+    auto: mdiThermostatAuto,
+    dry: mdiWaterPercent,
+    fan_only: mdiFan,
+  };
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   // Shows the new target at once; the next entity update replaces it.
   let pending = $state<number | null>(null);
@@ -17,11 +38,23 @@
     entity.attrs.temperature;
     pending = null;
   });
+  let view = $state("temperature");
 
   const target = $derived(pending ?? num(entity.attrs.temperature));
   const current = $derived(num(entity.attrs.current_temperature));
   const modes = $derived(Array.isArray(entity.attrs.hvac_modes) ? (entity.attrs.hvac_modes as string[]) : []);
   const name = $derived(cardName(card, entity));
+  const on = $derived(isOn(entity.state));
+  // The action wins over the mode (an "auto" thermostat that is idle is neither warm nor cold).
+  const tone = $derived.by(() => {
+    const action = entity.attrs.hvac_action;
+    if (action === "heating" || entity.state === "heat") return "heat";
+    if (action === "cooling" || entity.state === "cool") return "cool";
+    return "";
+  });
+  // The service snaps to half degrees, so a finer entity step is not usable.
+  const step = $derived(Math.max(0.5, num(entity.attrs.target_temp_step) ?? 0.5));
+  const fmt = (n: number | null) => (n === null ? "–" : `${Math.round(n * 10) / 10}°`);
 
   function nudge(by: number) {
     if (target === null) return;
@@ -32,37 +65,86 @@
   }
 </script>
 
-<div class="pcard" class:on={isOn(entity.state)}>
-  <div class="row">
-    <Icon path={domainIcon(entity.domain)} size={24} />
+<CardShell {on} {tone} {name} onmain={() => act(entity.state === "off" ? "on" : "off")} {layer}>
+  {#snippet tile()}
+    <span class="top">
+      <Icon path={modeIcons[entity.state] ?? mdiThermostat} size={20} />
+      {#if card.w > 1}<small>{stateLabel(entity.state)}</small>{/if}
+    </span>
     <span class="name">{name}</span>
-    {#if current !== null}<small>{current}°</small>{/if}
+    <span class="temps" class:big={card.h > 1}>
+      <strong>{fmt(target)}</strong>
+      {#if current !== null}<small title={t.currentTemp}>{fmt(current)}</small>{/if}
+    </span>
+  {/snippet}
+</CardShell>
+
+{#snippet layer()}
+  <div class="bar">
+    {#if modes.length > 1}
+      <LayerSwitch bind:value={view} items={[{ id: "temperature", icon: mdiThermostat, label: t.tabTemperature }, { id: "mode", icon: mdiFire, label: t.tabMode }]} />
+    {/if}
   </div>
-  {#if target !== null}
-    <div class="row target">
-      <button type="button" class="secondary mini" aria-label={t.cooler(name)} onclick={() => nudge(-STEP)}><Icon path={mdiMinus} /></button>
-      <strong>{target}°</strong>
-      <button type="button" class="secondary mini" aria-label={t.warmer(name)} onclick={() => nudge(STEP)}><Icon path={mdiPlus} /></button>
-    </div>
-  {/if}
-  {#if modes.length}
-    <select aria-label={t.hvacMode(name)} value={entity.state} onchange={(e) => act("mode", e.currentTarget.value)}>
-      {#each modes as m}<option value={m}>{t.hvacModes[m] ?? m}</option>{/each}
-    </select>
-  {/if}
-</div>
+  <div class="body">
+    {#if view === "mode" && modes.length > 1}
+      <div class="row">
+        {#each modes as m}
+          <button type="button" class="chip" aria-pressed={entity.state === m} title={t.hvacModes[m] ?? m} aria-label={t.hvacModes[m] ?? m} onclick={() => act("mode", m)}>
+            <Icon path={modeIcons[m] ?? mdiThermostat} size={16} />
+          </button>
+        {/each}
+      </div>
+    {:else if target !== null}
+      <div class="row stepper">
+        <button type="button" class="secondary mini" aria-label={t.cooler(name)} onclick={() => nudge(-step)}><Icon path={mdiMinus} /></button>
+        <strong>{fmt(target)}</strong>
+        <button type="button" class="secondary mini" aria-label={t.warmer(name)} onclick={() => nudge(step)}><Icon path={mdiPlus} /></button>
+      </div>
+    {/if}
+  </div>
+{/snippet}
 
 <style>
-  .target {
-    justify-content: center;
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    opacity: 0.9;
   }
-  strong {
-    min-width: 4ch;
-    text-align: center;
+  .temps {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    line-height: 1.1;
+  }
+  .temps strong {
     font-size: var(--font-xl);
   }
-  select {
-    width: 100%;
-    height: 30px;
+  .temps.big strong {
+    font-size: 32px;
+  }
+  .stepper strong {
+    min-width: 4ch;
+    text-align: center;
+    font-size: var(--font-lg);
+  }
+  .chip {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .row {
+    flex-wrap: wrap;
   }
 </style>

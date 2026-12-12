@@ -1,7 +1,9 @@
 import { domainOf } from "../domainIcons";
 import type { Card, CardType, Entity } from "../types";
 
-export type Act = (action: string, value?: number | string) => void;
+/** One number, one word or a number pair (hue, saturation). */
+export type Value = number | string | number[];
+export type Act = (action: string, value?: Value) => void;
 
 /** Placeholder while HA is not connected, so the grid still shows what is configured. */
 export const missing = (id: string): Entity => ({ entity_id: id, domain: domainOf(id), name: id, state: "", attrs: {} });
@@ -26,10 +28,8 @@ const KINDS: Record<string, CardType[]> = {
 
 export const kindsFor = (domain: string): CardType[] => [...(KINDS[domain] ?? ["entity"]), "custom"];
 
-const MIN_WIDTH: Partial<Record<CardType, number>> = { light: 2, cover: 2, climate: 2 };
-
 /** Sizes ("columns x rows") that fit the type and the column count. */
-export const sizeOptions = (type: CardType, columns: number) =>
-  ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns && Number(s[0]) >= (MIN_WIDTH[type] ?? 1));
+export const sizeOptions = (_type: CardType, columns: number) =>
+  ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns);
 
 export const cardName = (card: Card, entity: Entity) => (card.type === "custom" && card.label) || entity.name;

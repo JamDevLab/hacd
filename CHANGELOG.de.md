@@ -33,6 +33,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Der Schnellzugriff zeigt Karten verschiedener Typen auf einem Raster mit 2 bis 6 Spalten (bis zu 24 Karten, Größen bis 3x3): Entität, Taste, Schalter, Person, Licht (Helligkeitsregler), Rollladen (auf, stopp, zu, Position), Klima (Solltemperatur und Modus), Kamera (Standbild, alle 5 bis 300 Sekunden neu geladen, solange der Schnellzugriff offen ist) und Eigene Aktion (ein erlaubter Dienstaufruf). Bearbeiten auf der Seite Schnellzugriff: Typ, Größe, Reihenfolge, Spalten.
 - Jeder Dienstaufruf der App läuft jetzt durch eine Positivliste aus Domains und Diensten. Eigene Aktionen können nichts anderes aufrufen und kein Ziel wählen.
 - Die Favoritenliste folgt jetzt den Karten des Schnellzugriffs (deren schaltbare Entitäten) und wird beim ersten Start in einfache 1x1-Entitätskarten übernommen.
+- Schnellzugriff: Licht-, Rollo- und Klima-Karten gibt es auch in 1x1. Ein Klick auf die Kachel schaltet; ein Eck-Button öffnet eine Ebene mit Helligkeit, Farbauswahl (Regler für Farbton und Sättigung, ohne System-Dialog), Rollo-Steuerung oder Zieltemperatur und Modi. Klima-Karten sehen jetzt besser aus und zeigen den Zustand farbig.
 
 ### Geändert
 
