@@ -1,8 +1,10 @@
 //! Windows master volume and mute of the default output device via Core Audio.
 
 use super::OsError;
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator, eConsole, eRender};
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
+use windows::Win32::Media::Audio::{
+    IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, eConsole, eRender,
+};
 use windows::Win32::System::Com::{
     CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
 };
@@ -11,7 +13,7 @@ fn err(e: windows::core::Error) -> OsError {
     OsError::Command(format!("audio: {e}"))
 }
 
-fn endpoint() -> Result<IAudioEndpointVolume, OsError> {
+fn default_device() -> Result<IMMDevice, OsError> {
     // Ignored on purpose: S_FALSE (already initialised) and RPC_E_CHANGED_MODE (thread uses
     // another apartment) both still allow the calls below. COM is not uninitialised because
     // the blocking pool reuses this thread.
@@ -19,11 +21,21 @@ fn endpoint() -> Result<IAudioEndpointVolume, OsError> {
     unsafe {
         let enumerator: IMMDeviceEnumerator =
             CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(err)?;
-        let device = enumerator
+        enumerator
             .GetDefaultAudioEndpoint(eRender, eConsole)
-            .map_err(err)?;
-        device.Activate(CLSCTX_ALL, None).map_err(err)
+            .map_err(err)
     }
+}
+
+fn endpoint() -> Result<IAudioEndpointVolume, OsError> {
+    unsafe { default_device()?.Activate(CLSCTX_ALL, None) }.map_err(err)
+}
+
+/// True while something makes sound on the default output (peak level above silence).
+pub fn is_playing() -> Result<bool, OsError> {
+    let meter: IAudioMeterInformation =
+        unsafe { default_device()?.Activate(CLSCTX_ALL, None) }.map_err(err)?;
+    Ok(unsafe { meter.GetPeakValue() }.map_err(err)? > 0.0005)
 }
 
 /// `level` is 0-100 (already validated).

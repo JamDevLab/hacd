@@ -45,7 +45,7 @@ const fn def(id: &'static str, group: Group, default_on: bool) -> SensorDef {
 
 /// Everything the user can switch, in display order. Only the first three were there before M6
 /// and stay on by default; everything else is opt-in.
-pub const CATALOG: [SensorDef; 21] = [
+pub const CATALOG: [SensorDef; 22] = [
     def("cpu_usage", Group::System, true),
     def("memory_usage", Group::System, true),
     def("last_boot", Group::System, true),
@@ -66,11 +66,17 @@ pub const CATALOG: [SensorDef; 21] = [
     def("active_window", Group::HomeOffice, false),
     def("volume_level", Group::System, false),
     def("volume_muted", Group::System, false),
+    def("audio_playing", Group::System, false),
     def("now_playing", Group::HomeOffice, false),
 ];
 
 /// Ids that are read every few seconds instead of every 30 s.
-pub const FAST_IDS: [&str; 3] = ["camera_in_use", "microphone_in_use", "now_playing"];
+pub const FAST_IDS: [&str; 4] = [
+    "camera_in_use",
+    "microphone_in_use",
+    "now_playing",
+    "audio_playing",
+];
 
 /// User choices by sensor id. Ids not in the map use the catalog default, so old settings files
 /// and partial maps keep the previous three sensors on.

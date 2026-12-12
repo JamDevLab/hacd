@@ -10,6 +10,8 @@ pub struct VolumeReading {
 
 pub trait Audio: Send {
     fn read(&mut self) -> Result<VolumeReading, OsError>;
+    /// Something plays sound on the default output right now.
+    fn playing(&mut self) -> Result<bool, OsError>;
 }
 
 pub struct SystemAudio;
@@ -37,6 +39,10 @@ impl Audio for SystemAudio {
         let (scalar, muted) = super::volume::read()?;
         Ok(reading_from_scalar(scalar, muted))
     }
+
+    fn playing(&mut self) -> Result<bool, OsError> {
+        super::volume::is_playing()
+    }
 }
 
 /// Linux: PipeWire's `wpctl` (same tool the volume command uses).
@@ -50,12 +56,33 @@ impl Audio for SystemAudio {
         parse_wpctl(&String::from_utf8_lossy(&out.stdout))
             .ok_or(OsError::Unsupported("wpctl output not understood"))
     }
+
+    fn playing(&mut self) -> Result<bool, OsError> {
+        let out = std::process::Command::new("pactl")
+            .args(["list", "sink-inputs"])
+            .env("LC_ALL", "C")
+            .output()
+            .map_err(|_| OsError::Unsupported("pactl not available"))?;
+        Ok(any_uncorked(&String::from_utf8_lossy(&out.stdout)))
+    }
+}
+
+/// `pactl list sink-inputs` lists one block per stream with a `Corked: yes|no` line.
+#[cfg(any(target_os = "linux", test))]
+fn any_uncorked(output: &str) -> bool {
+    output
+        .lines()
+        .any(|l| l.trim().eq_ignore_ascii_case("corked: no"))
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
 impl Audio for SystemAudio {
     fn read(&mut self) -> Result<VolumeReading, OsError> {
         Err(OsError::Unsupported("volume"))
+    }
+
+    fn playing(&mut self) -> Result<bool, OsError> {
+        Err(OsError::Unsupported("audio playing"))
     }
 }
 
@@ -68,6 +95,12 @@ impl Audio for MockAudio {
     fn read(&mut self) -> Result<VolumeReading, OsError> {
         self.0.ok_or(OsError::Unsupported("volume"))
     }
+
+    fn playing(&mut self) -> Result<bool, OsError> {
+        self.0
+            .map(|v| v.percent > 0 && !v.muted)
+            .ok_or(OsError::Unsupported("volume"))
+    }
 }
 
 #[cfg(test)]
@@ -76,6 +109,15 @@ mod tests {
 
     fn r(percent: u8, muted: bool) -> Option<VolumeReading> {
         Some(VolumeReading { percent, muted })
+    }
+
+    #[test]
+    fn corked_streams_do_not_count_as_playing() {
+        assert!(any_uncorked(
+            "Sink Input #1\n\tCorked: yes\nSink Input #2\n\tCorked: no\n"
+        ));
+        assert!(!any_uncorked("Sink Input #1\n\tCorked: yes\n"));
+        assert!(!any_uncorked(""));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! Reads only what the user switched on and builds the sensor payloads.
 
 use super::SensorToggles;
-use super::desktop::{active_window_sensor, locked_sensor, volume_sensors};
+use super::desktop::{active_window_sensor, audio_playing_sensor, locked_sensor, volume_sensors};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
 use super::network::{local_ip_sensor, rate_sensors};
@@ -115,6 +115,11 @@ impl Sources {
             && let Ok(v) = self.presence.microphone_in_use()
         {
             out.push(microphone_sensor(v));
+        }
+        if on.is_on("audio_playing")
+            && let Ok(v) = self.audio.playing()
+        {
+            out.push(audio_playing_sensor(v));
         }
         if on.is_on("now_playing")
             && let Ok(m) = self.media.read()
@@ -237,7 +242,7 @@ mod tests {
         let mut t = SensorToggles::all_on();
         t.set("microphone_in_use", false);
         let v = sources().collect(&t, false);
-        assert_eq!(ids(&v), ["camera_in_use", "now_playing"]);
+        assert_eq!(ids(&v), ["camera_in_use", "audio_playing", "now_playing"]);
         assert_eq!(v[0].state, serde_json::json!(true));
     }
 

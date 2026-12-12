@@ -30,6 +30,16 @@ pub fn active_window_sensor(w: &WindowInfo) -> Sensor {
     .attributes(json!({ "process": w.process }))
 }
 
+pub fn audio_playing_sensor(playing: bool) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        "audio_playing",
+        "Audio playing",
+        "mdi:speaker-wireless",
+        json!(playing),
+    )
+}
+
 pub fn volume_sensors(v: &VolumeReading) -> Vec<Sensor> {
     vec![
         Sensor::new(
