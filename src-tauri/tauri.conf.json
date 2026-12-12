@@ -35,7 +35,7 @@
         "url": "/flyout",
         "create": false,
         "title": "HA Companion Desktop",
-        "width": 400,
+        "width": 460,
         "height": 560,
         "decorations": false,
         "alwaysOnTop": true,

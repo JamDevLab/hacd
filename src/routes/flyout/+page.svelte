@@ -37,7 +37,16 @@
     }
   }
 
+  let panel: HTMLElement;
+  // The window follows the content height so no scrollbar is needed.
+  function fit() {
+    invoke("flyout_fit", { height: panel.scrollHeight }).catch(() => {});
+  }
+
   onMount(() => {
+    const resize = new ResizeObserver(fit);
+    resize.observe(panel);
+    fit();
     invoke<Info>("get_status").then((i) => (info = i));
     invoke<{ flyout: { movable: boolean } }>("get_popup_styles").then((s) => (drag = s.flyout.movable ? { "data-tauri-drag-region": true } : {}));
     invoke<PanelLayout>("get_panel_layout").then((l) => (layout = l));
@@ -48,13 +57,16 @@
       listen<NotificationEntry>("notification-added", (e) => (notifications = [e.payload, ...notifications].slice(0, 50))),
       listen<Info["status"]>("status-changed", (e) => info && (info.status = e.payload)),
     ];
-    return () => unlisten.forEach((u) => u.then((f) => f()));
+    return () => {
+      resize.disconnect();
+      unlisten.forEach((u) => u.then((f) => f()));
+    };
   });
 </script>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
-<main>
+<main bind:this={panel}>
   <header {...drag}>
     <img src="/icon.svg" alt="" width="28" height="28" {...drag} />
     <div class="title" {...drag}>
@@ -101,7 +113,7 @@
   }
   main {
     box-sizing: border-box;
-    height: 100vh;
+    max-height: 100vh;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
