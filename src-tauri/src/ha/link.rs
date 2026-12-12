@@ -1,8 +1,8 @@
 //! Shared handle to the running WebSocket session: entity store and service calls.
 
 use super::entities::{Entities, Entity, toggle_service};
-use crate::sync::lock;
 use super::services::ServiceRequest;
+use crate::sync::lock;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Notify, mpsc, oneshot};

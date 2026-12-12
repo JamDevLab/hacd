@@ -6,7 +6,7 @@ use super::util::{lock, require_main};
 use crate::ha::entities::Entity;
 use crate::panel::{self, Card, CardType, PanelLayout};
 use serde_json::Value;
-use tauri::{AppHandle, State, Window};
+use tauri::{AppHandle, State, WebviewWindow};
 
 #[tauri::command]
 pub fn get_panel_layout(state: State<'_, AppState>) -> PanelLayout {
@@ -18,7 +18,7 @@ pub fn get_panel_layout(state: State<'_, AppState>) -> PanelLayout {
 
 #[tauri::command]
 pub fn set_panel_layout(
-    window: Window,
+    window: WebviewWindow,
     state: State<'_, AppState>,
     layout: PanelLayout,
 ) -> Result<PanelLayout, String> {
