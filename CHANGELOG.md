@@ -8,7 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Every card can have its own icon (30 to choose from) and a colour for its "on" state.
+- Every card can have its own icon and a colour for its "on" state. The icon picker shows the icons and accepts any Home Assistant (Material Design) icon by name, or the icon HA sets on the entity.
 - New card types: lock (asks before unlocking), vacuum, humidifier, alarm panel (arm home, away, night, disarm; no code entry), weather (display) and media player (cover art, play/pause, previous/next, seek and volume in a popup).
 - Sensor card with a graph of the last 1 to 168 hours (from HA's history), for `sensor` and `input_number` entities.
 - "Search network" on the connection page finds Home Assistant via mDNS.

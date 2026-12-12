@@ -5,7 +5,7 @@
   import { onMount } from "svelte";
   import PanelGrid from "./cards/PanelGrid.svelte";
   import { cardColors, cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
-  import { customIcons } from "./cards/customIcons";
+  import IconPicker from "./cards/IconPicker.svelte";
   import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
   import { domainIcon } from "./domainIcons";
@@ -175,11 +175,8 @@
         {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
       </select>
     </div>
+    <IconPicker value={c.icon ?? ""} entityIcon={e.icon} onpick={(k) => (c.icon = k)} />
     <div class="line">
-      <select aria-label={t.cardIcon} value={c.icon ?? ""} onchange={(ev) => (c.icon = ev.currentTarget.value)}>
-        <option value="">{t.customIcons[""]}</option>
-        {#each Object.keys(customIcons) as k}<option value={k}>{t.customIcons[k]}</option>{/each}
-      </select>
       <select aria-label={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
         <option value="">{t.cardColors[""]}</option>
         {#each Object.keys(cardColors) as k}<option value={k}>{t.cardColors[k]}</option>{/each}

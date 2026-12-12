@@ -1,5 +1,6 @@
 import { domainOf } from "../domainIcons";
 import { customIcons } from "./customIcons";
+import { isMdi, mdiPath } from "./mdiLazy.svelte";
 import type { Card, CardType, Entity } from "../types";
 
 /** One number, one word or a number pair (hue, saturation). */
@@ -55,4 +56,7 @@ export const cardColors: Record<string, { bg: string; fg: string }> = {
 };
 
 /** The card's own icon, else the given default. */
-export const iconOf = (card: Card, fallback: string) => customIcons[card.icon ?? ""] ?? fallback;
+export const iconOf = (card: Card, fallback: string) => {
+  const key = card.icon ?? "";
+  return customIcons[key] ?? (isMdi(key) ? mdiPath(key) : undefined) ?? fallback;
+};

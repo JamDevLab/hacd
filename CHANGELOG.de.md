@@ -8,7 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Jede Karte kann ein eigenes Symbol (30 zur Auswahl) und eine Farbe für den Zustand „an“ haben.
+- Jede Karte kann ein eigenes Symbol und eine Farbe für den Zustand „an“ haben. Die Symbolauswahl zeigt die Symbole und nimmt jedes Home-Assistant-Symbol (Material Design) per Namen oder das von HA gesetzte Entity-Symbol.
 - Neue Kartentypen: Schloss (fragt vor dem Entriegeln), Staubsauger, Luftbefeuchter, Alarmanlage (zuhause, abwesend, Nacht, aus; ohne Code-Eingabe), Wetter (Anzeige) und Mediaplayer (Cover, Wiedergabe/Pause, Titel wechseln, Position und Lautstärke im Popup).
 - Sensor-Karte mit Verlaufsgrafik der letzten 1 bis 168 Stunden (aus dem Verlauf von HA) für `sensor` und `input_number`.
 - „Im Netzwerk suchen“ auf der Verbindungsseite findet Home Assistant per mDNS.

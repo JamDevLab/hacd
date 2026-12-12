@@ -41,7 +41,7 @@ export type SensorTargets = { mounts: string[]; interfaces: string[]; disk_mount
 export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
 export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "quickpanel" | "tray" | "dashboard" | "search" | "general" | "info";
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.
-export type Entity = { entity_id: string; domain: string; name: string; state: string; attrs: Record<string, unknown>; updated?: number | null };
+export type Entity = { entity_id: string; domain: string; name: string; state: string; icon?: string | null; attrs: Record<string, unknown>; updated?: number | null };
 // Mirrors `Card` and `PanelLayout` (src-tauri/src/panel/); Rust validates everything on save.
 export type CardType = "entity" | "button" | "switch" | "person" | "light" | "cover" | "climate" | "custom" | "camera" | "lock" | "vacuum" | "humidifier" | "alarm" | "weather" | "media_player" | "sensor";
 export type Card = {
