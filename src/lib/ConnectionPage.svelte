@@ -25,6 +25,7 @@
     }
   }
   let formError = $state("");
+  let okMessage = $state("");
   // Plain http is fine on this machine; anywhere else the token travels unencrypted.
   let insecure = $derived.by(() => {
     try {
@@ -51,9 +52,11 @@
   async function browserLogin() {
     busy = true;
     formError = "";
+    okMessage = "";
     try {
       await invoke("login_with_browser", { haUrl, deviceName });
       token = "";
+      okMessage = t.connectedOk;
       onconnected();
     } catch (e) {
       formError = String(e);
@@ -66,9 +69,11 @@
     event.preventDefault();
     busy = true;
     formError = "";
+    okMessage = "";
     try {
       await invoke("connect", { haUrl, token, deviceName });
       token = ""; // stored in the OS keyring now, no need to keep it in the page
+      okMessage = t.connectedOk;
       onconnected();
     } catch (e) {
       formError = String(e);
@@ -104,10 +109,11 @@
       <input bind:value={deviceName} required />
     </label>
     <div class="row">
-      <button type="submit" disabled={busy}>{busy ? t.connecting : t.connect}</button>
+      <button type="submit" disabled={busy}>{busy ? t.connecting : info.configured ? t.reconnect : t.connect}</button>
       <button type="button" class="secondary" disabled={busy || !haUrl.trim() || !deviceName.trim()} onclick={browserLogin}>{t.loginBrowser}</button>
     </div>
     {#if busy}<small role="status">{t.loginBrowserHint}</small>{/if}
+    {#if okMessage}<p class="ok-text" role="status">{okMessage}</p>{/if}
     {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
   </form>
 </section>
@@ -139,6 +145,9 @@
   }
   p {
     margin: 0 0 var(--space-1);
+  }
+  .ok-text {
+    color: var(--ok);
   }
   .warn {
     color: var(--warn);
