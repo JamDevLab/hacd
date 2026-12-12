@@ -1,7 +1,7 @@
 <script lang="ts">
   // Search overlay: type, arrow keys, Enter switches the selected entity. Rust creates and destroys the window.
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "#lib/events.ts";
   import { onMount, tick } from "svelte";
   import "#lib/theme.css";
   import "#lib/base.css";
@@ -36,7 +36,7 @@
   /** Splits `text` into [plain, match, plain, ...] so matches can be marked. */
   function parts(text: string): string[] {
     if (words.length === 0) return [text];
-    const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const escaped = [...words].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
     return text.split(new RegExp(`(${escaped.join("|")})`, "i"));
   }
 

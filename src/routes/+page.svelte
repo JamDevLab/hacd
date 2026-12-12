@@ -26,6 +26,9 @@
 
   const loadInfo = () => invoke<Info>("get_status").then((i) => (info = i));
 
+  // Pages read `info` once when they open, so refresh it first or a page shows what it showed before the last change.
+  const go = (p: PageId) => loadInfo().finally(() => (page = p));
+
   onMount(() => {
     loadInfo().then((i) => (page = i.configured ? "overview" : "connection"));
     invoke<Sensors | null>("get_sensors").then((s) => (sensors = s));
@@ -41,10 +44,10 @@
 
 {#if info}
   <div class="shell">
-    <Nav {page} onselect={(p) => (page = p)} />
+    <Nav {page} onselect={go} />
     <main>
       {#if page === "overview"}
-        <Overview {info} {sensors} {notifications} onselect={(p) => (page = p)} />
+        <Overview {info} {sensors} {notifications} onselect={go} />
       {:else if page === "notifications"}
         <NotificationsPage {notifications} style={info.notification_style} allowExternalImages={info.allow_external_images} />
       {:else if page === "sensors"}

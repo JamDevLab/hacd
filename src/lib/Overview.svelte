@@ -14,8 +14,7 @@
     onselect: (p: PageId) => void;
   } = $props();
 
-  // Built-ins in src-tauri/src/actions/mod.rs; custom programs count as active once defined.
-  const BUILTINS = 7;
+  // Custom programs count as active once defined; the built-ins are the keys Rust sends.
   let commands = $state<{ enabled: Record<string, boolean>; custom: unknown[] } | null>(null);
   onMount(() => {
     invoke<{ enabled: Record<string, boolean>; custom: unknown[] }>("get_commands_config").then((c) => (commands = c));
@@ -52,7 +51,7 @@
   <section class="card" aria-labelledby="c-cmd">
     <h2 id="c-cmd"><Icon path={mdiConsoleLine} /> {t.pcCommands}</h2>
     <p class="big">{active}</p>
-    <small>{commands ? t.commandsActive(active, BUILTINS + commands.custom.length) : ""}</small>
+    <small>{commands ? t.commandsActive(active, Object.keys(commands.enabled).length + commands.custom.length) : ""}</small>
   </section>
 </div>
 

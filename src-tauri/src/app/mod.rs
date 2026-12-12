@@ -37,7 +37,7 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::menu::MenuItem;
-use tauri::{Manager, RunEvent, Wry};
+use tauri::{Emitter, Manager, RunEvent, Wry};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 use windows::{MAIN_WINDOW, show_main};
 
@@ -241,6 +241,9 @@ pub fn run() {
             {
                 api.prevent_close();
                 let _ = window.hide();
+                if window.label() == "toast" {
+                    let _ = window.emit_to("toast", "toast-clear-all", ());
+                }
             }
         })
         .build(tauri::generate_context!())

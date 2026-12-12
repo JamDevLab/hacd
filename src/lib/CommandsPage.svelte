@@ -34,6 +34,18 @@
   let commandsError = $state("");
   let commandsSaved = $state(false);
 
+  // Built-ins save alone, so an unfinished custom row cannot block them; a failed save undoes the click.
+  async function saveEnabled(key: string) {
+    commandsError = "";
+    commandsSaved = false;
+    try {
+      await invoke("set_enabled_commands", { enabled });
+    } catch (e) {
+      enabled[key] = !enabled[key];
+      commandsError = String(e);
+    }
+  }
+
   async function saveCommands() {
     commandsError = "";
     commandsSaved = false;
@@ -75,7 +87,7 @@
     {#each builtins as b}
       <li>
         <label class="check">
-          <input type="checkbox" bind:checked={enabled[b.key]} onchange={saveCommands} />
+          <input type="checkbox" bind:checked={enabled[b.key]} onchange={() => saveEnabled(b.key)} />
           <span class="name">{b.label}</span>
         </label>
         <code class="msg">{b.message}</code>

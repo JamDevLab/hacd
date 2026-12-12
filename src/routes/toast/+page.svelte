@@ -3,7 +3,7 @@
   // Rust sends "toast-show"/"toast-clear" events; we report our height so Rust can size
   // and place the window (height 0 hides it).
   import { invoke } from "@tauri-apps/api/core";
-  import { listen } from "@tauri-apps/api/event";
+  import { listen } from "#lib/events.ts";
   import { onMount, tick } from "svelte";
   import { t } from "#lib/i18n.ts";
 
@@ -21,6 +21,19 @@
 
   let toasts = $state<Toast[]>([]);
   let stack: HTMLElement;
+  const timers = new Map<number, ReturnType<typeof setTimeout>>();
+
+  // Every change goes through here, so a timer never outlives its toast.
+  function setToasts(next: Toast[]) {
+    for (const [id, handle] of timers) {
+      if (!next.some((x) => x.id === id)) {
+        clearTimeout(handle);
+        timers.delete(id);
+      }
+    }
+    toasts = next;
+    relayout();
+  }
 
   async function relayout() {
     await tick(); // wait until Svelte has updated the DOM
@@ -28,17 +41,15 @@
   }
 
   function remove(id: number) {
-    toasts = toasts.filter((x) => x.id !== id);
-    relayout();
+    setToasts(toasts.filter((x) => x.id !== id));
   }
 
   function add(toast: Toast) {
     // Same tag replaces the older notification, like on the phone apps.
     const rest = toast.tag ? toasts.filter((x) => x.tag !== toast.tag) : toasts;
-    toasts = [toast, ...rest].slice(0, MAX_VISIBLE);
+    setToasts([toast, ...rest].slice(0, MAX_VISIBLE));
     // Notifications with buttons wait for the user, others disappear on their own.
-    if (toast.actions.length === 0) setTimeout(() => remove(toast.id), AUTO_HIDE_MS);
-    relayout();
+    if (toast.actions.length === 0) timers.set(toast.id, setTimeout(() => remove(toast.id), AUTO_HIDE_MS));
   }
 
   async function press(toast: Toast, action: string) {
@@ -51,10 +62,9 @@
   onMount(() => {
     const subs = [
       listen<Toast>("toast-show", (e) => add(e.payload)),
-      listen<string>("toast-clear", (e) => {
-        toasts = toasts.filter((x) => x.tag !== e.payload);
-        relayout();
-      }),
+      listen<string>("toast-clear", (e) => setToasts(toasts.filter((x) => x.tag !== e.payload))),
+      // The window was closed (Alt+F4): forget what it showed.
+      listen("toast-clear-all", () => setToasts([])),
     ];
     return () => subs.forEach((s) => s.then((off) => off()));
   });
@@ -105,6 +115,8 @@
   .stack {
     display: flex;
     flex-direction: column;
+    max-height: 100vh;
+    overflow-y: auto;
   }
   .toast {
     position: relative;

@@ -220,6 +220,11 @@ pub async fn notification_action(
     send_action(&app, &action, tag.as_deref()).await
 }
 
+/// Keeps the window on screen; the page scrolls when its content is taller.
+fn capped_height(height: f64, screen_height: f64) -> f64 {
+    height.min((screen_height - MARGIN * 5.0).max(120.0))
+}
+
 /// The toast page reports its content height; 0 hides the window.
 #[tauri::command]
 pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
@@ -227,9 +232,6 @@ pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
     if height <= 0.0 {
         return window.hide().map_err(|e| e.to_string());
     }
-    window
-        .set_size(LogicalSize::new(TOAST_WIDTH, height))
-        .map_err(|e| e.to_string())?;
     // Wayland compositors report no primary monitor or ignore positions: then the
     // compositor decides where the window goes.
     let monitor = window
@@ -238,6 +240,12 @@ pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
         .flatten()
         .or_else(|| window.current_monitor().ok().flatten())
         .or_else(|| window.available_monitors().ok()?.into_iter().next());
+    let height = monitor.as_ref().map_or(height, |m| {
+        capped_height(height, m.size().to_logical::<f64>(m.scale_factor()).height)
+    });
+    window
+        .set_size(LogicalSize::new(TOAST_WIDTH, height))
+        .map_err(|e| e.to_string())?;
     if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let screen = monitor.size().to_logical::<f64>(scale);
@@ -248,4 +256,16 @@ pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
         let _ = window.set_position(LogicalPosition::new(x, y));
     }
     window.show().map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn toast_height_stays_on_screen() {
+        assert_eq!(capped_height(200.0, 1080.0), 200.0);
+        assert_eq!(capped_height(5000.0, 1080.0), 1080.0 - MARGIN * 5.0);
+        assert_eq!(capped_height(5000.0, 100.0), 120.0);
+    }
 }
