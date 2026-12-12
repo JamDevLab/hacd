@@ -4,17 +4,16 @@
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
-  import { cardName, type PopupInfo } from "./cards";
+  import { cardName } from "./cards";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, map = false, onpopup }: { card: Card; entity: Entity; map?: boolean; onpopup?: (p: PopupInfo) => void } = $props();
+  let { card, entity, map = false, onpopup }: { card: Card; entity: Entity; map?: boolean; onpopup?: (cardId: string) => void } = $props();
 
   const name = $derived(cardName(card, entity));
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   const hasPosition = $derived(num(entity.attrs.latitude) !== null && num(entity.attrs.longitude) !== null);
   const meters = $derived(num(entity.attrs.distance_home_m));
   const distance = $derived(meters === null ? "" : meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1)} km`);
-  const subtitle = $derived([stateLabel(entity.state), distance && t.distanceHome(distance)].filter(Boolean).join(" · "));
 </script>
 
 {#snippet tile()}
@@ -24,7 +23,7 @@
 {/snippet}
 
 {#if map && hasPosition}
-  <CardShell on={isOn(entity.state)} {name} {tile} onmain={() => onpopup?.({ cardId: card.id, title: name, subtitle })} />
+  <CardShell on={isOn(entity.state)} {name} {tile} onmain={() => onpopup?.(card.id)} />
 {:else}
   <CardShell on={isOn(entity.state)} {name} {tile} {layer} />
 {/if}

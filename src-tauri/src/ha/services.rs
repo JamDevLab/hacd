@@ -21,7 +21,15 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ),
     (
         "climate",
-        &["set_temperature", "set_hvac_mode", "turn_on", "turn_off"],
+        &[
+            "set_temperature",
+            "set_hvac_mode",
+            "set_fan_mode",
+            "set_swing_mode",
+            "set_preset_mode",
+            "turn_on",
+            "turn_off",
+        ],
     ),
     ("scene", &["turn_on"]),
     ("script", &["turn_on"]),

@@ -8,9 +8,8 @@
   import "#lib/base.css";
   import Icon from "#lib/Icon.svelte";
   import PanelGrid from "#lib/cards/PanelGrid.svelte";
-  import type { PopupInfo, Value } from "#lib/cards/cards.ts";
-  import PanelPopup from "#lib/cards/PanelPopup.svelte";
-  import PersonMap from "#lib/cards/PersonMap.svelte";
+  import { missing, type Value } from "#lib/cards/cards.ts";
+  import CardPopup from "#lib/cards/CardPopup.svelte";
   import { t } from "#lib/i18n.ts";
   import type { Entity, Info, NotificationEntry, PanelLayout } from "#lib/types.ts";
 
@@ -19,7 +18,8 @@
   let entities = $state<Entity[]>([]);
   let notifications = $state<NotificationEntry[]>([]);
   let error = $state("");
-  let popup = $state<PopupInfo | null>(null);
+  let popupId = $state<string | null>(null);
+  const popupCard = $derived(layout.cards.find((c) => c.id === popupId));
 
   const parts = $derived(info ? [info.status.sensors, info.status.push] : []);
   const worst = $derived(parts.find((p) => p.state === "error") ?? parts.find((p) => p.state === "pending") ?? parts.find((p) => p.state === "off") ?? parts[0]);
@@ -127,7 +127,7 @@
       <p class="hint">{t.noFavoritesHint}</p>
       <button type="button" onclick={openMain}>{t.chooseFavorites}</button>
     {:else}
-      <PanelGrid {layout} entities={shown} map={!!info?.person_map} onpopup={(p) => (popup = p)} pending={Object.keys(pending)} onaction={act} />
+      <PanelGrid {layout} entities={shown} map={!!info?.person_map} onpopup={(id) => (popupId = id)} pending={Object.keys(pending)} onaction={act} />
     {/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
   </section>
@@ -144,10 +144,8 @@
       </ul>
     {/if}
   </section>
-  {#if popup}
-    <PanelPopup title={popup.title} subtitle={popup.subtitle} onclose={() => (popup = null)}>
-      <PersonMap cardId={popup.cardId} />
-    </PanelPopup>
+  {#if popupCard}
+    <CardPopup card={popupCard} entity={shown.find((e) => e.entity_id === popupCard.entity) ?? missing(popupCard.entity)} act={(action, value) => act(popupCard.id, action, value)} onclose={() => (popupId = null)} />
   {/if}
 </main>
 

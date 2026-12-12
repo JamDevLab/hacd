@@ -185,13 +185,13 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Person | Name and zone. A click shows the distance to home. With "Show a map on person cards" (Quick panel page, off by default) a click opens a popup over the quick panel with an OpenStreetMap map, zone and distance (drag to move, mouse wheel or buttons to zoom, a button jumps back to the person; Esc or a click outside closes it). The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
 | Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
 | Cover | Open, stop, close, and a position slider if the cover reports its position. |
-| Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. |
-| Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. No video stream. |
+| Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. With "Details in a popup" (for air conditioners) a click opens a sheet with a big target stepper, all modes, fan, swing and preset instead. |
+| Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 
 Light, cover and climate cards can be 1x1: a click on the tile switches, a corner button opens a layer with brightness and colour (hue and saturation sliders), cover controls or the climate target and modes. After a click a card shows a spinner and the new state at once; if HA does not confirm within 6 seconds the click is taken back and an error is shown.
 
-Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, climate (set temperature and mode), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
+Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
 A left click on the tray icon opens the quick panel next to it: the cards and the last 3 notifications. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled) and the tray icon style; a second click while one is open closes it and opens the other. It closes on Escape or when it loses focus, and does not exist while closed.
 

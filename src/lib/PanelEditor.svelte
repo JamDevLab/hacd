@@ -163,6 +163,8 @@
           <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} />
           <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} />
         </div>
+      {:else if c.type === "climate"}
+        <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
       {:else if c.type === "camera"}
         <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
       {/if}

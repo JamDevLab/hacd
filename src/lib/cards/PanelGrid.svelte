@@ -1,6 +1,6 @@
 <script lang="ts">
   // The quick panel grid: one CSS grid, cards placed in order with their column/row spans.
-  import { missing, type PopupInfo, type Value } from "./cards";
+  import { missing, type Value } from "./cards";
   import "./cards.css";
   import CameraCard from "./CameraCard.svelte";
   import ClimateCard from "./ClimateCard.svelte";
@@ -15,7 +15,7 @@
     entities: Entity[];
     pending?: string[];
     map?: boolean;
-    onpopup?: (p: PopupInfo) => void;
+    onpopup?: (cardId: string) => void;
     onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
 
@@ -32,9 +32,9 @@
       {:else if card.type === "cover"}
         <CoverCard {card} {entity} {act} />
       {:else if card.type === "climate"}
-        <ClimateCard {card} {entity} {act} />
+        <ClimateCard {card} {entity} {act} {onpopup} />
       {:else if card.type === "camera"}
-        <CameraCard {card} {entity} />
+        <CameraCard {card} {entity} {onpopup} />
       {:else if card.type === "custom"}
         <CustomCard {card} {entity} {act} />
       {:else}

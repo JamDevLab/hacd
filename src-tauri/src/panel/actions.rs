@@ -56,6 +56,17 @@ fn temperature(value: Option<&Value>) -> Result<f64, String> {
         .ok_or_else(|| "temperature must be between 0 and 100".into())
 }
 
+/// A fan, swing or preset name from the UI. The entity defines the real names (they vary by
+/// device, and may contain spaces or symbols), so only length and control characters are checked.
+fn mode_name(value: Option<&Value>) -> Result<&str, String> {
+    value
+        .and_then(Value::as_str)
+        .filter(|m| {
+            !m.trim().is_empty() && m.chars().count() <= 40 && !m.chars().any(char::is_control)
+        })
+        .ok_or_else(|| "mode must be 1 to 40 characters".into())
+}
+
 pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<ServiceRequest, String> {
     use CardType::*;
     match (card.kind, action) {
@@ -106,6 +117,24 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
                 json!({ "hvac_mode": mode }),
             )
         }
+        (Climate, "fan_mode") => call(
+            card,
+            "climate",
+            "set_fan_mode",
+            json!({ "fan_mode": mode_name(value)? }),
+        ),
+        (Climate, "swing_mode") => call(
+            card,
+            "climate",
+            "set_swing_mode",
+            json!({ "swing_mode": mode_name(value)? }),
+        ),
+        (Climate, "preset_mode") => call(
+            card,
+            "climate",
+            "set_preset_mode",
+            json!({ "preset_mode": mode_name(value)? }),
+        ),
         (Custom, "run") => card.custom_request(),
         _ => Err(format!("{:?} cards have no action \"{action}\"", card.kind)),
     }

@@ -5,8 +5,9 @@
   import { untrack } from "svelte";
   import Icon from "../Icon.svelte";
   import { t } from "../i18n";
+  import type { Entity } from "../types";
 
-  let { cardId }: { cardId: string } = $props();
+  let { cardId, entity }: { cardId: string; entity: Entity } = $props();
 
   const TILE = 256;
   const ZOOM = { min: 5, max: 17 };
@@ -53,9 +54,15 @@
     }
   }
 
+  // Follows the person: a new position moves the marker, the view stays where the user put it.
   $effect(() => {
+    entity.attrs.latitude;
+    entity.attrs.longitude;
     invoke<{ x: number; y: number }>("get_person_position", { cardId })
-      .then((p) => ((pos = p), (center = { x: p.x * scale, y: p.y * scale })))
+      .then((p) => {
+        pos = p;
+        center ??= { x: p.x * untrack(() => scale), y: p.y * untrack(() => scale) };
+      })
       .catch(() => (error = t.mapFailed));
   });
 

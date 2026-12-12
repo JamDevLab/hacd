@@ -45,6 +45,9 @@ pub struct Card {
     /// Camera: seconds between reloads.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub interval: u32,
+    /// Climate: a click opens a popup with all controls (air conditioners) instead of switching.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub detail: bool,
 }
 
 fn one() -> u8 {
@@ -80,6 +83,7 @@ impl Card {
             service: String::new(),
             data: Map::new(),
             interval: 0,
+            detail: false,
         }
     }
 

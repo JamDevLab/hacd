@@ -8,7 +8,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area.
+- Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area. The map follows the person and shows when HA last updated it.
+- Popups are now a sheet at the bottom of the quick panel, so the cards above stay visible. Camera cards open a bigger, refreshing image.
+- Climate cards have a "Details in a popup" option for air conditioners: big target stepper, all HVAC modes, fan, swing and preset. Heating keeps the small corner layer.
 
 ## [0.1.1] - 2026-12-12
 

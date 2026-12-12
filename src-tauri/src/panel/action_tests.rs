@@ -159,3 +159,41 @@ fn climate_on_and_off_use_turn_services() {
     let light = new_card("light.desk", None, &[]).unwrap();
     assert!(request(&light, "on", None).is_err());
 }
+
+#[test]
+fn climate_fan_swing_and_preset_take_one_checked_name() {
+    let c = new_card("climate.ac", None, &[]).unwrap();
+    for (action, service, key) in [
+        ("fan_mode", "set_fan_mode", "fan_mode"),
+        ("swing_mode", "set_swing_mode", "swing_mode"),
+        ("preset_mode", "set_preset_mode", "preset_mode"),
+    ] {
+        let r = request(&c, action, Some(&json!("Quiet night"))).unwrap();
+        assert_eq!((r.domain(), r.service()), ("climate", service));
+        assert_eq!(r.data()[key], json!("Quiet night"));
+        for bad in [
+            json!(""),
+            json!("  "),
+            json!("a\nb"),
+            json!("x".repeat(41)),
+            json!(3),
+            json!(null),
+        ] {
+            assert!(request(&c, action, Some(&bad)).is_err(), "{bad}");
+        }
+    }
+    let light = new_card("light.desk", None, &[]).unwrap();
+    assert!(request(&light, "fan_mode", Some(&json!("auto"))).is_err());
+}
+
+#[test]
+fn detail_flag_is_stored_only_when_set() {
+    let mut c = new_card("climate.ac", None, &[]).unwrap();
+    assert!(!serde_json::to_string(&c).unwrap().contains("detail"));
+    c.detail = true;
+    assert!(
+        serde_json::to_string(&c)
+            .unwrap()
+            .contains("\"detail\":true")
+    );
+}

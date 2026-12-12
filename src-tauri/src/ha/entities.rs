@@ -17,10 +17,12 @@ pub struct Entity {
     pub icon: Option<String>,
     /// Only the attributes in `KEPT_ATTRS`, as sent by HA.
     pub attrs: Map<String, Value>,
+    /// `last_updated` as epoch seconds (the newer of `lu` and `lc`), when HA sent one.
+    pub updated: Option<f64>,
 }
 
 /// Attributes the quick panel cards read (names from HA core: light, cover, climate, person).
-const KEPT_ATTRS: [&str; 14] = [
+const KEPT_ATTRS: [&str; 21] = [
     "brightness",
     "hs_color",
     "rgb_color",
@@ -35,6 +37,13 @@ const KEPT_ATTRS: [&str; 14] = [
     "hvac_action",
     "latitude",
     "longitude",
+    "fan_mode",
+    "fan_modes",
+    "swing_mode",
+    "swing_modes",
+    "preset_mode",
+    "preset_modes",
+    "current_humidity",
 ];
 
 #[derive(Debug, Default)]
@@ -60,6 +69,7 @@ impl Entities {
                 entity.icon = Some(i.into());
             }
             entity.attrs.extend(kept_attrs(&diff["+"]["a"]));
+            entity.updated = updated(&diff["+"]).or(entity.updated);
             for removed in diff["-"]["a"].as_array().into_iter().flatten() {
                 match removed.as_str() {
                     Some("friendly_name") => entity.name = id.clone(),
@@ -121,7 +131,16 @@ fn entity_from(id: &str, e: &Value) -> Entity {
         name: e["a"]["friendly_name"].as_str().unwrap_or(id).into(),
         icon: e["a"]["icon"].as_str().map(Into::into),
         attrs: kept_attrs(&e["a"]).collect(),
+        updated: updated(e),
     }
+}
+
+/// HA omits `lu` when it equals `lc`, so the newer of the two present values is the update time.
+fn updated(e: &Value) -> Option<f64> {
+    [e["lu"].as_f64(), e["lc"].as_f64()]
+        .into_iter()
+        .flatten()
+        .reduce(f64::max)
 }
 
 fn kept_attrs(attrs: &Value) -> impl Iterator<Item = (String, Value)> + '_ {
@@ -239,6 +258,20 @@ mod tests {
             e.icon.as_deref(),
             Some("mdi:lamp"),
             "untouched attribute stays"
+        );
+    }
+
+    #[test]
+    fn update_time_is_the_newer_of_lu_and_lc() {
+        let mut s = store(initial());
+        assert_eq!(s.list()[0].updated, Some(1.0));
+        s.apply(&json!({"c": {"light.desk": {"+": {"s": "on", "lu": 5.5}}}}));
+        assert_eq!(s.list()[0].updated, Some(5.5));
+        s.apply(&json!({"c": {"light.desk": {"+": {"a": {"brightness": 3}}}}}));
+        assert_eq!(
+            s.list()[0].updated,
+            Some(5.5),
+            "no timestamp keeps the old one"
         );
     }
 

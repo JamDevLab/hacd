@@ -3,8 +3,6 @@ import type { Card, CardType, Entity } from "../types";
 
 /** One number, one word or a number pair (hue, saturation). */
 export type Value = number | string | number[];
-/** What a card hands to the quick panel to open a popup over it. */
-export type PopupInfo = { cardId: string; title: string; subtitle: string };
 export type Act = (action: string, value?: Value) => void;
 
 /** Placeholder while HA is not connected, so the grid still shows what is configured. */

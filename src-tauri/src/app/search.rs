@@ -115,6 +115,7 @@ mod tests {
             name: id.into(),
             icon: None,
             attrs: Default::default(),
+            updated: None,
         }
     }
 

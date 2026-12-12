@@ -1,36 +1,17 @@
 <script lang="ts">
   // Tile: target and current temperature, state colour; a click switches on/off. Corner layer: target stepper and HVAC modes.
-  import {
-    mdiFan,
-    mdiFire,
-    mdiMinus,
-    mdiPlus,
-    mdiPower,
-    mdiSnowflake,
-    mdiSunSnowflakeVariant,
-    mdiThermostat,
-    mdiThermostatAuto,
-    mdiWaterPercent,
-  } from "@mdi/js";
+  import { mdiFire, mdiMinus, mdiPlus, mdiThermostat } from "@mdi/js";
   import Icon from "../Icon.svelte";
   import { isOn } from "../domainIcons";
   import { stateLabel, t } from "../i18n";
   import CardShell from "./CardShell.svelte";
   import LayerSwitch from "./LayerSwitch.svelte";
   import { cardName, type Act } from "./cards";
+  import { modeIcons } from "./climate";
   import type { Card, Entity } from "../types";
 
-  let { card, entity, act }: { card: Card; entity: Entity; act: Act } = $props();
+  let { card, entity, act, onpopup }: { card: Card; entity: Entity; act: Act; onpopup?: (cardId: string) => void } = $props();
 
-  const modeIcons: Record<string, string> = {
-    off: mdiPower,
-    heat: mdiFire,
-    cool: mdiSnowflake,
-    heat_cool: mdiSunSnowflakeVariant,
-    auto: mdiThermostatAuto,
-    dry: mdiWaterPercent,
-    fan_only: mdiFan,
-  };
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   // Shows the new target at once; the next entity update replaces it.
   let pending = $state<number | null>(null);
@@ -65,7 +46,8 @@
   }
 </script>
 
-<CardShell {on} {tone} {name} onmain={() => act(entity.state === "off" ? "on" : "off")} {layer}>
+<!-- detail cards (air conditioners) open a popup with all controls; the others switch on a click and keep a small layer -->
+<CardShell {on} {tone} {name} onmain={() => (card.detail ? onpopup?.(card.id) : act(entity.state === "off" ? "on" : "off"))} layer={card.detail ? undefined : layer}>
   {#snippet tile()}
     <span class="top">
       <Icon path={modeIcons[entity.state] ?? mdiThermostat} size={20} />
