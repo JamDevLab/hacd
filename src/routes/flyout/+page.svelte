@@ -39,8 +39,12 @@
 
   let panel: HTMLElement;
   // The window follows the content height so no scrollbar is needed.
+  let lastHeight = 0;
   function fit() {
-    invoke("flyout_fit", { height: panel.scrollHeight }).catch(() => {});
+    const height = panel.scrollHeight + 2; // + the 1px border (scrollHeight leaves it out)
+    if (height === lastHeight) return;
+    lastHeight = height;
+    invoke("flyout_fit", { height }).catch(() => {});
   }
 
   onMount(() => {

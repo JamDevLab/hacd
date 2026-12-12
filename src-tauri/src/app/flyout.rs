@@ -160,29 +160,31 @@ pub fn flyout_fit(app: AppHandle, height: f64) -> Result<(), String> {
         return Ok(());
     }
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    let (pos, size) = (
-        window.outer_position().map_err(|e| e.to_string())?,
-        window.outer_size().map_err(|e| e.to_string())?,
-    );
-    let monitor = monitor_at(
-        &app,
-        Some(PhysicalPosition::new(f64::from(pos.x), f64::from(pos.y))),
-    )
-    .ok_or("no monitor")?;
+    // `set_size` sets the inner size: work with inner sizes only, or a window frame
+    // would be added on every call and the window would creep.
     let inner = window.inner_size().map_err(|e| e.to_string())?;
-    let frame = f64::from(size.height) - f64::from(inner.height);
+    let pos = window.outer_position().map_err(|e| e.to_string())?;
+    let at = PhysicalPosition::new(f64::from(pos.x), f64::from(pos.y));
+    let monitor = monitor_at(&app, Some(at)).ok_or("no monitor")?;
+    let want = (height * scale).ceil();
+    if (want - f64::from(inner.height)).abs() < 2.0 {
+        return Ok(());
+    }
     let (top, h) = fit(
-        f64::from(pos.y),
-        f64::from(size.height),
-        height * scale + frame,
+        at.y,
+        f64::from(inner.height),
+        want,
         Area::work_area(&monitor),
     );
     window
-        .set_size(tauri::PhysicalSize::new(size.width, h as u32))
+        .set_size(tauri::PhysicalSize::new(inner.width, h as u32))
         .map_err(|e| e.to_string())?;
-    window
-        .set_position(PhysicalPosition::new(pos.x, top as i32))
-        .map_err(|e| e.to_string())
+    if top as i32 != pos.y {
+        window
+            .set_position(PhysicalPosition::new(pos.x, top as i32))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
