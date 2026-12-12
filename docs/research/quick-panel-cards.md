@@ -52,7 +52,7 @@ Inside the settings window (not in the popup): a preview of the panel with a col
 3. Done: `light` and `cover` (`panel/actions.rs`, `LightCard.svelte`, `CoverCard.svelte`).
 4. Done: `climate`, `custom`.
 5. Done: `camera`.
-6. Open: drag and drop editing. The settings editor (`src/lib/PanelEditor.svelte`) uses up/down buttons and size selects instead.
+6. Done: drag and drop in the settings editor (`src/lib/PanelEditor.svelte`, next to the up/down buttons).
 
 ## As built (differences from the draft)
 

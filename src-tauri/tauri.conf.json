@@ -20,6 +20,7 @@
     "windows": [
       {
         "label": "main",
+        "dragDropEnabled": false,
         "create": false,
         "title": "HA Companion Desktop",
         "width": 1000,

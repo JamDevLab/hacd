@@ -8,6 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Editor für den Schnellzugriff: Karten lassen sich am Griff ziehen und neu ordnen (die Pfeil-Buttons bleiben).
 - Bei Verbindungsproblemen (Sensoren oder Push-Kanal) erscheint eine Benachrichtigung mit dem Fehler; abschaltbar unter Allgemein. Das Tray-Menü wird bei langen Fehlertexten nicht mehr extrem breit, den vollen Text zeigt der Tooltip.
 - Schnellzugriff und Dashboard lassen sich optional verschieben und in der Größe ändern (Seite Tray, standardmäßig aus). Position und Größe werden gemerkt, mit Zurücksetzen-Knopf.
 - Suche: optionaler Entitätsfilter (gelistete Entitäten ausblenden oder nur diese anzeigen, IDs oder Muster mit `*`).

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Settings-window editor for the quick panel: columns and a list of cards. Rust validates on save.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp, mdiClose } from "@mdi/js";
+  import { mdiArrowDown, mdiArrowUp, mdiClose, mdiDragVertical } from "@mdi/js";
   import { onMount } from "svelte";
   import { cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
   import { customIcons } from "./cards/customIcons";
@@ -63,6 +63,17 @@
     [draft.cards[i], draft.cards[j]] = [draft.cards[j], draft.cards[i]];
   }
 
+  let dragFrom = $state<number | null>(null);
+  let dragOver = $state<number | null>(null);
+
+  function drop(to: number) {
+    if (dragFrom !== null && dragFrom !== to) {
+      const [card] = draft.cards.splice(dragFrom, 1);
+      draft.cards.splice(to, 0, card);
+    }
+    dragFrom = dragOver = null;
+  }
+
   async function save() {
     try {
       for (const c of draft.cards.filter((c) => c.type === "custom")) {
@@ -101,8 +112,20 @@
   {#each draft.cards as c, i (c.id)}
     {@const e = entityOf(c)}
     {@const name = cardName(c, e)}
-    <li>
+    <li
+      class:over={dragOver === i && dragFrom !== i}
+      ondragover={(ev) => { if (dragFrom !== null) { ev.preventDefault(); dragOver = i; } }}
+      ondrop={(ev) => { ev.preventDefault(); drop(i); }}
+    >
       <div class="line">
+        <span
+          class="grip"
+          role="presentation"
+          draggable="true"
+          title={t.dragToReorder}
+          ondragstart={(ev) => { dragFrom = i; ev.dataTransfer?.setData("text/plain", c.id); }}
+          ondragend={() => (dragFrom = dragOver = null)}
+        ><Icon path={mdiDragVertical} /></span>
         <Icon path={domainIcon(e.domain)} />
         <span class="name">{name}</span>
         <button type="button" class="secondary mini" aria-label={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
@@ -142,6 +165,14 @@
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 
 <style>
+  .grip {
+    cursor: grab;
+    display: inline-flex;
+    opacity: 0.6;
+  }
+  li.over {
+    box-shadow: 0 -2px 0 var(--accent, currentColor);
+  }
   .cols {
     margin-bottom: var(--space-2);
     max-width: 120px;
