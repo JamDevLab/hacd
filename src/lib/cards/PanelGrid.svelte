@@ -50,7 +50,7 @@
       {#if card.type === "light"}
         <LightCard {card} {entity} {act} />
       {:else if card.type === "cover"}
-        <CoverCard {card} {entity} {act} />
+        <CoverCard {card} {entity} {act} {onpopup} />
       {:else if card.type === "climate"}
         <ClimateCard {card} {entity} {act} {onpopup} />
       {:else if card.type === "camera"}

@@ -45,7 +45,7 @@ pub struct Card {
     /// Camera: seconds between reloads.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub interval: u32,
-    /// Climate: a click opens a popup with all controls (air conditioners) instead of switching.
+    /// Climate and cover: a click opens a popup with all controls instead of switching or showing a small layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detail: bool,
 }

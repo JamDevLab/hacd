@@ -14,14 +14,21 @@
   let zoom = $state(14);
   let w = $state(0);
   let h = $state(0);
-  let pos = $state<{ x: number; y: number } | null>(null); // the person, as fractions of the world
+  let pos = $state<{ x: number; y: number; accuracy_m: number | null } | null>(null); // the person, as fractions of the world
   let center = $state<{ x: number; y: number } | null>(null); // map centre in world pixels at this zoom
   let cache = $state<Record<string, string | null>>({}); // "z/x/y" -> data URL, null = failed
   let error = $state("");
+  let avatar = $state("");
   let dragging = $state(false);
   const pending = new Set<string>();
 
   const scale = $derived(TILE * 2 ** zoom);
+  // Ground metres per screen pixel at the person's latitude (Web Mercator), for the accuracy circle.
+  const accuracyPx = $derived.by(() => {
+    if (!pos?.accuracy_m) return 0;
+    const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * pos.y)));
+    return pos.accuracy_m / ((40_075_016.686 * Math.cos(lat)) / scale);
+  });
   const wrap = (x: number) => ((x % 2 ** zoom) + 2 ** zoom) % 2 ** zoom;
   const marker = $derived(pos && center ? { x: w / 2 + pos.x * scale - center.x, y: h / 2 + pos.y * scale - center.y } : null);
 
@@ -54,11 +61,18 @@
     }
   }
 
+  // The HA picture, fetched once; without one (or on error) the plain dot stays.
+  $effect(() => {
+    invoke<string | null>("get_person_avatar", { cardId })
+      .then((a) => (avatar = a ?? ""))
+      .catch(() => (avatar = ""));
+  });
+
   // Follows the person: a new position moves the marker, the view stays where the user put it.
   $effect(() => {
     entity.attrs.latitude;
     entity.attrs.longitude;
-    invoke<{ x: number; y: number }>("get_person_position", { cardId })
+    invoke<{ x: number; y: number; accuracy_m: number | null }>("get_person_position", { cardId })
       .then((p) => {
         pos = p;
         center ??= { x: p.x * untrack(() => scale), y: p.y * untrack(() => scale) };
@@ -115,7 +129,10 @@
     {#each visible as v (v.key + v.left)}
       {#if cache[v.key]}<img src={cache[v.key]} alt="" width="256" height="256" draggable="false" style:left="{v.left}px" style:top="{v.top}px" />{/if}
     {/each}
-    {#if marker}<span class="pin" style:left="{marker.x}px" style:top="{marker.y}px"></span>{/if}
+    {#if marker}
+      {#if accuracyPx > 8}<span class="acc" style:left="{marker.x}px" style:top="{marker.y}px" style:width="{accuracyPx * 2}px" style:height="{accuracyPx * 2}px"></span>{/if}
+      <span class="pin" class:photo={!!avatar} style:left="{marker.x}px" style:top="{marker.y}px">{#if avatar}<img src={avatar} alt="" draggable="false" />{/if}</span>
+    {/if}
   {:else}
     <small class="status">{error || t.mapLoading}</small>
   {/if}
@@ -152,6 +169,27 @@
     img {
       filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
     }
+  }
+  .acc {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  .pin.photo {
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    overflow: hidden;
+  }
+  .pin img {
+    position: static;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: none;
   }
   .pin {
     position: absolute;

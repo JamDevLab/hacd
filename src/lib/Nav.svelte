@@ -2,10 +2,15 @@
   import { mdiBellOutline, mdiChartLine, mdiCogOutline, mdiConsoleLine, mdiDockWindow, mdiGestureTap, mdiInformationOutline, mdiKeyboardOutline, mdiLanConnect, mdiMagnify, mdiMonitorDashboard, mdiViewDashboardOutline } from "@mdi/js";
   import icon from "../../docs/icon.svg";
   import Icon from "./Icon.svelte";
+  import { getVersion } from "@tauri-apps/api/app";
+  import { onMount } from "svelte";
   import { t } from "./i18n";
   import type { PageId } from "./types";
 
   let { page, onselect }: { page: PageId; onselect: (p: PageId) => void } = $props();
+
+  let version = $state("");
+  onMount(() => void getVersion().then((v) => (version = v)));
 
   const groups = [
     { label: "", items: [{ id: "overview", label: t.navOverview, icon: mdiViewDashboardOutline }] },
@@ -51,7 +56,7 @@
       {#each g.items as m}{@render item(m.id, m.label, m.icon)}{/each}
     </div>
   {/each}
-  <small>0.1.0 · {t.footerLine}</small>
+  <small>{version}</small>
 </nav>
 
 <style>

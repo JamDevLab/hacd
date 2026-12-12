@@ -16,6 +16,14 @@ pub(super) enum Part {
     Error(String),
 }
 
+fn tr(en: &'static str, de: &'static str) -> &'static str {
+    if crate::os::locale::is_german() {
+        de
+    } else {
+        en
+    }
+}
+
 impl Part {
     fn label(&self) -> String {
         match self {
@@ -29,10 +37,10 @@ impl Part {
     /// No message: a long text would make the tray menu very wide.
     fn short(&self) -> &'static str {
         match self {
-            Part::Off => "off",
-            Part::Ok => "ok",
+            Part::Off => tr("off", "aus"),
+            Part::Ok => tr("ok", "ok"),
             Part::Pending(_) => "…",
-            Part::Error(_) => "error",
+            Part::Error(_) => tr("error", "Fehler"),
         }
     }
 
@@ -60,11 +68,12 @@ impl Status {
     }
 
     fn menu_label(&self) -> String {
-        format!(
-            "Sensors: {} · Notifications: {}",
-            self.sensors.short(),
-            self.push.short()
-        )
+        let (sensors, push) = (self.sensors.short(), self.push.short());
+        if crate::os::locale::is_german() {
+            format!("Sensoren: {sensors} · Benachrichtigungen: {push}")
+        } else {
+            format!("Sensors: {sensors} · Notifications: {push}")
+        }
     }
 }
 
@@ -131,7 +140,7 @@ mod tests {
             sensors: Part::Ok,
             push: Part::Error("push channel refused (unknown_command)".into()),
         };
-        assert_eq!(s.menu_label(), "Sensors: ok · Notifications: error");
+        assert!(s.menu_label().contains(": ok") && !s.menu_label().contains("unknown_command"));
         assert!(s.label().contains("unknown_command"));
     }
 }

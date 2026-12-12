@@ -145,6 +145,7 @@ pub fn run() {
             ui_commands::set_person_map,
             ui_commands::open_osm_copyright,
             map::get_person_position,
+            map::get_person_avatar,
             map::get_map_tiles,
             reset::reset_settings,
             ui_commands::set_tray_icon,

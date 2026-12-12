@@ -9,6 +9,7 @@ pub mod disk;
 pub mod gpu;
 pub mod hardware;
 pub mod idle;
+pub mod locale;
 pub mod media;
 #[cfg(windows)]
 pub mod media_keys;

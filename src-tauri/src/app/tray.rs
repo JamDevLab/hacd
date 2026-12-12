@@ -5,6 +5,7 @@ use super::AppState;
 use super::settings::{TrayClick, TrayIconStyle};
 use super::util::lock;
 use super::{dashboard, flyout, overlay, windows};
+use crate::os::locale::is_german;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -25,6 +26,8 @@ pub fn setup(
     dashboard_enabled: bool,
     style: TrayIconStyle,
 ) -> tauri::Result<(MenuItem<Wry>, DashboardEntry)> {
+    let de = is_german();
+    let tr = |en: &'static str, de_text: &'static str| if de { de_text } else { en };
     let dashboard = MenuItem::with_id(
         app,
         "dashboard",
@@ -33,19 +36,25 @@ pub fn setup(
         None::<&str>,
     )?;
     let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
-    let status_item = MenuItem::with_id(app, "status", "Not connected", false, None::<&str>)?;
+    let status_item = MenuItem::with_id(
+        app,
+        "status",
+        tr("Not connected", "Nicht verbunden"),
+        false,
+        None::<&str>,
+    )?;
     let menu = Menu::with_items(
         app,
         &[
             &status_item,
             &PredefinedMenuItem::separator(app)?,
-            &item("open", "Settings")?,
-            &item("panel", "Quick panel")?,
+            &item("open", tr("Settings", "Einstellungen"))?,
+            &item("panel", tr("Quick panel", "Schnellzugriff"))?,
             &dashboard,
-            &item("search", "Search entities")?,
+            &item("search", tr("Search entities", "Entitäten suchen"))?,
             &PredefinedMenuItem::separator(app)?,
-            &item("restart", "Restart")?,
-            &item("quit", "Quit")?,
+            &item("restart", tr("Restart", "Neu starten"))?,
+            &item("quit", tr("Quit", "Beenden"))?,
         ],
     )?;
     let entry = DashboardEntry(dashboard.clone());
