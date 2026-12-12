@@ -108,6 +108,27 @@ impl SystemInfo for SysinfoSystem {
 pub trait SecretStore: Send + Sync {
     fn get(&self, key: &str) -> Result<Option<String>, OsError>;
     fn set(&self, key: &str, value: &str) -> Result<(), OsError>;
+    /// Removing a missing entry is fine.
+    fn delete(&self, key: &str) -> Result<(), OsError>;
+}
+
+#[cfg(test)]
+#[derive(Default)]
+pub struct MemorySecrets(std::sync::Mutex<std::collections::HashMap<String, String>>);
+
+#[cfg(test)]
+impl SecretStore for MemorySecrets {
+    fn get(&self, key: &str) -> Result<Option<String>, OsError> {
+        Ok(self.0.lock().unwrap().get(key).cloned())
+    }
+    fn set(&self, key: &str, value: &str) -> Result<(), OsError> {
+        self.0.lock().unwrap().insert(key.into(), value.into());
+        Ok(())
+    }
+    fn delete(&self, key: &str) -> Result<(), OsError> {
+        self.0.lock().unwrap().remove(key);
+        Ok(())
+    }
 }
 
 /// Windows Credential Manager, macOS Keychain, Linux Secret Service, under one service name.
@@ -144,6 +165,13 @@ impl SecretStore for KeyringStore {
         keyring::Entry::new(self.service, key)
             .and_then(|e| e.set_password(value))
             .map_err(|e| OsError::SecretStoreUnavailable(e.to_string()))
+    }
+
+    fn delete(&self, key: &str) -> Result<(), OsError> {
+        match keyring::Entry::new(self.service, key).and_then(|e| e.delete_credential()) {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(OsError::SecretStoreUnavailable(e.to_string())),
+        }
     }
 }
 

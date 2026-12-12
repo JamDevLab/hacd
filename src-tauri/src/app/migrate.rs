@@ -52,25 +52,11 @@ fn copy_secrets(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
-    use std::sync::Mutex;
-
-    #[derive(Default)]
-    struct MapStore(Mutex<HashMap<String, String>>);
-
-    impl SecretStore for MapStore {
-        fn get(&self, key: &str) -> Result<Option<String>, OsError> {
-            Ok(self.0.lock().unwrap().get(key).cloned())
-        }
-        fn set(&self, key: &str, value: &str) -> Result<(), OsError> {
-            self.0.lock().unwrap().insert(key.into(), value.into());
-            Ok(())
-        }
-    }
+    use crate::os::MemorySecrets;
 
     #[test]
     fn secrets_are_copied_only_where_missing() {
-        let (old, new) = (MapStore::default(), MapStore::default());
+        let (old, new) = (MemorySecrets::default(), MemorySecrets::default());
         old.set("token", "old-token").unwrap();
         old.set("webhook_id", "old-hook").unwrap();
         new.set("webhook_id", "new-hook").unwrap();

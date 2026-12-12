@@ -1,11 +1,12 @@
 //! Registering this PC in HA and (re)starting the background services.
 
+use super::status::{Part, update_status};
 use super::util::{lock, require_main};
 use super::{AppState, Conn, SECRET_TOKEN, SECRET_WEBHOOK_ID, hotkeys, notifications, sensor_loop};
 use crate::ha::client::HaClient;
 use crate::ha::registration::{self, RegistrationRequest};
 use crate::ha::ws_client::PushChannel;
-use crate::os;
+use crate::os::{self, OsError, SecretStore};
 use tauri::{AppHandle, Manager};
 
 /// Registers this PC in HA, stores the secrets and starts sending sensors.
@@ -51,6 +52,30 @@ pub async fn connect(
 
     start_services(&app, client, reg.webhook_id, token.trim().to_string());
     Ok(())
+}
+
+/// Stops the services and forgets the token. The webhook id and device id stay, so connecting
+/// again reuses this device instead of creating a duplicate in HA.
+#[tauri::command]
+pub fn disconnect(window: tauri::WebviewWindow, app: AppHandle) -> Result<(), String> {
+    require_main(&window)?;
+    let state = app.state::<AppState>();
+    forget_token(state.secrets.as_ref()).map_err(|e| e.to_string())?;
+    for task in lock(&state.tasks).drain(..) {
+        task.abort();
+    }
+    *lock(&state.conn) = None;
+    state.link.reset();
+    update_status(&app, |s| {
+        s.sensors = Part::Off;
+        s.push = Part::Off;
+    });
+    *lock(&state.sensors) = None;
+    Ok(())
+}
+
+fn forget_token(secrets: &dyn SecretStore) -> Result<(), OsError> {
+    secrets.delete(SECRET_TOKEN)
 }
 
 fn registration_request(device_id: &str, device_name: &str) -> RegistrationRequest {
@@ -101,4 +126,24 @@ pub fn start_services(app: &AppHandle, client: HaClient, webhook_id: String, tok
         tauri::async_runtime::spawn(hotkeys::entities_feed(app.clone(), link)),
     ];
     *lock(&state.tasks) = tasks;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::os::MemorySecrets;
+
+    #[test]
+    fn forgetting_the_token_keeps_the_webhook_id() {
+        let secrets = MemorySecrets::default();
+        secrets.set(SECRET_TOKEN, "t").unwrap();
+        secrets.set(SECRET_WEBHOOK_ID, "w").unwrap();
+        forget_token(&secrets).unwrap();
+        forget_token(&secrets).unwrap();
+        assert_eq!(secrets.get(SECRET_TOKEN).unwrap(), None);
+        assert_eq!(
+            secrets.get(SECRET_WEBHOOK_ID).unwrap().as_deref(),
+            Some("w")
+        );
+    }
 }

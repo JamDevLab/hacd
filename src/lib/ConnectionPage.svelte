@@ -23,6 +23,19 @@
     }
   });
 
+  let confirming = $state(false);
+
+  async function disconnect() {
+    formError = "";
+    try {
+      await invoke("disconnect");
+      confirming = false;
+      onconnected();
+    } catch (e) {
+      formError = String(e);
+    }
+  }
+
   async function connect(event: Event) {
     event.preventDefault();
     busy = true;
@@ -62,7 +75,25 @@
   </form>
 </section>
 
+{#if info.configured}
+  <section class="card" aria-label={t.disconnect}>
+    {#if confirming}
+      <p>{t.disconnectConfirm}</p>
+      <div class="row">
+        <button type="button" onclick={disconnect}>{t.disconnectYes}</button>
+        <button type="button" class="secondary" onclick={() => (confirming = false)}>{t.cancel}</button>
+      </div>
+    {:else}
+      <button type="button" class="secondary" onclick={() => (confirming = true)}>{t.disconnect}</button>
+    {/if}
+  </section>
+{/if}
+
 <style>
+  .row {
+    display: flex;
+    gap: var(--space-2);
+  }
   form {
     display: flex;
     flex-direction: column;
