@@ -78,7 +78,9 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
         match push {
             Push::Show(n) => {
                 record(&app, &n);
-                show(&app, n).await;
+                // Own task: a slow image server must not delay later pushes.
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move { show(&app, n).await });
             }
             // shortcut: clears only our toast window, not OS notifications; add WinRT tags if needed.
             Push::Clear { tag } => {

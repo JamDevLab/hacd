@@ -138,6 +138,7 @@ pub fn run() {
             updater::set_check_updates_on_start,
             commands::get_commands_config,
             commands::set_commands_config,
+            commands::set_enabled_commands,
             commands::cancel_pending_command,
             hotkeys::get_entities,
             hotkeys::get_hotkeys,

@@ -38,10 +38,25 @@ pub fn set_commands_config(
     config: CommandsConfig,
 ) -> Result<(), String> {
     require_main(&window)?;
-    actions::validate_allowlist(&config.custom)?;
+    let custom = actions::trimmed(config.custom);
+    actions::validate_allowlist(&custom)?;
     let mut s = lock(&state.settings);
     s.commands = config.enabled;
-    s.custom_commands = config.custom;
+    s.custom_commands = custom;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+/// The built-in checkboxes save on their own, so an unfinished custom row cannot block them.
+#[tauri::command]
+pub fn set_enabled_commands(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: EnabledCommands,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.commands = enabled;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
 }

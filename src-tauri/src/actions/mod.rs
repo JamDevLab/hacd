@@ -179,6 +179,17 @@ pub fn resolve(
     }
 }
 
+/// Strips surrounding whitespace from ids and programs, so a stray space cannot make an id unmatchable.
+pub fn trimmed(list: Vec<CustomAction>) -> Vec<CustomAction> {
+    list.into_iter()
+        .map(|c| CustomAction {
+            id: c.id.trim().into(),
+            program: c.program.trim().into(),
+            args: c.args,
+        })
+        .collect()
+}
+
 /// Checks the allowlist before it is saved: no empty or duplicate ids, sane sizes.
 pub fn validate_allowlist(list: &[CustomAction]) -> Result<(), String> {
     if list.len() > MAX_ALLOWLIST {
@@ -223,6 +234,5 @@ impl RateLimiter {
     }
 }
 
-#[cfg(test)]
 #[cfg(test)]
 mod tests;

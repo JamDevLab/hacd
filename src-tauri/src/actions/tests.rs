@@ -294,3 +294,15 @@ fn media_and_volume_skip_the_rate_limit() {
     assert!(Action::Lock.is_rate_limited());
     assert!(Action::Shutdown.is_rate_limited());
 }
+
+#[test]
+fn trimmed_strips_id_and_program_whitespace() {
+    let list = trimmed(vec![CustomAction {
+        id: " backup ".into(),
+        program: "\tbackup.sh ".into(),
+        args: vec![" x".into()],
+    }]);
+    assert_eq!(list[0].id, "backup");
+    assert_eq!(list[0].program, "backup.sh");
+    assert_eq!(list[0].args, [" x"]);
+}

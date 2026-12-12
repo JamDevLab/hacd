@@ -73,6 +73,24 @@ pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
     Ok((url, same_origin))
 }
 
+/// Loopback, private and link-local targets. shortcut: only IP literals and `localhost` are
+/// caught, not names that resolve to such addresses; add a resolver check if that matters.
+fn is_internal_host(url: &Url) -> bool {
+    match url.host() {
+        Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
+        Some(url::Host::Ipv4(ip)) => {
+            ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
+        }
+        Some(url::Host::Ipv6(ip)) => {
+            ip.is_loopback()
+                || ip.is_unspecified()
+                || (ip.segments()[0] & 0xfe00) == 0xfc00
+                || (ip.segments()[0] & 0xffc0) == 0xfe80
+        }
+        None => true,
+    }
+}
+
 #[derive(Clone)]
 pub struct HaClient {
     base: Url,
@@ -161,6 +179,11 @@ impl HaClient {
         if !same_origin && !allow_external {
             return Err(HaError::InvalidUrl(
                 "external image URLs are disabled".into(),
+            ));
+        }
+        if !same_origin && is_internal_host(&url) {
+            return Err(HaError::InvalidUrl(
+                "external image URLs must not point to this machine or LAN".into(),
             ));
         }
         let mut req = self.http.get(url);
@@ -290,6 +313,27 @@ mod tests {
         let c = HaClient::new("http://127.0.0.1:1").unwrap();
         let err = c.webhook("../x", &serde_json::json!({})).await.unwrap_err();
         assert!(matches!(err, HaError::InvalidResponse(_)), "{err}");
+    }
+
+    #[test]
+    fn internal_hosts_are_detected() {
+        for u in [
+            "http://127.0.0.1/a.png",
+            "http://10.0.0.5/a.png",
+            "http://169.254.169.254/a.png",
+            "http://192.168.1.1/a.png",
+            "http://[::1]/a.png",
+            "http://[fd00::1]/a.png",
+            "http://localhost/a.png",
+        ] {
+            assert!(is_internal_host(&Url::parse(u).unwrap()), "{u}");
+        }
+        assert!(!is_internal_host(
+            &Url::parse("https://example.org/a.png").unwrap()
+        ));
+        assert!(!is_internal_host(
+            &Url::parse("http://8.8.8.8/a.png").unwrap()
+        ));
     }
 
     #[test]
