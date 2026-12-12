@@ -31,6 +31,21 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "turn_off",
         ],
     ),
+    ("lock", &["lock", "unlock"]),
+    (
+        "vacuum",
+        &["start", "pause", "stop", "return_to_base", "locate"],
+    ),
+    ("humidifier", &["turn_on", "turn_off", "set_humidity"]),
+    (
+        "alarm_control_panel",
+        &[
+            "alarm_arm_home",
+            "alarm_arm_away",
+            "alarm_arm_night",
+            "alarm_disarm",
+        ],
+    ),
     ("scene", &["turn_on"]),
     ("script", &["turn_on"]),
     ("button", &["press"]),
@@ -45,6 +60,8 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "media_previous_track",
             "volume_up",
             "volume_down",
+            "volume_set",
+            "media_seek",
         ],
     ),
     ("homeassistant", &["toggle", "turn_on", "turn_off"]),
@@ -144,6 +161,6 @@ mod tests {
         assert!(ServiceRequest::simple("light", "toggle", "light.a b").is_err());
         let data = json!({"entity_id": "all"}).as_object().unwrap().clone();
         assert!(ServiceRequest::new("light", "turn_off", "light.desk", data).is_err());
-        assert!(ServiceRequest::simple("lock", "unlock", "lock.door").is_err());
+        assert!(ServiceRequest::simple("lock", "open", "lock.door").is_err());
     }
 }

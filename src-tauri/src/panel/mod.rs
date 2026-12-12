@@ -16,7 +16,18 @@ const COLUMNS: std::ops::RangeInclusive<u8> = 2..=6;
 
 /// Domains the panel can show: everything toggleable plus the display-only ones.
 pub fn panel_domain(d: &str) -> bool {
-    SUPPORTED_DOMAINS.contains(&d) || ["person", "climate", "camera"].contains(&d)
+    SUPPORTED_DOMAINS.contains(&d)
+        || [
+            "person",
+            "climate",
+            "camera",
+            "lock",
+            "vacuum",
+            "humidifier",
+            "alarm_control_panel",
+            "weather",
+        ]
+        .contains(&d)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -134,6 +145,12 @@ pub fn default_type(d: &str) -> CardType {
         "climate" => CardType::Climate,
         "person" => CardType::Person,
         "camera" => CardType::Camera,
+        "lock" => CardType::Lock,
+        "vacuum" => CardType::Vacuum,
+        "humidifier" => CardType::Humidifier,
+        "alarm_control_panel" => CardType::Alarm,
+        "weather" => CardType::Weather,
+        "media_player" => CardType::MediaPlayer,
         "button" | "input_button" | "script" | "scene" => CardType::Button,
         "switch" | "input_boolean" | "fan" | "automation" => CardType::Switch,
         _ => CardType::Entity,

@@ -75,6 +75,37 @@ pub async fn get_camera_image(
     Ok(image.data_url())
 }
 
+/// Cover art of a media player card (its `entity_picture`) as a data URL; same rules as camera images.
+#[tauri::command]
+pub async fn get_media_art(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    card_id: String,
+) -> Result<Option<String>, String> {
+    let entity = {
+        let s = lock(&state.settings);
+        let card = s.panel_layout.as_ref().and_then(|l| l.card(&card_id));
+        card.filter(|c| c.kind == CardType::MediaPlayer)
+            .map(|c| c.entity.clone())
+            .ok_or("not a media player card")?
+    };
+    let picture = state
+        .link
+        .entities()
+        .into_iter()
+        .find(|e| e.entity_id == entity)
+        .and_then(|e| e.attrs.get("entity_picture")?.as_str().map(str::to_owned));
+    let Some(path) = picture else {
+        return Ok(None);
+    };
+    let (client, token, _) = conn_parts(&app).ok_or("not connected to Home Assistant")?;
+    let image = client
+        .fetch_image(&token, &path, false)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(Some(image.data_url()))
+}
+
 /// One click on a saved card. Only the card id, an action name and one value come from the UI.
 #[tauri::command]
 pub async fn panel_action(

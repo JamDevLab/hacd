@@ -18,6 +18,12 @@ pub enum CardType {
     Climate,
     Custom,
     Camera,
+    Lock,
+    Vacuum,
+    Humidifier,
+    Alarm,
+    Weather,
+    MediaPlayer,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -106,6 +112,7 @@ impl Card {
             CardType::Light | CardType::Cover | CardType::Switch => (2, 1),
             CardType::Climate => (2, 2),
             CardType::Camera => (3, 2),
+            CardType::MediaPlayer | CardType::Weather => (2, 1),
             _ => (1, 1),
         };
         match self.kind {
@@ -126,6 +133,12 @@ impl Card {
             CardType::Cover => d == "cover",
             CardType::Climate => d == "climate",
             CardType::Camera => d == "camera",
+            CardType::Lock => d == "lock",
+            CardType::Vacuum => d == "vacuum",
+            CardType::Humidifier => d == "humidifier",
+            CardType::Alarm => d == "alarm_control_panel",
+            CardType::Weather => d == "weather",
+            CardType::MediaPlayer => d == "media_player",
             CardType::Custom => true,
         }
     }

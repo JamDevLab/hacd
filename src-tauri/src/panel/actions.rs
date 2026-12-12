@@ -154,6 +154,46 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
             "set_preset_mode",
             json!({ "preset_mode": mode_name(value)? }),
         ),
+        (Lock, "lock") => call(card, "lock", "lock", Value::Null),
+        (Lock, "unlock") => call(card, "lock", "unlock", Value::Null),
+        (Vacuum, "start") => call(card, "vacuum", "start", Value::Null),
+        (Vacuum, "pause") => call(card, "vacuum", "pause", Value::Null),
+        (Vacuum, "stop") => call(card, "vacuum", "stop", Value::Null),
+        (Vacuum, "home") => call(card, "vacuum", "return_to_base", Value::Null),
+        (Vacuum, "locate") => call(card, "vacuum", "locate", Value::Null),
+        (Humidifier, "on") => call(card, "humidifier", "turn_on", Value::Null),
+        (Humidifier, "off") => call(card, "humidifier", "turn_off", Value::Null),
+        (Humidifier, "humidity") => {
+            let h = percent(value, 0, 100)?;
+            call(card, "humidifier", "set_humidity", json!({ "humidity": h }))
+        }
+        (Alarm, "arm_home") => call(card, "alarm_control_panel", "alarm_arm_home", Value::Null),
+        (Alarm, "arm_away") => call(card, "alarm_control_panel", "alarm_arm_away", Value::Null),
+        (Alarm, "arm_night") => call(card, "alarm_control_panel", "alarm_arm_night", Value::Null),
+        (Alarm, "disarm") => call(card, "alarm_control_panel", "alarm_disarm", Value::Null),
+        (MediaPlayer, "play_pause") => call(card, "media_player", "media_play_pause", Value::Null),
+        (MediaPlayer, "previous") => {
+            call(card, "media_player", "media_previous_track", Value::Null)
+        }
+        (MediaPlayer, "next") => call(card, "media_player", "media_next_track", Value::Null),
+        (MediaPlayer, "volume") => {
+            let v = percent(value, 0, 100)?;
+            call(
+                card,
+                "media_player",
+                "volume_set",
+                json!({ "volume_level": v as f64 / 100.0 }),
+            )
+        }
+        (MediaPlayer, "seek") => {
+            let s = percent(value, 0, 360_000)?;
+            call(
+                card,
+                "media_player",
+                "media_seek",
+                json!({ "seek_position": s }),
+            )
+        }
         (Custom, "run") => card.custom_request(),
         _ => Err(format!("{:?} cards have no action \"{action}\"", card.kind)),
     }

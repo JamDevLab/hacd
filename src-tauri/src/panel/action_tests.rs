@@ -239,3 +239,51 @@ fn card_colour_and_icon_are_checked() {
     c.icon = "Bad Icon!".into();
     assert!(c.check().is_err());
 }
+
+#[test]
+fn new_card_types_call_their_own_domain_only() {
+    for (entity, action, value, domain, service) in [
+        ("lock.door", "unlock", None, "lock", "unlock"),
+        ("vacuum.rob", "home", None, "vacuum", "return_to_base"),
+        (
+            "humidifier.air",
+            "humidity",
+            Some(json!(55)),
+            "humidifier",
+            "set_humidity",
+        ),
+        (
+            "alarm_control_panel.house",
+            "arm_night",
+            None,
+            "alarm_control_panel",
+            "alarm_arm_night",
+        ),
+        (
+            "media_player.tv",
+            "seek",
+            Some(json!(90)),
+            "media_player",
+            "media_seek",
+        ),
+        (
+            "media_player.tv",
+            "volume",
+            Some(json!(30)),
+            "media_player",
+            "volume_set",
+        ),
+    ] {
+        let c = new_card(entity, None, &[]).unwrap_or_else(|e| panic!("{entity}: {e}"));
+        let r = request(&c, action, value.as_ref()).unwrap();
+        assert_eq!((r.domain(), r.service()), (domain, service));
+    }
+    let tv = new_card("media_player.tv", None, &[]).unwrap();
+    assert_eq!(
+        request(&tv, "volume", Some(&json!(30))).unwrap().data()["volume_level"],
+        json!(0.3)
+    );
+    assert!(request(&tv, "volume", Some(&json!(101))).is_err());
+    let lock = new_card("lock.door", None, &[]).unwrap();
+    assert!(request(&lock, "arm_home", None).is_err());
+}
