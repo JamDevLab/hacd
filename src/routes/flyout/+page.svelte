@@ -41,7 +41,7 @@
   // The window follows the content height so no scrollbar is needed.
   let lastHeight = 0;
   function fit() {
-    const height = panel.scrollHeight + 2; // + the 1px border (scrollHeight leaves it out)
+    const height = Math.max(panel.scrollHeight + 2, 160); // + the 1px border (scrollHeight leaves it out)
     if (height === lastHeight) return;
     lastHeight = height;
     invoke("flyout_fit", { height }).catch(() => {});
@@ -158,7 +158,7 @@
     width: 36px;
   }
   .favs {
-    flex: 1;
+    flex: 0 1 auto; /* not 1: in an auto-height column that collapses the cards to nothing */
     overflow-y: auto;
     min-height: 0;
   }
