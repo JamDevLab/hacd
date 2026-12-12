@@ -2,6 +2,7 @@
 
 use super::AppState;
 use super::util::{lock, require_main};
+use crate::os;
 use crate::sensors::{CATALOG, Group, Sources};
 use serde::Serialize;
 use std::sync::OnceLock;
@@ -63,4 +64,86 @@ pub fn set_sensor_enabled(
         .map_err(|e| format!("could not save settings: {e}"))?;
     state.sensor_wake.notify_one();
     Ok(())
+}
+
+/// What the disk and network selects offer, and what is chosen (empty = default).
+#[derive(Serialize)]
+pub struct SensorTargets {
+    mounts: Vec<String>,
+    interfaces: Vec<String>,
+    disk_mount: String,
+    network_interface: String,
+}
+
+#[tauri::command]
+pub async fn get_sensor_targets(state: State<'_, AppState>) -> Result<SensorTargets, String> {
+    let (mounts, interfaces) = tauri::async_runtime::spawn_blocking(|| {
+        (os::disk::list_mounts(), os::network::list_interfaces())
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let s = lock(&state.settings);
+    Ok(SensorTargets {
+        mounts,
+        interfaces,
+        disk_mount: s.disk_mount.clone(),
+        network_interface: s.network_interface.clone(),
+    })
+}
+
+/// Empty (the default) or one of the listed names.
+fn validated(choice: &str, listed: &[String]) -> Result<String, String> {
+    if choice.is_empty() || listed.iter().any(|n| n == choice) {
+        Ok(choice.to_string())
+    } else {
+        Err(format!("unknown choice: {choice}"))
+    }
+}
+
+#[tauri::command]
+pub async fn set_sensor_target(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    kind: String,
+    choice: String,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let disk = match kind.as_str() {
+        "disk" => true,
+        "network" => false,
+        _ => return Err(format!("unknown kind: {kind}")),
+    };
+    let listed = tauri::async_runtime::spawn_blocking(move || {
+        if disk {
+            os::disk::list_mounts()
+        } else {
+            os::network::list_interfaces()
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let choice = validated(&choice, &listed)?;
+    let mut s = lock(&state.settings);
+    if disk {
+        s.disk_mount = choice
+    } else {
+        s.network_interface = choice
+    }
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))?;
+    state.sensor_wake.notify_one();
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choice_must_be_empty_or_listed() {
+        let listed = vec!["eth0".to_string()];
+        assert_eq!(validated("", &listed).unwrap(), "");
+        assert_eq!(validated("eth0", &listed).unwrap(), "eth0");
+        assert!(validated("eth1", &listed).is_err());
+    }
 }

@@ -56,6 +56,12 @@ impl Sources {
         })
     }
 
+    /// Which disk and interface to read; empty = defaults (system drive, all interfaces).
+    pub fn select(&mut self, disk_mount: &str, interface: &str) {
+        self.disk.select(disk_mount);
+        self.network.select(interface);
+    }
+
     /// Enabled sensors that this system can report. `slow` adds everything except camera and
     /// microphone and now playing, which are cheap to poll and always included when enabled.
     pub fn collect(&mut self, on: &SensorToggles, slow: bool) -> Vec<Sensor> {

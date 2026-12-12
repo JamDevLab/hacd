@@ -1,4 +1,4 @@
-//! Usage of the system drive (`C:\` on Windows, `/` elsewhere).
+//! Usage of the system drive (`C:\` on Windows, `/` elsewhere) or a chosen mount.
 
 use super::OsError;
 use sysinfo::Disks;
@@ -12,6 +12,22 @@ pub struct DiskReading {
 pub trait DiskUsage: Send {
     /// `None` if the system drive cannot be found.
     fn system_disk(&mut self) -> Option<DiskReading>;
+    /// Reads this mount from now on; empty = the system drive.
+    fn select(&mut self, mount: &str);
+}
+
+/// Mount points `select` accepts.
+pub fn list_mounts() -> Vec<String> {
+    let mut mounts: Vec<String> = Disks::new_with_refreshed_list()
+        .map(|d| {
+            d.iter()
+                .filter_map(|d| d.mount_point().to_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    mounts.sort();
+    mounts.dedup();
+    mounts
 }
 
 #[cfg(windows)]
@@ -34,6 +50,16 @@ pub struct SysinfoDisks {
 }
 
 impl SysinfoDisks {
+    pub fn select_mount(&mut self, mount: &str) {
+        self.mount = if mount.is_empty() {
+            system_mount()
+        } else {
+            mount.into()
+        };
+    }
+}
+
+impl SysinfoDisks {
     pub fn new() -> Result<Self, OsError> {
         Ok(Self {
             disks: Disks::new_with_refreshed_list()
@@ -44,6 +70,10 @@ impl SysinfoDisks {
 }
 
 impl DiskUsage for SysinfoDisks {
+    fn select(&mut self, mount: &str) {
+        self.select_mount(mount);
+    }
+
     fn system_disk(&mut self) -> Option<DiskReading> {
         self.disks.refresh(true);
         let d = self.disks.iter().find(|d| {
@@ -66,11 +96,27 @@ impl DiskUsage for MockDisk {
     fn system_disk(&mut self) -> Option<DiskReading> {
         self.0
     }
+
+    fn select(&mut self, _mount: &str) {}
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_selection_is_the_system_drive() {
+        let mut d = SysinfoDisks::new().unwrap();
+        d.select("/nonexistent-mount");
+        assert!(d.system_disk().is_none());
+        d.select("");
+        assert!(d.system_disk().is_some());
+    }
+
+    #[test]
+    fn listed_mounts_include_the_system_drive() {
+        assert!(list_mounts().contains(&system_mount()));
+    }
 
     /// Smoke test: the CI runners and dev machines all have a root drive.
     #[test]

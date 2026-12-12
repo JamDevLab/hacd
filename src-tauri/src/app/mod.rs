@@ -127,6 +127,8 @@ pub fn run() {
             ui_commands::get_sensors,
             sensor_config::get_sensor_config,
             sensor_config::set_sensor_enabled,
+            sensor_config::get_sensor_targets,
+            sensor_config::set_sensor_target,
             connect::connect,
             connect::disconnect,
             ui_commands::set_notification_style,

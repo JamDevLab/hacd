@@ -33,6 +33,8 @@ export type SensorValue = {
 export type Sensors = { sent_at: number; sensors: SensorValue[] };
 // Mirrors `SensorEntry` (app/sensor_config.rs).
 export type SensorEntry = { id: string; group: string; enabled: boolean; available: boolean };
+// Mirrors `SensorTargets` (app/sensor_config.rs); empty selection = default.
+export type SensorTargets = { mounts: string[]; interfaces: string[]; disk_mount: string; network_interface: string };
 export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
 export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "tray" | "search" | "general" | "info";
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.

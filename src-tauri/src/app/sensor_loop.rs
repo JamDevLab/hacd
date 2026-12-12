@@ -16,10 +16,6 @@ const SLOW_INTERVAL: Duration = Duration::from_secs(30);
 /// Camera and microphone are checked this often, but only while one of them is switched on.
 const FAST_INTERVAL: Duration = Duration::from_secs(5);
 
-fn toggles(app: &AppHandle) -> SensorToggles {
-    lock(&app.state::<AppState>().settings).sensors.clone()
-}
-
 pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let sources = match Sources::real() {
         Ok(s) => s,
@@ -31,11 +27,21 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut regs = Registrations::default();
     let mut last_slow: Option<Instant> = None;
     let mut last_toggles = SensorToggles::default();
+    let mut last_pick = (String::new(), String::new());
     let mut last_round = SystemTime::now();
     let mut last_ok = true;
     loop {
-        let on = toggles(&app);
-        let slow = last_slow.is_none_or(|t| t.elapsed() >= SLOW_INTERVAL) || on != last_toggles;
+        let (on, pick) = {
+            let state = app.state::<AppState>();
+            let s = lock(&state.settings);
+            (
+                s.sensors.clone(),
+                (s.disk_mount.clone(), s.network_interface.clone()),
+            )
+        };
+        let slow = last_slow.is_none_or(|t| t.elapsed() >= SLOW_INTERVAL)
+            || on != last_toggles
+            || pick != last_pick;
         let mut src = match sources.take() {
             Some(s) => s,
             // The previous round panicked and took its readers with it.
@@ -45,7 +51,9 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             },
         };
         let on_read = on.clone();
+        let pick_read = pick.clone();
         let read = tauri::async_runtime::spawn_blocking(move || {
+            src.select(&pick_read.0, &pick_read.1);
             let built = src.collect(&on_read, slow);
             (src, built)
         })
@@ -61,6 +69,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             last_slow = Some(Instant::now());
         }
         last_toggles = on.clone();
+        last_pick = pick;
 
         let result = async {
             for s in regs.plan(&built, &on) {

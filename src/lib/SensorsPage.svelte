@@ -5,12 +5,13 @@
   import Icon from "./Icon.svelte";
   import MediaPlayerYaml from "./MediaPlayerYaml.svelte";
   import { t } from "./i18n";
-  import type { SensorEntry, SensorValue, Sensors } from "./types";
+  import type { SensorEntry, SensorTargets, SensorValue, Sensors } from "./types";
 
   let { sensors, deviceName }: { sensors: Sensors | null; deviceName: string } = $props();
 
   let entries = $state<SensorEntry[]>([]);
   let error = $state("");
+  let targets = $state<SensorTargets | null>(null);
 
   // Group order and icons; the entries arrive in this order from Rust.
   const groups = [
@@ -40,6 +41,16 @@
     }
   }
 
+  // Rust checks the choice against the same list and wakes the sensor loop.
+  async function pick(kind: "disk" | "network", choice: string) {
+    error = "";
+    try {
+      await invoke("set_sensor_target", { kind, choice });
+    } catch (err) {
+      error = String(err);
+    }
+  }
+
   function show(s: SensorValue | undefined): string {
     if (!s || s.state === null) return "–";
     if (typeof s.state === "boolean") return s.state ? t.yes : t.no;
@@ -52,7 +63,10 @@
     return e.id.startsWith("battery_") ? t.noBatteryFound : t.sensorNotAvailable;
   }
 
-  onMount(load);
+  onMount(() => {
+    load();
+    invoke<SensorTargets>("get_sensor_targets").then((x) => (targets = x));
+  });
 </script>
 
 <h1>{t.sensors}</h1>
@@ -75,6 +89,24 @@
         </span>
         <small class="value">{e.enabled ? (note(e) || show(values.get(e.id))) : note(e)}</small>
       </label>
+      {#if targets && e.id === "disk_usage"}
+        <label class="pick">
+          {t.diskSelect}
+          <select bind:value={targets.disk_mount} onchange={() => pick("disk", targets!.disk_mount)}>
+            <option value="">{t.diskSystem}</option>
+            {#each targets.mounts as m}<option value={m}>{m}</option>{/each}
+          </select>
+        </label>
+      {/if}
+      {#if targets && e.id === "network_sent"}
+        <label class="pick">
+          {t.netSelect}
+          <select bind:value={targets.network_interface} onchange={() => pick("network", targets!.network_interface)}>
+            <option value="">{t.netAll}</option>
+            {#each targets.interfaces as n}<option value={n}>{n}</option>{/each}
+          </select>
+        </label>
+      {/if}
       {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
     {/each}
   </section>
@@ -90,6 +122,13 @@
   }
   .row {
     justify-content: space-between;
+  }
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2) var(--space-5, 1.5rem);
+    font-size: var(--font-sm);
   }
   .value {
     color: var(--muted);

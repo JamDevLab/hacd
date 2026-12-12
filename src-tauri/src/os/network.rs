@@ -15,6 +15,30 @@ pub trait NetworkInfo: Send {
     fn local_ipv4(&mut self) -> Option<Ipv4Addr>;
     /// Average since the previous call.
     fn rates(&mut self) -> Option<NetRates>;
+    /// Counts only this interface from now on; empty = all non-loopback interfaces.
+    fn select(&mut self, interface: &str);
+}
+
+/// Interface names `select` accepts (no loopback).
+pub fn list_interfaces() -> Vec<String> {
+    let mut names: Vec<String> = Networks::new_with_refreshed_list()
+        .map(|n| {
+            n.keys()
+                .map(|k| k.to_string_lossy().into_owned())
+                .filter(|k| !is_loopback(k))
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+fn counts(selected: &str, name: &str) -> bool {
+    if selected.is_empty() {
+        !is_loopback(name)
+    } else {
+        name == selected
+    }
 }
 
 /// kB/s (1 kB = 1000 B, the unit HA uses for `data_rate`). Needs at least 1 s of data.
@@ -44,6 +68,7 @@ fn route_source_ip() -> Option<Ipv4Addr> {
 pub struct SysinfoNetwork {
     networks: Networks,
     last: Instant,
+    interface: String,
 }
 
 impl SysinfoNetwork {
@@ -52,11 +77,16 @@ impl SysinfoNetwork {
             networks: Networks::new_with_refreshed_list()
                 .map_err(|e| OsError::SystemInfo(e.to_string()))?,
             last: Instant::now(),
+            interface: String::new(),
         })
     }
 }
 
 impl NetworkInfo for SysinfoNetwork {
+    fn select(&mut self, interface: &str) {
+        self.interface = interface.into();
+    }
+
     fn local_ipv4(&mut self) -> Option<Ipv4Addr> {
         route_source_ip()
     }
@@ -68,7 +98,7 @@ impl NetworkInfo for SysinfoNetwork {
         let (rx, tx) = self
             .networks
             .iter()
-            .filter(|(name, _)| !is_loopback(&name.to_string_lossy()))
+            .filter(|(name, _)| counts(&self.interface, &name.to_string_lossy()))
             .fold((0, 0), |(rx, tx), (_, d)| {
                 (rx + d.received(), tx + d.transmitted())
             });
@@ -94,6 +124,8 @@ impl NetworkInfo for MockNetwork {
     fn rates(&mut self) -> Option<NetRates> {
         self.rates
     }
+
+    fn select(&mut self, _interface: &str) {}
 }
 
 #[cfg(test)]
@@ -112,6 +144,13 @@ mod tests {
         assert!(is_loopback("Loopback Pseudo-Interface 1"));
         assert!(!is_loopback("eth0"));
         assert!(!is_loopback("Ethernet"));
+    }
+
+    #[test]
+    fn selection_filters_interfaces() {
+        assert!(counts("", "eth0") && !counts("", "lo"));
+        assert!(counts("eth0", "eth0") && !counts("eth0", "wlan0"));
+        assert!(!list_interfaces().iter().any(|n| is_loopback(n)));
     }
 
     #[test]

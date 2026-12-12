@@ -13,6 +13,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Karten im Schnellzugriff: neue Schalter-Karten sind 2 breit, Kamera-Karten 3 x 2; die Größen 3x1 und 3x2 sind wählbar.
 - Benachrichtigungston: Systemton, stumm oder eine eigene Sounddatei (wav, mp3, ogg, flac; mit Test-Knopf) unter Benachrichtigungen.
 - Sensor „Audio läuft“ (standardmäßig aus): ob auf dem Standardausgang Ton abgespielt wird.
+- Sensorseite: Laufwerk für den Platten-Sensor und Schnittstelle für die Netzwerkraten wählbar (Standard: Systemlaufwerk, alle Schnittstellen summiert).
 - Trennen-Button auf der Verbindungsseite: beendet das Senden und vergisst das Zugriffstoken; das Gerät bleibt in HA registriert, ein erneutes Verbinden erzeugt kein Duplikat.
 - Argumente eigener PC-Befehle dürfen Leerzeichen enthalten, wenn sie in doppelten Anführungszeichen stehen.
 - PC-Befehle `command_play_sound` und `command_stop_sound`: HA kann eine Sounddatei (wav, mp3, ogg, flac) von seinem eigenen Server am PC abspielen (standardmäßig aus).

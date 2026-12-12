@@ -132,6 +132,12 @@ pub struct Settings {
     /// `default`, `silent` or `file:<path to an audio file>`; see `os::sound::Choice`.
     #[serde(default = "default_sound")]
     pub notification_sound: String,
+    /// Mount point of the disk sensor; empty = the system drive.
+    #[serde(default)]
+    pub disk_mount: String,
+    /// Interface of the network rate sensors; empty = all non-loopback interfaces summed.
+    #[serde(default)]
+    pub network_interface: String,
 }
 
 fn default_sound() -> String {
@@ -308,6 +314,8 @@ mod tests {
             notify_connection_errors: true,
             notification_sound: default_sound(),
             allow_external_images: true,
+            disk_mount: "/mnt/data".into(),
+            network_interface: "eth0".into(),
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);

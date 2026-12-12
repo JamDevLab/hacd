@@ -16,6 +16,8 @@ Every sensor beyond CPU, memory and last boot is off by default. The camera and 
 
 The **active window** sensor sends the title of the focused window (cut at 255 characters) and the program's file name to Home Assistant, which stores it in its history. Titles can contain document names, web page titles or chat partners, so it is off by default and Windows only. Switching a sensor off disables its entity in Home Assistant.
 
+Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside.
+
 Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
