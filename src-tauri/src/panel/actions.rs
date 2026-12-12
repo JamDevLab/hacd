@@ -172,6 +172,17 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
         (Alarm, "arm_night") => call(card, "alarm_control_panel", "alarm_arm_night", Value::Null),
         (Alarm, "disarm") => call(card, "alarm_control_panel", "alarm_disarm", Value::Null),
         (MediaPlayer, "play_pause") => call(card, "media_player", "media_play_pause", Value::Null),
+        (MediaPlayer, "on") => call(card, "media_player", "turn_on", Value::Null),
+        (MediaPlayer, "off") => call(card, "media_player", "turn_off", Value::Null),
+        (MediaPlayer, "mute") => {
+            let muted = percent(value, 0, 1)? == 1;
+            call(
+                card,
+                "media_player",
+                "volume_mute",
+                json!({ "is_volume_muted": muted }),
+            )
+        }
         (MediaPlayer, "previous") => {
             call(card, "media_player", "media_previous_track", Value::Null)
         }

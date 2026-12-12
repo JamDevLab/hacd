@@ -1,12 +1,12 @@
 <script lang="ts">
   // Player popup: big cover, seek bar, previous / play-pause / next and volume.
-  import { mdiPause, mdiPlay, mdiSkipNext, mdiSkipPrevious, mdiVolumeHigh } from "@mdi/js";
+  import { mdiPause, mdiPlay, mdiPower, mdiSkipNext, mdiSkipPrevious, mdiVolumeHigh, mdiVolumeOff } from "@mdi/js";
   import { onMount } from "svelte";
   import Icon from "../Icon.svelte";
   import { stateLabel, t } from "../i18n";
   import { cardName, type Act } from "./cards";
   import MediaArt from "./MediaArt.svelte";
-  import { clock, positionOf, supports } from "./media";
+  import { clock, isOff, positionOf, supports } from "./media";
   import PanelPopup from "./PanelPopup.svelte";
   import type { Card, Entity } from "../types";
 
@@ -23,6 +23,7 @@
   const duration = $derived(typeof entity.attrs.media_duration === "number" ? entity.attrs.media_duration : null);
   const position = $derived(positionOf(entity, now));
   const volume = $derived(typeof entity.attrs.volume_level === "number" ? Math.round(entity.attrs.volume_level * 100) : null);
+  const muted = $derived(entity.attrs.is_volume_muted === true);
   const playing = $derived(entity.state === "playing");
   const subtitle = $derived([text(entity.attrs.media_artist), stateLabel(entity.state)].filter(Boolean).join(" · "));
 </script>
@@ -41,12 +42,13 @@
   {/if}
   <div class="controls">
     {#if supports(entity, "previous")}<button type="button" class="secondary" aria-label={t.mediaPrev} onclick={() => act("previous")}><Icon path={mdiSkipPrevious} /></button>{/if}
-    <button type="button" aria-label={t.mediaPlay} onclick={() => act("play_pause")}><Icon path={playing ? mdiPause : mdiPlay} /></button>
+    <button type="button" aria-label={t.mediaPlay} onclick={() => act(isOff(entity) ? "on" : "play_pause")}><Icon path={isOff(entity) ? mdiPower : playing ? mdiPause : mdiPlay} /></button>
     {#if supports(entity, "next")}<button type="button" class="secondary" aria-label={t.mediaNext} onclick={() => act("next")}><Icon path={mdiSkipNext} /></button>{/if}
+    {#if !isOff(entity)}<button type="button" class="secondary" aria-label={t.mediaOff} onclick={() => act("off")}><Icon path={mdiPower} /></button>{/if}
   </div>
   {#if volume !== null && supports(entity, "volume")}
     <div class="seek">
-      <Icon path={mdiVolumeHigh} size={18} />
+      <button type="button" class="secondary mute" aria-pressed={muted} aria-label={t.mediaMute} onclick={() => act("mute", muted ? 0 : 1)}><Icon path={muted ? mdiVolumeOff : mdiVolumeHigh} size={18} /></button>
       <input type="range" min="0" max="100" value={volume} aria-label={t.mediaVolume} onchange={(e) => act("volume", Number(e.currentTarget.value))} />
       <small>{volume}%</small>
     </div>
@@ -74,6 +76,13 @@
     display: flex;
     justify-content: center;
     gap: var(--space-3);
+  }
+  .mute {
+    width: 36px;
+    height: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
   }
   .controls button {
     width: 52px;

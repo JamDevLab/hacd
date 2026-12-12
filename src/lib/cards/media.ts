@@ -19,4 +19,7 @@ export function positionOf(e: Entity, nowMs: number): number | null {
   return duration === null ? pos + moved : Math.min(duration, pos + moved);
 }
 
+/** Off, standby or unreachable: play/pause would do nothing, so the tile switches it on. */
+export const isOff = (e: Entity) => ["off", "standby", "unavailable", "unknown"].includes(e.state);
+
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

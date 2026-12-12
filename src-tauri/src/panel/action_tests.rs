@@ -259,6 +259,14 @@ fn new_card_types_call_their_own_domain_only() {
             "alarm_control_panel",
             "alarm_arm_night",
         ),
+        ("media_player.tv", "on", None, "media_player", "turn_on"),
+        (
+            "media_player.tv",
+            "mute",
+            Some(json!(1)),
+            "media_player",
+            "volume_mute",
+        ),
         (
             "media_player.tv",
             "seek",
