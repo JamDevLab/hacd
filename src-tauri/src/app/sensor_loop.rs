@@ -12,10 +12,6 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Manager};
 
-const SLOW_INTERVAL: Duration = Duration::from_secs(30);
-/// Camera and microphone are checked this often, but only while one of them is switched on.
-const FAST_INTERVAL: Duration = Duration::from_secs(5);
-
 pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let sources = match Sources::real() {
         Ok(s) => s,
@@ -31,15 +27,17 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut last_round = SystemTime::now();
     let mut last_ok = true;
     loop {
-        let (on, pick) = {
+        let (on, pick, slow_every, fast_every) = {
             let state = app.state::<AppState>();
             let s = lock(&state.settings);
             (
                 s.sensors.clone(),
                 (s.disk_mount.clone(), s.network_interface.clone()),
+                Duration::from_secs(u64::from(s.sensor_interval_secs)),
+                Duration::from_secs(u64::from(s.sensor_fast_interval_secs)),
             )
         };
-        let slow = last_slow.is_none_or(|t| t.elapsed() >= SLOW_INTERVAL)
+        let slow = last_slow.is_none_or(|t| t.elapsed() >= slow_every)
             || on != last_toggles
             || pick != last_pick;
         let mut src = match sources.take() {
@@ -61,7 +59,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         let Ok((src_back, built)) = read else {
             log::error!("sensors: reading panicked, skipping this round");
             set_sensor_status(&app, Part::Error("sensor reading failed".into()));
-            tokio::time::sleep(SLOW_INTERVAL).await;
+            tokio::time::sleep(slow_every).await;
             continue;
         };
         sources = Some(src_back);
@@ -137,9 +135,9 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             }
         }
         let tick = if on.any_fast() {
-            FAST_INTERVAL
+            fast_every
         } else {
-            SLOW_INTERVAL
+            slow_every
         };
         let wake = &app.state::<AppState>().sensor_wake;
         tokio::select! {

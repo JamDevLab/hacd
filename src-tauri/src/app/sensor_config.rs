@@ -147,3 +147,32 @@ mod tests {
         assert!(validated("eth1", &listed).is_err());
     }
 }
+
+/// (normal, fast) seconds between sensor rounds.
+#[tauri::command]
+pub fn get_sensor_intervals(state: State<'_, AppState>) -> (u32, u32) {
+    let s = lock(&state.settings);
+    (s.sensor_interval_secs, s.sensor_fast_interval_secs)
+}
+
+#[tauri::command]
+pub fn set_sensor_intervals(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    normal: u32,
+    fast: u32,
+) -> Result<(), String> {
+    require_main(&window)?;
+    if !super::settings::SENSOR_INTERVAL_RANGE.contains(&normal)
+        || !super::settings::FAST_INTERVAL_RANGE.contains(&fast)
+    {
+        return Err("interval out of range".into());
+    }
+    let mut s = lock(&state.settings);
+    s.sensor_interval_secs = normal;
+    s.sensor_fast_interval_secs = fast;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))?;
+    state.sensor_wake.notify_one();
+    Ok(())
+}

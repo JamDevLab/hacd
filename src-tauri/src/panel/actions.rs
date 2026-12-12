@@ -22,6 +22,20 @@ fn call(card: &Card, domain: &str, service: &str, data: Value) -> Result<Service
     ServiceRequest::new(domain, service, &card.entity, data)
 }
 
+/// Hue 0-360 and saturation 0-100 from a `[hue, saturation]` pair.
+fn hs_color(value: Option<&Value>) -> Result<[f64; 2], String> {
+    let pair = value.and_then(Value::as_array).filter(|a| a.len() == 2);
+    let num = |i: usize, max: f64| {
+        pair.and_then(|a| a[i].as_f64())
+            .filter(|n| (0.0..=max).contains(n))
+            .map(|n| (n * 10.0).round() / 10.0)
+    };
+    match (num(0, 360.0), num(1, 100.0)) {
+        (Some(h), Some(s)) => Ok([h, s]),
+        _ => Err("colour must be [hue 0-360, saturation 0-100]".into()),
+    }
+}
+
 /// HVACMode values in HA core (`climate/const.py`).
 const HVAC_MODES: [&str; 7] = [
     "off",
@@ -53,6 +67,10 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
             let pct = percent(value, 1, 100)?;
             call(card, "light", "turn_on", json!({ "brightness_pct": pct }))
         }
+        (Light, "color") => {
+            let hs = hs_color(value)?;
+            call(card, "light", "turn_on", json!({ "hs_color": hs }))
+        }
         (Cover, "open") => call(card, "cover", "open_cover", Value::Null),
         (Cover, "close") => call(card, "cover", "close_cover", Value::Null),
         (Cover, "stop") => call(card, "cover", "stop_cover", Value::Null),
@@ -65,6 +83,8 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
                 json!({ "position": pos }),
             )
         }
+        (Climate, "on") => call(card, "climate", "turn_on", Value::Null),
+        (Climate, "off") => call(card, "climate", "turn_off", Value::Null),
         (Climate, "temperature") => {
             let t = temperature(value)?;
             call(

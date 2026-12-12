@@ -19,8 +19,10 @@ pub struct Entity {
 }
 
 /// Attributes the quick panel cards read (names from HA core: light, cover, climate).
-const KEPT_ATTRS: [&str; 8] = [
+const KEPT_ATTRS: [&str; 12] = [
     "brightness",
+    "hs_color",
+    "rgb_color",
     "supported_color_modes",
     "current_position",
     "temperature",
@@ -28,6 +30,8 @@ const KEPT_ATTRS: [&str; 8] = [
     "hvac_modes",
     "min_temp",
     "max_temp",
+    "target_temp_step",
+    "hvac_action",
 ];
 
 #[derive(Debug, Default)]
@@ -226,7 +230,7 @@ mod tests {
     #[test]
     fn keeps_only_panel_attributes_and_applies_diffs() {
         let mut s = store(json!({"a": {
-            "light.desk": {"s": "on", "a": {"brightness": 128, "rgb_color": [1, 2, 3], "friendly_name": "Desk"}}
+            "light.desk": {"s": "on", "a": {"brightness": 128, "effect_list": [1, 2, 3], "friendly_name": "Desk"}}
         }}));
         let attrs = |s: &Entities| s.list()[0].attrs.clone();
         assert_eq!(attrs(&s).len(), 1);

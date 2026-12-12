@@ -141,6 +141,23 @@ pub struct Settings {
     /// Interface of the network rate sensors; empty = all non-loopback interfaces summed.
     #[serde(default)]
     pub network_interface: String,
+    /// Seconds between sensor rounds (all sensors).
+    #[serde(default = "default_sensor_interval")]
+    pub sensor_interval_secs: u32,
+    /// Seconds between rounds while a fast sensor (camera, microphone, now playing, audio) is on.
+    #[serde(default = "default_fast_interval")]
+    pub sensor_fast_interval_secs: u32,
+}
+
+pub const SENSOR_INTERVAL_RANGE: std::ops::RangeInclusive<u32> = 10..=3600;
+pub const FAST_INTERVAL_RANGE: std::ops::RangeInclusive<u32> = 2..=60;
+
+fn default_sensor_interval() -> u32 {
+    30
+}
+
+fn default_fast_interval() -> u32 {
+    5
 }
 
 fn default_sound() -> String {
@@ -320,6 +337,8 @@ mod tests {
             allow_external_images: true,
             disk_mount: "/mnt/data".into(),
             network_interface: "eth0".into(),
+            sensor_interval_secs: 60,
+            sensor_fast_interval_secs: 10,
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);

@@ -125,3 +125,37 @@ fn camera_card_needs_a_sane_interval_and_has_no_actions() {
         assert_eq!(c.check().is_ok(), ok, "{secs}");
     }
 }
+
+#[test]
+fn light_color_is_hue_and_saturation_only() {
+    let c = new_card("light.desk", None, &[]).unwrap();
+    let r = request(&c, "color", Some(&json!([210.04, 60]))).unwrap();
+    assert_eq!((r.domain(), r.service()), ("light", "turn_on"));
+    assert_eq!(r.data()["hs_color"], json!([210.0, 60.0]));
+    for bad in [
+        json!([361, 50]),
+        json!([10, 101]),
+        json!([-1, 5]),
+        json!([10]),
+        json!([1, 2, 3]),
+        json!(["1", 2]),
+        json!(180),
+        json!(null),
+    ] {
+        assert!(request(&c, "color", Some(&bad)).is_err(), "{bad}");
+    }
+    assert!(request(&c, "color", None).is_err());
+    let cover = new_card("cover.blind", None, &[]).unwrap();
+    assert!(request(&cover, "color", Some(&json!([1, 2]))).is_err());
+}
+
+#[test]
+fn climate_on_and_off_use_turn_services() {
+    let c = new_card("climate.living", None, &[]).unwrap();
+    for (action, service) in [("on", "turn_on"), ("off", "turn_off")] {
+        let r = request(&c, action, None).unwrap();
+        assert_eq!((r.domain(), r.service()), ("climate", service));
+    }
+    let light = new_card("light.desk", None, &[]).unwrap();
+    assert!(request(&light, "on", None).is_err());
+}

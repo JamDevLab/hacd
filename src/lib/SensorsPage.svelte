@@ -63,9 +63,18 @@
     return e.id.startsWith("battery_") ? t.noBatteryFound : t.sensorNotAvailable;
   }
 
+  let normal = $state(30);
+  let fast = $state(5);
+
+  function saveIntervals() {
+    error = "";
+    invoke("set_sensor_intervals", { normal, fast }).catch((e) => (error = String(e)));
+  }
+
   onMount(() => {
     load();
     invoke<SensorTargets>("get_sensor_targets").then((x) => (targets = x));
+    invoke<[number, number]>("get_sensor_intervals").then(([n, f]) => ([normal, fast] = [n, f]));
   });
 </script>
 
@@ -105,6 +114,18 @@
     {/each}
   </section>
 {/each}
+<details class="card">
+  <summary>{t.advanced}</summary>
+  <label>
+    {t.sensorInterval}
+    <input type="number" min="10" max="3600" bind:value={normal} onchange={saveIntervals} />
+  </label>
+  <label>
+    {t.sensorIntervalFast}
+    <input type="number" min="2" max="60" bind:value={fast} onchange={saveIntervals} />
+  </label>
+  <small>{t.sensorIntervalHint}</small>
+</details>
 <p class="hint">{t.sensorsPrivacy}</p>
 
 <style>

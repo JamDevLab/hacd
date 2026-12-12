@@ -130,6 +130,8 @@ pub fn run() {
             sensor_config::set_sensor_enabled,
             sensor_config::get_sensor_targets,
             sensor_config::set_sensor_target,
+            sensor_config::get_sensor_intervals,
+            sensor_config::set_sensor_intervals,
             connect::connect,
             connect::disconnect,
             ui_commands::set_notification_style,
