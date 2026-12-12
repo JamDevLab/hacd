@@ -228,6 +228,10 @@ Settings, "Quick panel" and "Dashboard" pages, section "Window": the quick panel
 
 "Reset position and size" forgets both and closes the window; it reopens at the default. Popups still close (quick panel) or hide (dashboard, if "hide on focus loss" is on) when they lose focus; dragging by the title bar or header keeps the focus.
 
+## Language
+
+General page, "Language": system language (default), German or English. The windows switch at once; the tray menu follows after a restart of the app.
+
 ## Reset all settings
 
 Info page, "Reset all settings" (with a confirmation): sets every setting back to its default and restarts the app. The Home Assistant URL, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.

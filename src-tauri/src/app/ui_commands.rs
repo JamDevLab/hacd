@@ -17,6 +17,7 @@ pub struct StatusView {
     dashboard_enabled: bool,
     dashboard_keep_loaded: bool,
     person_map: bool,
+    language: settings::Language,
     tray_click: settings::TrayClick,
     tray_icon: settings::TrayIconStyle,
     autostart: bool,
@@ -52,6 +53,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,
         person_map: s.person_map,
+        language: s.language,
         tray_click: s.tray_click,
         tray_icon: s.tray_icon,
         // The OS is the source of truth (asked without holding a lock); unreadable means "off".
@@ -92,6 +94,21 @@ pub fn set_allow_external_images(
     require_main(&window)?;
     let mut s = lock(&state.settings);
     s.allow_external_images = allow;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
+/// Takes effect in the webview windows on reload and in the tray menu after a restart.
+#[tauri::command]
+pub fn set_language(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    language: settings::Language,
+) -> Result<(), String> {
+    require_main(&window)?;
+    os::locale::set_german(language.german());
+    let mut s = lock(&state.settings);
+    s.language = language;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
 }

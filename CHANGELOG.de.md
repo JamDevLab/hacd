@@ -10,6 +10,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Eine Spracheinstellung (System, Deutsch, English) auf der Seite Allgemein. Sie steuert auch das Tray-Menü (nach einem Neustart).
+
 - Personenkarten können eine Karte in einem Popup über dem Schnellzugriff öffnen (OpenStreetMap-Kacheln; Ziehen verschiebt, Mausrad oder Knöpfe zoomen). Standardmäßig aus; der Kachelserver sieht deine IP-Adresse und den Kartenausschnitt. Die Karte folgt der Person und zeigt, wann HA sie zuletzt aktualisiert hat.
 - Popups sind jetzt eine Karte in der Mitte des Schnellzugriffs mit Rand, der Schnellzugriff bleibt ringsum sichtbar. Der Editor arbeitet jetzt direkt an der Kartenvorschau: Karte anklicken zum Bearbeiten, ziehen zum Umsortieren, rückgängig per Knopf oder Strg+Z. Jede Karte kann einen eigenen Namen haben (leer: Name aus Home Assistant). Kamerakarten öffnen ein größeres, aktualisiertes Bild.
 - Klima- und Rollladenkarten mit Details: Ein Klick schaltet wie bisher, das ⋯-Menü öffnet das Popup. Das Kamera-Popup lädt jede Sekunde neu.

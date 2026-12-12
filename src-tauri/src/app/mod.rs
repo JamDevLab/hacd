@@ -143,6 +143,7 @@ pub fn run() {
             ui_commands::set_tray_click,
             ui_commands::set_dashboard_keep_loaded,
             ui_commands::set_person_map,
+            ui_commands::set_language,
             ui_commands::open_osm_copyright,
             map::get_person_position,
             map::get_person_avatar,
@@ -200,6 +201,7 @@ pub fn run() {
             let settings = Settings::load(&settings_path);
             settings.save(&settings_path)?; // persists a newly generated device id
 
+            crate::os::locale::set_german(settings.language.german());
             let (status_item, tray_dashboard) =
                 tray::setup(app, settings.dashboard_enabled, settings.tray_icon)?;
 

@@ -26,7 +26,16 @@
   let sensors = $state<Sensors | null>(null);
   let notifications = $state<NotificationEntry[]>([]);
 
-  const loadInfo = () => invoke<Info>("get_status").then((i) => (info = i));
+  // Mirrors the saved language into localStorage; a change (or first start) reloads once so all texts switch.
+  function syncLanguage(i: Info) {
+    const stored = localStorage.getItem("hacd-lang") ?? "auto";
+    if (stored === i.language) return;
+    if (i.language === "auto") localStorage.removeItem("hacd-lang");
+    else localStorage.setItem("hacd-lang", i.language);
+    location.reload();
+  }
+
+  const loadInfo = () => invoke<Info>("get_status").then((i) => (syncLanguage(i), (info = i)));
 
   // Pages read `info` once when they open, so refresh it first or a page shows what it showed before the last change.
   const go = (p: PageId) => loadInfo().finally(() => (page = p));

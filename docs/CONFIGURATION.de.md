@@ -228,6 +228,10 @@ Einstellungen, Seiten „Schnellzugriff“ und „Dashboard“, Abschnitt „Fen
 
 „Position und Größe zurücksetzen“ vergisst beides und schließt das Fenster; es öffnet sich wieder an der Standardstelle. Popups schließen (Schnellzugriff) oder verbergen sich (Dashboard, wenn „Dashboard ausblenden, wenn es den Fokus verliert“ an ist) weiterhin bei Fokusverlust; Ziehen an Titelleiste oder Kopfzeile behält den Fokus.
 
+## Sprache
+
+Seite Allgemein, „Sprache“: Systemsprache (Standard), Deutsch oder English. Die Fenster wechseln sofort, das Tray-Menü nach einem Neustart der App.
+
 ## Alle Einstellungen zurücksetzen
 
 Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück und startet die App neu. Die Home-Assistant-URL, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.

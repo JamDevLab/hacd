@@ -10,6 +10,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- A language setting (system, German, English) on the General page. It also drives the tray menu (after a restart).
+
 - Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area. The map follows the person and shows when HA last updated it.
 - Popups are now a card in the middle of the quick panel with a margin, so the panel stays visible around it. The quick panel editor now works on the card preview itself: click a card to edit it, drag to reorder, undo with a button or Ctrl+Z. Every card can have its own name (empty: the name from Home Assistant). Camera cards open a bigger, refreshing image.
 - Climate and cover cards with details: a click toggles as before, the ⋯ menu opens the popup. The camera popup reloads every second.

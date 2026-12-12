@@ -11,6 +11,8 @@
   let checkUpdates = $state(info.check_updates_on_start);
   /* svelte-ignore state_referenced_locally */
   let notifyErrors = $state(info.notify_connection_errors);
+  /* svelte-ignore state_referenced_locally */
+  let language = $state(info.language);
   let error = $state("");
 
   // Saved immediately.
@@ -28,6 +30,17 @@
     });
   }
 
+  // The settings window reloads in the new language (see `syncLanguage` in the main page); the tray menu follows after a restart.
+  function saveLanguage() {
+    invoke("set_language", { language })
+      .then(() => {
+        if (language === "auto") localStorage.removeItem("hacd-lang");
+        else localStorage.setItem("hacd-lang", language);
+        location.reload();
+      })
+      .catch((e) => (error = String(e)));
+  }
+
   function saveNotifyErrors() {
     invoke("set_notify_connection_errors", { enabled: notifyErrors }).catch((e) => {
       error = String(e);
@@ -39,6 +52,15 @@
 <h1>{t.navGeneral}</h1>
 
 <section class="card">
+  <label>
+    {t.language}
+    <select bind:value={language} onchange={saveLanguage}>
+      <option value="auto">{t.languageAuto}</option>
+      <option value="de">Deutsch</option>
+      <option value="en">English</option>
+    </select>
+  </label>
+  <small>{t.languageHint}</small>
   <label class="check">
     <input type="checkbox" bind:checked={autostart} onchange={saveAutostart} />
     {t.startWithSystem}

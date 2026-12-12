@@ -22,6 +22,7 @@ export type Info = {
   person_map: boolean;
   tray_click: TrayClick;
   tray_icon: TrayIconStyle;
+  language: "auto" | "de" | "en";
   configured: boolean;
   status: Status;
 };

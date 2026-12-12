@@ -28,6 +28,27 @@ pub enum TrayClick {
     Dashboard,
 }
 
+/// UI language: follow the system, or force German or English.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Language {
+    #[default]
+    Auto,
+    De,
+    En,
+}
+
+impl Language {
+    /// For `os::locale::set_german`.
+    pub fn german(self) -> Option<bool> {
+        match self {
+            Language::Auto => None,
+            Language::De => Some(true),
+            Language::En => Some(false),
+        }
+    }
+}
+
 /// Tray icon look: the blue app icon or a white glyph for dark taskbars.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -115,6 +136,8 @@ pub struct Settings {
     /// Person cards show a map (tiles from openstreetmap.org); off because the tile server sees the area.
     #[serde(default)]
     pub person_map: bool,
+    #[serde(default)]
+    pub language: Language,
     #[serde(default)]
     pub flyout_style: PopupStyle,
     #[serde(default)]
@@ -320,6 +343,7 @@ mod tests {
             dashboard_hide_on_blur: false,
             dashboard_keep_loaded: true,
             person_map: true,
+            language: Language::De,
             flyout_style: PopupStyle {
                 movable: true,
                 resizable: true,
@@ -414,6 +438,7 @@ mod tests {
         assert!(!s.dashboard_keep_loaded);
         assert_eq!(s.tray_click, TrayClick::Panel);
         assert_eq!(s.tray_icon, TrayIconStyle::Color);
+        assert_eq!(s.language, Language::Auto);
         assert!(s.sensors.is_on("cpu_usage") && !s.sensors.is_on("idle_time"));
         assert_eq!(Settings::default().overlay_hotkey, "Ctrl+Shift+KeyH");
     }

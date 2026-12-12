@@ -267,6 +267,9 @@ const en = {
   cardName: "Card name (empty: name from Home Assistant)",
   editHint: "Click a card to edit it, drag to reorder. Ctrl+Z undoes the last change.",
   undo: "Undo",
+  language: "Language",
+  languageAuto: "System language",
+  languageHint: "The tray menu switches after the app is restarted.",
   coverPresets: "Quick positions in % (up to 6)",
   rangeLow: "Min",
   rangeHigh: "Max",
@@ -551,6 +554,9 @@ const de: typeof en = {
   cardName: "Kartenname (leer: Name aus Home Assistant)",
   editHint: "Karte anklicken zum Bearbeiten, ziehen zum Umsortieren. Strg+Z macht die letzte Änderung rückgängig.",
   undo: "Rückgängig",
+  language: "Sprache",
+  languageAuto: "Systemsprache",
+  languageHint: "Das Tray-Menü wechselt nach einem Neustart der App.",
   coverPresets: "Schnellpositionen in % (bis zu 6)",
   rangeLow: "Min",
   rangeHigh: "Max",
@@ -569,9 +575,10 @@ const de: typeof en = {
   states: { home: "zu Hause", not_home: "unterwegs", on: "an", off: "aus", open: "offen", closed: "geschlossen", playing: "läuft", paused: "pausiert", idle: "bereit", standby: "Standby", opening: "öffnet", closing: "schließt", unavailable: "nicht verfügbar", unknown: "unbekannt" } as Record<string, string>,
 };
 
-export const t = navigator.language.toLowerCase().startsWith("de") ? de : en;
-
-export const lang = navigator.language;
+// The choice from the settings page is mirrored into localStorage (shared by all app windows) so it is known synchronously.
+const choice = localStorage.getItem("hacd-lang");
+export const lang = choice === "de" ? "de" : choice === "en" ? "en" : navigator.language;
+export const t = lang.toLowerCase().startsWith("de") ? de : en;
 
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
