@@ -162,6 +162,8 @@ Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das M
 
 Mit `Strg+Umschalt+H` (auf der Seite Hotkeys änderbar oder abschaltbar) suchst du alle unterstützten Entitäten nach Name oder ID. Pfeiltasten wählen aus, Enter schaltet, Escape schließt. Bei leerer Suche stehen die Favoriten oben. Unter Linux funktionieren globale Hotkeys nur mit X11.
 
+Auf der Seite Suche begrenzt du die Bereiche und kannst mit dem Entitätsfilter einzelne Entitäten ausblenden („Diese Entitäten ausblenden“) oder nur bestimmte anzeigen („Nur diese Entitäten anzeigen“). Einträge sind Entitäts-IDs (`light.desk`) oder Muster mit `*` (`light.kitchen_*`, `switch.*`). Favoriten werden immer angezeigt, Hotkeys sind nicht betroffen. Modus „Aus“ behält die Liste, ignoriert sie aber.
+
 ## Hotkeys
 
 Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.

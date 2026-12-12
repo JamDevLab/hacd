@@ -2,6 +2,7 @@
 //! `#[serde(default)]`, never rename (see CLAUDE.md "Must not break").
 
 use crate::actions::{CustomAction, EnabledCommands};
+use crate::ha::entity_filter::FilterMode;
 use crate::sensors::SensorToggles;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -68,6 +69,12 @@ pub struct Settings {
     /// Domains the search overlay lists; empty = all supported domains. Favorites always show.
     #[serde(default)]
     pub search_domains: Vec<String>,
+    /// Entity filter of the search overlay (hide or only these); favorites always show.
+    #[serde(default)]
+    pub search_filter_mode: FilterMode,
+    /// Entity ids or `*` patterns for `search_filter_mode`.
+    #[serde(default)]
+    pub search_filter_entities: Vec<String>,
     /// Opens the search overlay; empty = off.
     #[serde(default = "default_overlay_hotkey")]
     pub overlay_hotkey: String,
@@ -177,6 +184,8 @@ mod tests {
             }],
             favorites: vec!["light.desk".into()],
             search_domains: vec!["light".into(), "scene".into()],
+            search_filter_mode: FilterMode::Hide,
+            search_filter_entities: vec!["light.kitchen_*".into()],
             overlay_hotkey: String::new(),
             dashboard_enabled: true,
             dashboard_url: "?kiosk".into(),

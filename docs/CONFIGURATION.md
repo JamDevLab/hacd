@@ -162,6 +162,8 @@ Linux: some tray implementations (AppIndicator) open the menu on left click and 
 
 Press `Ctrl+Shift+H` (changeable or off on the Hotkeys page) to search all supported entities by name or id. Arrow keys select, Enter switches, Escape closes. With an empty search the favorites come first. On Linux global hotkeys work on X11 only.
 
+Search page: tick domains to limit the list, and use the entity filter to hide single entities ("Hide these entities") or to list only some ("Show only these entities"). Entries are entity ids (`light.desk`) or patterns with `*` (`light.kitchen_*`, `switch.*`). Favorites always show; hotkeys are not affected. Mode "Off" keeps the list but ignores it.
+
 ## Hotkeys
 
 In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. Single keys and `F13`-`F24` work without a modifier. If a call fails, a short notification shows the error.

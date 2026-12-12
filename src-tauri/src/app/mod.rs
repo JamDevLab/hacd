@@ -144,6 +144,8 @@ pub fn run() {
             hotkeys::set_hotkeys,
             search::get_search_domains,
             search::set_search_domains,
+            search::get_search_filter,
+            search::set_search_filter,
             search::get_search_entities,
             favorites::get_favorites,
             favorites::set_favorites,
