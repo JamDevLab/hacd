@@ -3,6 +3,7 @@
   import CameraPopup from "./CameraPopup.svelte";
   import ClimatePopup from "./ClimatePopup.svelte";
   import CoverPopup from "./CoverPopup.svelte";
+  import MediaPopup from "./MediaPopup.svelte";
   import PersonPopup from "./PersonPopup.svelte";
   import type { Act } from "./cards";
   import type { Card, Entity } from "../types";
@@ -14,6 +15,8 @@
   <PersonPopup {card} {entity} {onclose} />
 {:else if card.type === "camera"}
   <CameraPopup {card} {entity} {onclose} />
+{:else if card.type === "media_player"}
+  <MediaPopup {card} {entity} {act} {onclose} />
 {:else if card.type === "cover"}
   <CoverPopup {card} {entity} {act} {onclose} />
 {:else if card.type === "climate"}

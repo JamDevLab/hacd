@@ -6,7 +6,13 @@
   import ClimateCard from "./ClimateCard.svelte";
   import CoverCard from "./CoverCard.svelte";
   import CustomCard from "./CustomCard.svelte";
+  import AlarmCard from "./AlarmCard.svelte";
+  import HumidifierCard from "./HumidifierCard.svelte";
   import LightCard from "./LightCard.svelte";
+  import LockCard from "./LockCard.svelte";
+  import MediaCard from "./MediaCard.svelte";
+  import VacuumCard from "./VacuumCard.svelte";
+  import WeatherCard from "./WeatherCard.svelte";
   import TileCard from "./TileCard.svelte";
   import type { Entity, PanelLayout } from "../types";
 
@@ -58,6 +64,18 @@
         <ClimateCard {card} {entity} {act} {onpopup} />
       {:else if card.type === "camera"}
         <CameraCard {card} {entity} {onpopup} />
+      {:else if card.type === "lock"}
+        <LockCard {card} {entity} {act} />
+      {:else if card.type === "vacuum"}
+        <VacuumCard {card} {entity} {act} />
+      {:else if card.type === "humidifier"}
+        <HumidifierCard {card} {entity} {act} />
+      {:else if card.type === "alarm"}
+        <AlarmCard {card} {entity} {act} />
+      {:else if card.type === "weather"}
+        <WeatherCard {card} {entity} />
+      {:else if card.type === "media_player"}
+        <MediaCard {card} {entity} {act} {onpopup} />
       {:else if card.type === "custom"}
         <CustomCard {card} {entity} {act} />
       {:else}

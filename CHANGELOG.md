@@ -9,6 +9,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - Every card can have its own icon (30 to choose from) and a colour for its "on" state.
+- New card types: lock (asks before unlocking), vacuum, humidifier, alarm panel (arm home, away, night, disarm; no code entry), weather (display) and media player (cover art, play/pause, previous/next, seek and volume in a popup).
 
 ## [0.2.0] - 2026-12-12
 

@@ -186,12 +186,18 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
 | Rollladen | Auf, Stopp, Zu ein Positionsregler und Schnellpositionen (Standard 20/50/100 %, pro Karte änderbar), wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer über das ⋯-Menü (ein Klick schaltet weiter um). |
 | Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. Mit „Details im Popup“ (für Klimaanlagen) schaltet ein Klick weiter ein/aus und das ⋯-Menü öffnet ein Popup mit großem Sollwert-Regler, allen Modi, Lüfter, Lamellen und Voreinstellung. Thermostate im Heiz-/Kühlbereich zeigen zwei Zielwerte (Min und Max). |
+| Schloss | Ein Klick verriegelt; Entriegeln fragt erst nach. |
+| Staubsauger | Klick startet oder pausiert; die Ebene hat Start, Pause, Stopp, zur Station und Finden. |
+| Luftbefeuchter | Klick schaltet; die Ebene stellt die Ziel-Feuchte in 5-%-Schritten ein. |
+| Alarmanlage | Die Ebene schaltet zuhause, abwesend, Nacht scharf oder aus. Anlagen, die einen Code verlangen, lehnt HA ab. |
+| Wetter | Nur Anzeige: Zustand, Temperatur, Feuchte, Wind. |
+| Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 
 Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel schaltet, ein Eckknopf öffnet eine Ebene mit Helligkeit und Farbe (Regler für Farbton und Sättigung), Rollladen-Bedienung oder Zieltemperatur und Modi. Nach einem Klick zeigt die Karte sofort einen Spinner und den neuen Zustand; bestätigt HA nicht innerhalb von 6 Sekunden, wird der Klick zurückgenommen und ein Fehler angezeigt.
 
-Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
+Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
 Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
 

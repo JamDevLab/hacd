@@ -5,7 +5,8 @@
   import Icon from "../Icon.svelte";
   import { t } from "../i18n";
 
-  let { on = false, tone = "", name, onmain, oncorner, tile, layer }: {
+  let { on = false, tone = "", name, onmain, oncorner, tile, layer, open = $bindable(false) }: {
+    open?: boolean;
     on?: boolean;
     tone?: string;
     name: string;
@@ -15,7 +16,6 @@
     oncorner?: () => void; // the corner button runs this (e.g. opens a popup) instead of toggling the layer
   } = $props();
 
-  let open = $state(false);
   let root = $state<HTMLElement>();
   let menu = $state<HTMLButtonElement>();
 
