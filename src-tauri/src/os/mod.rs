@@ -3,6 +3,7 @@
 
 pub mod audio;
 pub mod battery;
+pub mod capture;
 pub mod command;
 pub mod cpu_temp;
 pub mod disk;

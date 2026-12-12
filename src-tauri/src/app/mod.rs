@@ -15,6 +15,7 @@ mod overlay;
 mod panel;
 mod popup_geometry;
 mod reset;
+mod script_sensors;
 mod search;
 mod sensor_config;
 mod sensor_loop;
@@ -181,6 +182,8 @@ pub fn run() {
             panel::panel_action,
             panel::get_camera_image,
             connect::discover_ha,
+            script_sensors::get_script_sensors,
+            script_sensors::set_script_sensors,
             connect::login_with_browser,
             panel::get_media_art,
             panel::get_sensor_history,

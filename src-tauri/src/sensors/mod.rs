@@ -9,6 +9,8 @@ mod power;
 mod presence;
 pub mod probes;
 mod registry;
+pub mod script;
+pub mod script_runner;
 mod system;
 mod wifi;
 

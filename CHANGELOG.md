@@ -14,6 +14,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - "Search network" on the connection page finds Home Assistant via mDNS.
 - "Sign in with browser" on the connection page: log in on Home Assistant's own page instead of pasting a token.
 - New sensors (off by default): Wi-Fi network name and signal strength, latency to Home Assistant, external IP address.
+- Script sensors: run your own programs on a schedule and send their output (number, text or JSON with attributes) as sensors.
 
 ## [0.2.0] - 2026-12-12
 

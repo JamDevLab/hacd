@@ -170,6 +170,9 @@ pub struct Settings {
     /// Seconds between sensor rounds (all sensors).
     #[serde(default = "default_sensor_interval")]
     pub sensor_interval_secs: u32,
+    /// Programs whose output becomes sensors; see `sensors::script`.
+    #[serde(default)]
+    pub script_sensors: Vec<crate::sensors::script::ScriptSensor>,
     /// Seconds between rounds while a fast sensor (camera, microphone, now playing, audio) is on.
     #[serde(default = "default_fast_interval")]
     pub sensor_fast_interval_secs: u32,
@@ -366,6 +369,7 @@ mod tests {
             disk_mount: "/mnt/data".into(),
             network_interface: "eth0".into(),
             sensor_interval_secs: 60,
+            script_sensors: vec![],
             sensor_fast_interval_secs: 10,
         };
         s.save(&path).unwrap();

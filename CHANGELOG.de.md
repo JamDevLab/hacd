@@ -14,6 +14,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - „Im Netzwerk suchen“ auf der Verbindungsseite findet Home Assistant per mDNS.
 - „Per Browser anmelden“ auf der Verbindungsseite: Anmeldung auf der Seite von Home Assistant statt ein Token einzufügen.
 - Neue Sensoren (standardmäßig aus): WLAN-Name und Signalstärke, Latenz zu Home Assistant, externe IP-Adresse.
+- Skript-Sensoren: eigene Programme nach Zeitplan starten und ihre Ausgabe (Zahl, Text oder JSON mit Attributen) als Sensor senden.
 
 ## [0.2.0] - 2026-12-12
 

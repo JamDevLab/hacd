@@ -8,6 +8,7 @@ use crate::ha::client::HaClient;
 use crate::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
 use crate::ha::ws::resumed_from_sleep;
 use crate::sensors::probes;
+use crate::sensors::script_runner::ScriptRunner;
 use crate::sensors::{ChangeTracker, Registrations, SensorToggles, Sources};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant, SystemTime};
@@ -27,9 +28,10 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut last_pick = (String::new(), String::new());
     let mut last_round = SystemTime::now();
     let mut last_ok = true;
+    let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
     loop {
-        let (on, pick, slow_every, fast_every) = {
+        let (on, pick, slow_every, fast_every, script_defs) = {
             let state = app.state::<AppState>();
             let s = lock(&state.settings);
             (
@@ -37,6 +39,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                 (s.disk_mount.clone(), s.network_interface.clone()),
                 Duration::from_secs(u64::from(s.sensor_interval_secs)),
                 Duration::from_secs(u64::from(s.sensor_fast_interval_secs)),
+                s.script_sensors.clone(),
             )
         };
         let slow = last_slow.is_none_or(|t| t.elapsed() >= slow_every)
@@ -65,6 +68,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             continue;
         };
         sources = Some(src_back);
+        built.extend(scripts.round(&script_defs).await);
         if slow && on.is_on("connection_latency") {
             built.extend(
                 probes::connect_latency(client.base_url())

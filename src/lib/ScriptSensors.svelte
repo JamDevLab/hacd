@@ -1,0 +1,82 @@
+<script lang="ts">
+  // Editor for sensors fed by the user's own programs; Rust validates and runs them (no shell).
+  import { invoke } from "@tauri-apps/api/core";
+  import { onMount } from "svelte";
+  import { joinArgs, parseArgs } from "./args";
+  import { t } from "./i18n";
+
+  type Script = { id: string; name: string; program: string; args: string[]; interval_secs: number; unit: string; enabled: boolean };
+  type Row = Script & { argLine: string; fresh: boolean };
+
+  let rows = $state<Row[]>([]);
+  let error = $state("");
+  let saved = $state(false);
+
+  onMount(async () => {
+    const list = await invoke<Script[]>("get_script_sensors");
+    rows = list.map((s) => ({ ...s, argLine: joinArgs(s.args), fresh: false }));
+  });
+
+  const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32) || "script";
+
+  function add() {
+    const taken = new Set(rows.map((r) => r.id));
+    let id = "script";
+    for (let n = 2; taken.has(id); n++) id = `script_${n}`;
+    rows.push({ id, name: "", program: "", args: [], argLine: "", fresh: true, interval_secs: 60, unit: "", enabled: true });
+  }
+
+  async function save() {
+    error = "";
+    saved = false;
+    // Only new rows take their id from the name; saved ones keep it (the HA entity must not change).
+    const list = rows.map(({ argLine, fresh, ...r }) => ({ ...r, args: parseArgs(argLine) }));
+    try {
+      await invoke("set_script_sensors", { list });
+      saved = true;
+    } catch (e) {
+      error = String(e);
+    }
+  }
+</script>
+
+<details class="card">
+  <summary>{t.scriptSensors}</summary>
+  <p class="hint">{t.scriptSensorsHint}</p>
+  {#each rows as r, i}
+    <div class="script">
+      <label class="check"><input type="checkbox" bind:checked={r.enabled} />{t.scriptEnabled}</label>
+      <input bind:value={r.name} placeholder={t.scriptName} aria-label={t.scriptName} oninput={() => { if (r.fresh) r.id = slug(r.name) + (rows.some((o, j) => j !== i && o.id === slug(r.name)) ? `_${i + 1}` : ""); }} />
+      <input bind:value={r.program} placeholder={t.scriptProgram} aria-label={t.scriptProgram} />
+      <input bind:value={r.argLine} placeholder={t.scriptArgs} aria-label={t.scriptArgs} />
+      <div class="line">
+        <label>{t.scriptInterval}<input type="number" min="10" max="86400" bind:value={r.interval_secs} /></label>
+        <label>{t.scriptUnit}<input bind:value={r.unit} maxlength="16" /></label>
+        <button type="button" class="secondary" onclick={() => rows.splice(i, 1)}>{t.scriptRemove}</button>
+      </div>
+    </div>
+  {/each}
+  <div class="line">
+    <button type="button" class="secondary" onclick={add}>{t.scriptAdd}</button>
+    <button type="button" onclick={save}>{t.save}</button>
+    {#if saved}<small role="status">{t.saved}</small>{/if}
+  </div>
+  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+</details>
+
+<style>
+  .script {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-2);
+  }
+</style>
