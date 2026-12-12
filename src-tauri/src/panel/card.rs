@@ -86,8 +86,9 @@ impl Card {
     /// Size and type-specific starting values for a freshly added card.
     pub fn apply_defaults(&mut self) {
         (self.w, self.h) = match self.kind {
-            CardType::Light | CardType::Cover => (2, 1),
-            CardType::Climate | CardType::Camera => (2, 2),
+            CardType::Light | CardType::Cover | CardType::Switch => (2, 1),
+            CardType::Climate => (2, 2),
+            CardType::Camera => (3, 2),
             _ => (1, 1),
         };
         match self.kind {

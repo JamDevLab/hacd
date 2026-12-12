@@ -28,8 +28,8 @@ export const kindsFor = (domain: string): CardType[] => [...(KINDS[domain] ?? ["
 
 const MIN_WIDTH: Partial<Record<CardType, number>> = { light: 2, cover: 2, climate: 2 };
 
-/** "1x1", "2x1", "2x2" that fit the type and the column count. */
+/** Sizes ("columns x rows") that fit the type and the column count. */
 export const sizeOptions = (type: CardType, columns: number) =>
-  ["1x1", "2x1", "2x2"].filter((s) => Number(s[0]) <= columns && Number(s[0]) >= (MIN_WIDTH[type] ?? 1));
+  ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns && Number(s[0]) >= (MIN_WIDTH[type] ?? 1));
 
 export const cardName = (card: Card, entity: Entity) => (card.type === "custom" && card.label) || entity.name;

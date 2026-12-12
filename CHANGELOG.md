@@ -9,6 +9,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - The quick panel is larger by default (460 x 640 px).
+- Quick panel cards: new switch cards are 2 wide, camera cards 3 x 2; sizes 3x1 and 3x2 can be chosen.
 - Notification sound: system sound, silent, or your own sound file (wav, mp3, ogg, flac) (with a test button), under Notifications.
 - Sensor "Audio playing" (off by default): whether sound plays on the default output.
 - PC commands `command_play_sound` and `command_stop_sound`: HA can play a sound file (wav, mp3, ogg, flac) from its own server on the PC (off by default).
