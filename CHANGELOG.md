@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - Person cards can open a map in a popup over the quick panel (OpenStreetMap tiles; drag to move, wheel or buttons to zoom). Off by default; the tile server sees your IP address and the map area. The map follows the person and shows when HA last updated it.
@@ -103,6 +105,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JamDevLab/hacd/releases/tag/v0.1.0

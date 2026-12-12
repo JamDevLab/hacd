@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Hinzugefügt
 
 - Personenkarten können eine Karte in einem Popup über dem Schnellzugriff öffnen (OpenStreetMap-Kacheln; Ziehen verschiebt, Mausrad oder Knöpfe zoomen). Standardmäßig aus; der Kachelserver sieht deine IP-Adresse und den Kartenausschnitt. Die Karte folgt der Person und zeigt, wann HA sie zuletzt aktualisiert hat.
@@ -103,6 +105,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JamDevLab/hacd/releases/tag/v0.1.0
