@@ -40,7 +40,12 @@ pub fn get_search_filter(state: State<'_, AppState>) -> SearchFilter {
 }
 
 #[tauri::command]
-pub fn set_search_filter(state: State<'_, AppState>, filter: SearchFilter) -> Result<(), String> {
+pub fn set_search_filter(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    filter: SearchFilter,
+) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let mut s = lock(&state.settings);
     s.search_filter_mode = filter.mode;
     s.search_filter_entities = filter

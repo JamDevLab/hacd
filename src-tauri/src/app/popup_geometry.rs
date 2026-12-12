@@ -170,12 +170,14 @@ pub fn get_popup_styles(state: State<'_, AppState>) -> PopupStyles {
 /// `popup` is the window label (`flyout` or `dashboard`). Applies to an open window right away.
 #[tauri::command]
 pub fn set_popup_style(
+    window: tauri::WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     popup: String,
     movable: bool,
     resizable: bool,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let p = Popup::from_label(&popup).ok_or("unknown window")?;
     {
         let mut s = lock(&state.settings);
@@ -197,10 +199,12 @@ pub fn set_popup_style(
 /// Forgets the saved position and size; an open window is closed so it reopens at the default.
 #[tauri::command]
 pub fn reset_popup_geometry(
+    window: tauri::WebviewWindow,
     app: AppHandle,
     state: State<'_, AppState>,
     popup: String,
 ) -> Result<(), String> {
+    super::util::require_main(&window)?;
     let p = Popup::from_label(&popup).ok_or("unknown window")?;
     {
         let mut s = lock(&state.settings);
