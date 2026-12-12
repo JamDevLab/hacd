@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
 ### Hinzugefügt
 
 - Eigene Seiten Schnellzugriff, Tray und Dashboard in den Einstellungen; neue Option „Dashboard im Hintergrund geladen halten“ (öffnet schneller, braucht mehr Speicher).
@@ -89,5 +91,6 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/JamDevLab/hacd/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/JamDevLab/hacd/releases/tag/v0.1.0
