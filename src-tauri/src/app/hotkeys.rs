@@ -5,6 +5,7 @@
 //! allow them); upgrade via the xdg-desktop-portal GlobalShortcuts API if Wayland matters.
 
 use super::settings::Hotkey;
+use super::util::{lock, require_main};
 use super::{AppState, notifications, overlay, windows};
 use crate::ha::entities::{Entity, toggle_service};
 use crate::ha::link::HaLink;
@@ -63,7 +64,7 @@ fn bind(
             if event.state != ShortcutState::Pressed {
                 return;
             }
-            let mut last = last.lock().unwrap();
+            let mut last = lock(&last);
             if last.is_some_and(|t| t.elapsed() < DEBOUNCE) {
                 return;
             }
@@ -146,21 +147,23 @@ pub fn hotkey_supported(keys: String) -> bool {
 
 #[tauri::command]
 pub fn get_hotkeys(state: State<'_, AppState>) -> Vec<Hotkey> {
-    state.settings.lock().unwrap().hotkeys.clone()
+    lock(&state.settings).hotkeys.clone()
 }
 
 #[tauri::command]
 pub fn get_overlay_hotkey(state: State<'_, AppState>) -> String {
-    state.settings.lock().unwrap().overlay_hotkey.clone()
+    lock(&state.settings).overlay_hotkey.clone()
 }
 
 #[tauri::command]
 pub fn set_hotkeys(
     app: AppHandle,
+    window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     hotkeys: Vec<Hotkey>,
     overlay_hotkey: String,
 ) -> Result<(), String> {
+    require_main(&window)?;
     let overlay_hotkey = overlay_hotkey.trim().to_string();
     let hotkeys: Vec<Hotkey> = hotkeys
         .into_iter()
@@ -171,7 +174,7 @@ pub fn set_hotkeys(
         .collect();
     validate(&hotkeys, &overlay_hotkey)?;
     {
-        let mut s = state.settings.lock().unwrap();
+        let mut s = lock(&state.settings);
         s.hotkeys = hotkeys.clone();
         s.overlay_hotkey = overlay_hotkey.clone();
         s.save(&state.settings_path)

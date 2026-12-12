@@ -3,6 +3,7 @@
 
 use super::AppState;
 use super::settings::{TrayClick, TrayIconStyle};
+use super::util::lock;
 use super::{dashboard, flyout, overlay, windows};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -89,7 +90,7 @@ pub fn icon(app: &AppHandle, style: TrayIconStyle) -> Image<'static> {
 fn left_click(app: &AppHandle, click: (PhysicalPosition<f64>, Rect)) {
     let state = app.state::<AppState>();
     let dashboard = {
-        let s = state.settings.lock().unwrap();
+        let s = lock(&state.settings);
         log::info!(
             "tray left click: setting {:?}, dashboard enabled {}",
             s.tray_click,

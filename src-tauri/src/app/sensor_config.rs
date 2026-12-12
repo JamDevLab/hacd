@@ -1,6 +1,7 @@
 //! IPC for the sensor list: which sensors exist, which are on, which this PC can report.
 
 use super::AppState;
+use super::util::lock;
 use crate::sensors::{CATALOG, Group, Sources};
 use serde::Serialize;
 use tauri::State;
@@ -22,7 +23,7 @@ pub async fn get_sensor_config(state: State<'_, AppState>) -> Result<Vec<SensorE
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
-    let toggles = state.settings.lock().unwrap().sensors.clone();
+    let toggles = lock(&state.settings).sensors.clone();
     Ok(CATALOG
         .iter()
         .map(|d| SensorEntry {
@@ -41,7 +42,7 @@ pub fn set_sensor_enabled(
     id: String,
     enabled: bool,
 ) -> Result<(), String> {
-    let mut s = state.settings.lock().unwrap();
+    let mut s = lock(&state.settings);
     if !s.sensors.set(&id, enabled) {
         return Err(format!("unknown sensor: {id}"));
     }

@@ -1,6 +1,7 @@
 //! Shared handle to the running WebSocket session: entity store and service calls.
 
 use super::entities::{Entities, Entity, toggle_service};
+use crate::sync::lock;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{Notify, mpsc, oneshot};
@@ -28,7 +29,7 @@ pub struct HaLink {
 
 impl HaLink {
     pub fn entities(&self) -> Vec<Entity> {
-        self.entities.lock().unwrap().list()
+        lock(&self.entities).list()
     }
 
     /// Calls `domain.service` on one entity and waits for HA's answer.
@@ -39,7 +40,7 @@ impl HaLink {
         service: &'static str,
         entity_id: &str,
     ) -> Result<(), String> {
-        let sender = self.calls.lock().unwrap().clone();
+        let sender = lock(&self.calls).clone();
         let sender = sender.ok_or("not connected to Home Assistant")?;
         let (reply, answer) = oneshot::channel();
         let call = ServiceCall {
@@ -67,8 +68,8 @@ impl HaLink {
 
     /// Forgets the session: empty store, no calls possible.
     pub fn reset(&self) {
-        self.entities.lock().unwrap().clear();
-        *self.calls.lock().unwrap() = None;
+        lock(&self.entities).clear();
+        *lock(&self.calls) = None;
         self.changed.notify_one();
     }
 }

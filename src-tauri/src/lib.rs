@@ -8,5 +8,6 @@ mod app;
 pub mod ha;
 pub mod os;
 pub mod sensors;
+pub(crate) mod sync;
 
 pub use app::run;

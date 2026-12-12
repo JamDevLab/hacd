@@ -3,7 +3,7 @@
 
 use super::AppState;
 use super::notifications::{clear_countdown, show_countdown};
-use super::util::{lock, send_webhook};
+use super::util::{lock, require_main, send_webhook};
 use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
 use crate::ha::webhook::command_result_body;
 use crate::os;
@@ -33,9 +33,11 @@ pub fn get_commands_config(state: State<'_, AppState>) -> CommandsConfig {
 
 #[tauri::command]
 pub fn set_commands_config(
+    window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     config: CommandsConfig,
 ) -> Result<(), String> {
+    require_main(&window)?;
     actions::validate_allowlist(&config.custom)?;
     let mut s = lock(&state.settings);
     s.commands = config.enabled;

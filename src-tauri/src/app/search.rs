@@ -1,6 +1,7 @@
 //! Which entity domains the search overlay lists (setting `search_domains`).
 
 use super::AppState;
+use super::util::lock;
 use crate::ha::entities::{Entity, SUPPORTED_DOMAINS, toggle_service};
 use tauri::State;
 
@@ -16,7 +17,7 @@ fn filter(all: Vec<Entity>, domains: &[String], favorites: &[String]) -> Vec<Ent
 
 #[tauri::command]
 pub fn get_search_domains(state: State<'_, AppState>) -> Vec<String> {
-    state.settings.lock().unwrap().search_domains.clone()
+    lock(&state.settings).search_domains.clone()
 }
 
 #[tauri::command]
@@ -27,7 +28,7 @@ pub fn set_search_domains(state: State<'_, AppState>, domains: Vec<String>) -> R
     {
         return Err(format!("\"{d}\" is not a supported domain."));
     }
-    let mut s = state.settings.lock().unwrap();
+    let mut s = lock(&state.settings);
     s.search_domains = domains;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))
@@ -37,7 +38,7 @@ pub fn set_search_domains(state: State<'_, AppState>, domains: Vec<String>) -> R
 #[tauri::command]
 pub fn get_search_entities(state: State<'_, AppState>) -> Vec<Entity> {
     let (domains, favorites) = {
-        let s = state.settings.lock().unwrap();
+        let s = lock(&state.settings);
         (s.search_domains.clone(), s.favorites.clone())
     };
     let all = state

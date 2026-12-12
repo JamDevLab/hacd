@@ -8,7 +8,16 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Geändert
 
+- Ein zweiter Klick auf das Tray-Symbol bei offenem Schnellzugriff schließt ihn und öffnet das Dashboard (falls aktiviert).
 - Die Lizenz ist jetzt Apache-2.0 (vorher AGPL-3.0-or-later). Die Beitragsvereinbarung (CLA) entfällt; Beiträge werden unter Apache-2.0, Abschnitt 5, angenommen. Version 0.1.0 bleibt unter der AGPL.
+
+### Sicherheit
+
+- Die API- und WebSocket-Clients vertrauen jetzt dem Zertifikatsspeicher des Betriebssystems, damit ein Zertifikat aus einer lokalen CA funktioniert.
+- `settings.json` wird unter Linux mit Modus 0600 geschrieben; die Home-Assistant-URL darf keinen Benutzernamen und kein Passwort mehr enthalten.
+- Die von Home Assistant gelieferte Webhook-ID wird geprüft, bevor sie in einem Anfragepfad landet.
+- Verbindung, Befehls-Allowlist, Update-Installation, Hotkeys, Autostart und externe Bilder lassen sich nur noch im Einstellungsfenster ändern.
+- Die CI prüft die Rust- und npm-Abhängigkeiten auf bekannte Schwachstellen.
 
 ## [0.1.0] - 2026-12-07
 

@@ -25,6 +25,7 @@ fn known_action(actions: &[(String, String)], action: &str) -> bool {
 #[cfg(windows)]
 mod imp {
     use super::*;
+    use crate::sync::lock;
     use std::sync::Mutex;
     use tauri_winrt_notification::Toast;
 
@@ -53,7 +54,7 @@ mod imp {
         toast
             .on_activated(move |action| {
                 if let Some(action) = action.filter(|a| known_action(&actions, a))
-                    && let Some(f) = on_action.lock().unwrap().take()
+                    && let Some(f) = lock(&on_action).take()
                 {
                     f(action);
                 }

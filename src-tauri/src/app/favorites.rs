@@ -1,6 +1,7 @@
 //! Favorite entities (overview, quick panel, overlay) and the shared "switch this entity" command.
 
 use super::AppState;
+use super::util::lock;
 use crate::ha::entities::toggle_service;
 use std::collections::HashSet;
 use tauri::State;
@@ -25,13 +26,13 @@ fn validate(ids: &[String]) -> Result<(), String> {
 
 #[tauri::command]
 pub fn get_favorites(state: State<'_, AppState>) -> Vec<String> {
-    state.settings.lock().unwrap().favorites.clone()
+    lock(&state.settings).favorites.clone()
 }
 
 #[tauri::command]
 pub fn set_favorites(state: State<'_, AppState>, favorites: Vec<String>) -> Result<(), String> {
     validate(&favorites)?;
-    let mut s = state.settings.lock().unwrap();
+    let mut s = lock(&state.settings);
     s.favorites = favorites;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))

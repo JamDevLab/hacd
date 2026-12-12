@@ -2,7 +2,7 @@
 
 use super::settings;
 use super::status::Status;
-use super::util::lock;
+use super::util::{lock, require_main};
 use super::{AppState, SensorsView, tray};
 use crate::os;
 use serde::Serialize;
@@ -74,7 +74,12 @@ pub fn set_notification_style(
 }
 
 #[tauri::command]
-pub fn set_allow_external_images(state: State<'_, AppState>, allow: bool) -> Result<(), String> {
+pub fn set_allow_external_images(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    allow: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
     let mut s = lock(&state.settings);
     s.allow_external_images = allow;
     s.save(&state.settings_path)
@@ -109,7 +114,12 @@ pub fn set_tray_icon(
 }
 
 #[tauri::command]
-pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
+pub fn set_autostart(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    enabled: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
     let manager = app.autolaunch();
     let result = if enabled {
         manager.enable()

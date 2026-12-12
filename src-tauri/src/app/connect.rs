@@ -1,9 +1,9 @@
 //! Registering this PC in HA and (re)starting the background services.
 
-use super::util::lock;
+use super::util::{lock, require_main};
 use super::{AppState, Conn, SECRET_TOKEN, SECRET_WEBHOOK_ID, hotkeys, notifications, sensor_loop};
 use crate::ha::client::HaClient;
-use crate::ha::registration::RegistrationRequest;
+use crate::ha::registration::{self, RegistrationRequest};
 use crate::ha::ws_client::PushChannel;
 use crate::os;
 use tauri::{AppHandle, Manager};
@@ -11,11 +11,13 @@ use tauri::{AppHandle, Manager};
 /// Registers this PC in HA, stores the secrets and starts sending sensors.
 #[tauri::command]
 pub async fn connect(
+    window: tauri::WebviewWindow,
     app: AppHandle,
     ha_url: String,
     token: String,
     device_name: String,
 ) -> Result<(), String> {
+    require_main(&window)?;
     let state = app.state::<AppState>();
     let device_name = device_name.trim().to_string();
     if token.trim().is_empty() || device_name.is_empty() {
@@ -28,6 +30,9 @@ pub async fn connect(
         .register(token.trim(), &req)
         .await
         .map_err(|e| e.to_string())?;
+    if !registration::valid_webhook_id(&reg.webhook_id) {
+        return Err("Home Assistant returned an invalid webhook id.".into());
+    }
 
     state
         .secrets
