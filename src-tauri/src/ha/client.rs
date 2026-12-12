@@ -1,7 +1,7 @@
 //! Thin HTTP client. Payloads and response rules live in `registration` and `webhook`.
 
 use super::HaError;
-use super::registration::{RegistrationRequest, RegistrationResponse};
+use super::registration::{RegistrationRequest, RegistrationResponse, valid_webhook_id};
 use super::webhook::parse_webhook_response;
 use serde_json::Value;
 use std::time::Duration;
@@ -63,6 +63,12 @@ pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
     if !matches!(url.scheme(), "http" | "https") {
         return Err(HaError::InvalidUrl("image must be http(s)".into()));
     }
+    // `origin()` ignores `user:pass@`, so a crafted URL could pass for HA and get the token.
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(HaError::InvalidUrl(
+            "image URL must not contain credentials".into(),
+        ));
+    }
     let same_origin = url.origin() == base.origin();
     Ok((url, same_origin))
 }
@@ -74,9 +80,10 @@ pub struct HaClient {
 }
 
 /// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`. Credentials are refused:
-/// the token is the only credential, and it must not end up in the settings file.
+/// the token is the only credential, and it must not end up in the settings file. The path
+/// always ends in `/`, so `join` keeps a sub-path such as `/ha`.
 pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
-    let url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
+    let mut url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
     if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
         return Err(HaError::InvalidUrl("must be http(s)://host[:port]".into()));
     }
@@ -84,6 +91,13 @@ pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
         return Err(HaError::InvalidUrl(
             "must not contain a user name or password".into(),
         ));
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err(HaError::InvalidUrl("must not contain ? or #".into()));
+    }
+    if !url.path().ends_with('/') {
+        let path = format!("{}/", url.path());
+        url.set_path(&path);
     }
     Ok(url)
 }
@@ -183,6 +197,9 @@ impl HaClient {
     }
 
     pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {
+        if !valid_webhook_id(webhook_id) {
+            return Err(HaError::InvalidResponse("malformed webhook id".into()));
+        }
         let resp = self
             .http
             .post(self.endpoint(&format!("api/webhook/{webhook_id}"))?)
@@ -247,6 +264,32 @@ mod tests {
             .await
             .unwrap_err();
         assert!(matches!(err, HaError::InvalidUrl(_)), "{err}");
+    }
+
+    #[test]
+    fn image_urls_with_credentials_are_refused() {
+        let base = Url::parse("http://ha.local:8123/").unwrap();
+        assert!(resolve_image(&base, "http://ha.local:8123@evil.example/x.png").is_err());
+        assert!(resolve_image(&base, "http://u:p@ha.local:8123/x.png").is_err());
+        assert!(resolve_image(&base, "/api/camera_proxy/x").is_ok());
+    }
+
+    #[test]
+    fn base_url_rejects_query_and_keeps_subpath() {
+        assert!(parse_base_url("http://h:8123/?a=1").is_err());
+        assert!(parse_base_url("http://h:8123/#x").is_err());
+        let c = HaClient::new("http://h:8123/ha").unwrap();
+        assert_eq!(
+            c.endpoint("api/webhook/abc").unwrap().as_str(),
+            "http://h:8123/ha/api/webhook/abc"
+        );
+    }
+
+    #[tokio::test]
+    async fn malformed_webhook_ids_are_not_sent() {
+        let c = HaClient::new("http://127.0.0.1:1").unwrap();
+        let err = c.webhook("../x", &serde_json::json!({})).await.unwrap_err();
+        assert!(matches!(err, HaError::InvalidResponse(_)), "{err}");
     }
 
     #[test]

@@ -25,6 +25,7 @@ mod windows;
 
 use crate::ha::client::HaClient;
 use crate::ha::link::HaLink;
+use crate::ha::registration::valid_webhook_id;
 use crate::ha::webhook::Sensor;
 use crate::os::{KeyringStore, SecretStore};
 use connect::start_services;
@@ -212,7 +213,9 @@ pub fn run() {
                 .get(SECRET_WEBHOOK_ID)
                 .and_then(|id| Ok(id.zip(secrets.get(SECRET_TOKEN)?)));
             match (HaClient::new(&settings.ha_url), stored) {
-                (Ok(client), Ok(Some((id, token)))) => start_services(&handle, client, id, token),
+                (Ok(client), Ok(Some((id, token)))) if valid_webhook_id(&id) => {
+                    start_services(&handle, client, id, token)
+                }
                 (_, Err(e)) => {
                     set_sensor_status(&handle, Part::Error(e.to_string()));
                     show_main(&handle);
