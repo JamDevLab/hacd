@@ -56,7 +56,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - mDNS discovery, OAuth login, macOS.
-- Person card: small mini map (OSM tiles, opt-in because the location goes to a third party; HA's own app shows a map in the person dialog).
+- Person card: small mini map like the HA app's person dialog (dark tiles, zoom buttons, marker, but without the "create zone at current location" link). Opt-in because the location goes to a tile server.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
 
