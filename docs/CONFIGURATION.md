@@ -189,6 +189,8 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): nu
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 
+In the editor every card can get its own name, one of 30 icons and a colour for its "on" state.
+
 Light, cover and climate cards can be 1x1: a click on the tile switches, a corner button opens a layer with brightness and colour (hue and saturation sliders), cover controls or the climate target and modes. After a click a card shows a spinner and the new state at once; if HA does not confirm within 6 seconds the click is taken back and an error is shown.
 
 Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
