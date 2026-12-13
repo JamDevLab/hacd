@@ -65,6 +65,8 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KWallet), und globale Hotkeys funktionieren nur mit X11.
 
+Speicher: Die App selbst ist klein (unter Windows 11 etwa 50 MB direkt nach dem Start). Die Fenster sind Webviews (WebView2 unter Windows, WebKitGTK unter Linux), und die brauchen deutlich mehr RAM, einige hundert MB, solange ein Fenster offen ist. Nach einem geöffneten Fenster können die Webview-Prozesse bis zum Beenden der App bleiben.
+
 Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App. Der `device_tracker.<pc>`, den Home Assistant für jedes Mobile-App-Gerät anlegt, bleibt `unknown`, weil die App keinen Standort sendet.
 
 ## Dokumentation
