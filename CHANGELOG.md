@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-13
+
+### Changed
+
+- Idle memory: the toast window is created only while a toast is shown, so a tray-only app holds no webview.
+
+### Fixed
+
+- Toasts of the app's own notification window stack again, and the window grows for notifications with an image instead of scrolling.
+
 ## [0.3.1] - 2026-12-13
 
 ### Changed
@@ -136,7 +146,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0

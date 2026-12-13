@@ -6,6 +6,16 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-13
+
+### Geändert
+
+- Ruhespeicher: Das Toast-Fenster entsteht nur noch, solange ein Toast angezeigt wird. Eine reine Tray-App hält kein WebView.
+
+### Behoben
+
+- Toasts des eigenen Benachrichtigungsfensters stapeln sich wieder, und das Fenster wird bei Benachrichtigungen mit Bild größer, statt zu scrollen.
+
 ## [0.3.1] - 2026-12-13
 
 ### Geändert
@@ -136,7 +146,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JamDevLab/hacd/compare/v0.1.1...v0.2.0
