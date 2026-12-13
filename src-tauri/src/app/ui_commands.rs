@@ -6,6 +6,7 @@ use super::util::{lock, require_main};
 use super::{AppState, SensorsView, tray};
 use crate::os;
 use serde::Serialize;
+use tauri::Manager;
 use tauri::{AppHandle, State};
 use tauri_plugin_autostart::ManagerExt;
 
@@ -16,6 +17,7 @@ pub struct StatusView {
     notification_style: settings::NotificationStyle,
     dashboard_enabled: bool,
     dashboard_keep_loaded: bool,
+    flyout_keep_loaded: bool,
     person_map: bool,
     language: settings::Language,
     tray_click: settings::TrayClick,
@@ -52,6 +54,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         notification_style: s.notification_style,
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,
+        flyout_keep_loaded: s.flyout_keep_loaded,
         person_map: s.person_map,
         language: s.language,
         tray_click: s.tray_click,
@@ -107,10 +110,15 @@ pub fn set_language(
 ) -> Result<(), String> {
     require_main(&window)?;
     os::locale::set_german(language.german());
-    let mut s = lock(&state.settings);
-    s.language = language;
-    s.save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))
+    {
+        let mut s = lock(&state.settings);
+        s.language = language;
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
+    // A kept panel still shows the old language.
+    super::flyout::reload(window.app_handle());
+    Ok(())
 }
 
 #[tauri::command]

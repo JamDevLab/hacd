@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Option "Keep the quick panel loaded in the background" (on by default): opens at once. Off, the idle app uses about 50 MB instead of 200 MB or more, and the panel opens in 1 to 2 seconds.
+
 ## [0.3.2] - 2026-12-13
 
 ### Changed

@@ -1,11 +1,27 @@
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
+  import { onMount } from "svelte";
   import PanelCard from "./PanelCard.svelte";
   import PersonMapCard from "./PersonMapCard.svelte";
   import PopupStyleCard from "./PopupStyleCard.svelte";
   import { t } from "./i18n";
+  import type { Info } from "./types";
+
+  let keepLoaded = $state(true);
+  let error = $state("");
+  onMount(() => {
+    invoke<Info>("get_status").then((i) => (keepLoaded = i.flyout_keep_loaded));
+  });
 </script>
 
 <h1>{t.quickPanel}</h1>
 <PanelCard />
 <PersonMapCard />
-<PopupStyleCard popup="flyout" />
+<PopupStyleCard popup="flyout">
+  <label class="check">
+    <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_flyout_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
+    {t.flyoutKeepLoaded}
+  </label>
+  <small>{t.flyoutKeepLoadedHint}</small>
+  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+</PopupStyleCard>

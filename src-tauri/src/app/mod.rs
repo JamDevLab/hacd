@@ -144,6 +144,7 @@ pub fn run() {
             ui_commands::get_sound_names,
             ui_commands::set_tray_click,
             ui_commands::set_dashboard_keep_loaded,
+            flyout::set_flyout_keep_loaded,
             ui_commands::set_person_map,
             ui_commands::set_language,
             ui_commands::open_osm_copyright,
@@ -259,6 +260,7 @@ pub fn run() {
                 _ => show_main(&handle),
             }
             updater::check_on_start(&handle);
+            flyout::prewarm(&handle);
             // Dev builds: some Linux desktops have no tray area, so the window is the only visible sign of life.
             if cfg!(debug_assertions) {
                 show_main(&handle);

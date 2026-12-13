@@ -103,9 +103,8 @@ pub fn on_popup_event(window: &Window, event: &WindowEvent) {
                 if window.is_focused().unwrap_or(false) {
                     return;
                 }
-                lock(&ARMED).retain(|l| l != window.label());
                 super::flyout::note_blur(window.label());
-                let _ = window.destroy();
+                dismiss(window.app_handle(), window.label());
             });
         }
         WindowEvent::Destroyed => armed.retain(|l| l != label),
@@ -113,7 +112,21 @@ pub fn on_popup_event(window: &Window, event: &WindowEvent) {
     }
 }
 
-/// Escape or an action in a popup: destroy the calling window (frees its webview).
+/// Closes a popup: the quick panel is only hidden when it is kept loaded, anything else is
+/// destroyed (frees its webview).
+pub fn dismiss(app: &AppHandle, label: &str) {
+    lock(&ARMED).retain(|l| l != label);
+    let Some(w) = app.get_webview_window(label) else {
+        return;
+    };
+    if label == FLYOUT_WINDOW && super::flyout::keep_loaded(app) {
+        let _ = w.hide();
+    } else {
+        let _ = w.destroy();
+    }
+}
+
+/// Escape or an action in a popup: close the calling window.
 #[tauri::command]
 pub fn close_popup(window: WebviewWindow) {
     if window.label() == MAIN_WINDOW {
@@ -123,7 +136,7 @@ pub fn close_popup(window: WebviewWindow) {
     let _ = window.hide();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        let _ = window.destroy();
+        dismiss(window.app_handle(), window.label());
     });
 }
 

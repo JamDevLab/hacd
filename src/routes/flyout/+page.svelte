@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Quick panel at the tray icon. Display only; Rust creates the window on tray click and destroys it on blur.
+  // Quick panel at the tray icon. Display only; Rust creates the window on tray click and destroys it on blur (or only hides it when kept loaded).
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "#lib/events.ts";
   import { mdiCog, mdiViewDashboard } from "@mdi/js";
@@ -88,13 +88,20 @@
     }
   }
 
-  onMount(() => {
+  // On mount, and again when a kept-loaded panel is shown.
+  function refresh() {
+    popupId = null;
     invoke<Info>("get_status").then((i) => (info = i));
     invoke<{ flyout: { movable: boolean } }>("get_popup_styles").then((s) => (drag = s.flyout.movable ? { "data-tauri-drag-region": true } : {}));
     invoke<PanelLayout>("get_panel_layout").then((l) => (layout = l));
     invoke<NotificationEntry[]>("get_notifications").then((n) => (notifications = n));
     loadEntities();
+  }
+
+  onMount(() => {
+    refresh();
     const unlisten = [
+      listen("flyout-shown", refresh),
       listen("entities-changed", loadEntities),
       listen<NotificationEntry>("notification-added", (e) => (notifications = [e.payload, ...notifications].slice(0, 50))),
       listen<Info["status"]>("status-changed", (e) => info && (info.status = e.payload)),

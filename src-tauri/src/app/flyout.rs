@@ -1,11 +1,13 @@
-//! Quick panel at the tray icon: created on tray click, destroyed on focus loss (see `windows`).
+//! Quick panel at the tray icon: created on tray click, destroyed on focus loss (see `windows`),
+//! or only hidden when `flyout_keep_loaded` is on (opens at once, the web view stays in memory).
 
+use super::AppState;
 use super::popup_geometry::{note_opened, pick_position, saved_position, style_of};
-use super::util::lock;
-use super::windows::{Area, FLYOUT_WINDOW, builder, monitor_at};
+use super::util::{lock, require_main};
+use super::windows::{Area, FLYOUT_WINDOW, builder, dismiss, monitor_at};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager, PhysicalPosition, Rect, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Rect, State, WebviewWindow};
 
 const GAP: f64 = 8.0;
 /// A tray click first blurs (and so closes) the flyout; that same click must not reopen it.
@@ -24,14 +26,65 @@ pub fn note_blur(label: &str) {
 /// True while the panel is open, or a blur closed it an instant ago (the tray click that
 /// reached us is what blurred it).
 pub fn was_open(app: &AppHandle) -> bool {
-    app.get_webview_window(FLYOUT_WINDOW).is_some()
+    app.get_webview_window(FLYOUT_WINDOW)
+        .is_some_and(|w| w.is_visible().unwrap_or(false))
         || lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
 }
 
 pub fn close(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+    dismiss(app, FLYOUT_WINDOW);
+}
+
+pub fn keep_loaded(app: &AppHandle) -> bool {
+    lock(&app.state::<AppState>().settings).flyout_keep_loaded
+}
+
+/// Builds the hidden panel in the background when it is kept loaded.
+pub fn prewarm(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _serialized = lock(&TOGGLE);
+        if keep_loaded(&app)
+            && app.get_webview_window(FLYOUT_WINDOW).is_none()
+            && let Err(e) = build(&app)
+        {
+            log::warn!("could not preload quick panel: {e}");
+        }
+    });
+}
+
+/// Drops a hidden panel so the next one is built fresh (new language, new size).
+pub fn reload(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW)
+        && !w.is_visible().unwrap_or(false)
+    {
         let _ = w.destroy();
     }
+    prewarm(app);
+}
+
+#[tauri::command]
+pub fn set_flyout_keep_loaded(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, AppState>,
+    keep: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    {
+        let mut s = lock(&state.settings);
+        s.flyout_keep_loaded = keep;
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
+    if keep {
+        prewarm(&app);
+    } else if let Some(w) = app.get_webview_window(FLYOUT_WINDOW)
+        && !w.is_visible().unwrap_or(false)
+    {
+        let _ = w.destroy();
+    }
+    Ok(())
 }
 
 /// Top-left corner for a window of `size` inside `work`: next to the tray icon `anchor` (above it
@@ -66,15 +119,22 @@ pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)
 
 fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
     let _serialized = lock(&TOGGLE);
-    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
-        let _ = w.destroy();
-        return;
+    let existing = app.get_webview_window(FLYOUT_WINDOW);
+    if existing
+        .as_ref()
+        .is_some_and(|w| w.is_visible().unwrap_or(false))
+    {
+        return close(app);
     }
     let just_closed = lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD);
     if click.is_some() && just_closed {
         return;
     }
-    if let Err(e) = open(app, click) {
+    let opened = match existing {
+        Some(w) => reveal(app, &w, click),
+        None => build(app).and_then(|w| reveal(app, &w, click)),
+    };
+    if let Err(e) = opened {
         log::error!("could not open quick panel: {e}");
     }
 }
@@ -116,7 +176,8 @@ pub fn position(
     Ok(())
 }
 
-fn open(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Result<(), String> {
+/// The hidden window, ready to be shown.
+fn build(app: &AppHandle) -> Result<WebviewWindow, String> {
     let style = style_of(app, FLYOUT_WINDOW);
     let mut b = builder(app, FLYOUT_WINDOW)?
         .visible(false)
@@ -127,11 +188,20 @@ fn open(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Result
             b = b.inner_size(f64::from(w), f64::from(h));
         }
     }
-    let window = b.build().map_err(|e| e.to_string())?;
-    position(app, &window, click)?;
+    b.build().map_err(|e| e.to_string())
+}
+
+fn reveal(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    click: Option<(PhysicalPosition<f64>, Rect)>,
+) -> Result<(), String> {
+    position(app, window, click)?;
     window.show().map_err(|e| e.to_string())?;
     note_opened(FLYOUT_WINDOW);
     let _ = window.set_focus();
+    // A kept panel may show old data: the page loads it again.
+    let _ = app.emit_to(FLYOUT_WINDOW, "flyout-shown", ());
     Ok(())
 }
 

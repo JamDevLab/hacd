@@ -6,6 +6,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Option „Schnellzugriff im Hintergrund geladen halten“ (standardmäßig an): öffnet sofort. Aus braucht die ruhende App etwa 50 MB statt 200 MB und mehr, und der Schnellzugriff öffnet in 1 bis 2 Sekunden.
+
 ## [0.3.2] - 2026-12-13
 
 ### Geändert

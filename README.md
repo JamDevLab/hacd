@@ -65,7 +65,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, and global hotkeys work on X11 only.
 
-Memory: the app itself is small (about 50 MB on Windows 11, measured right after start). The windows are web views (WebView2 on Windows, WebKitGTK on Linux), and those use much more RAM, a few hundred MB while a window is open. A few seconds after the last window is closed they are gone again.
+Memory: the app itself is small (about 50 MB on Windows 11). The windows are web views (WebView2 on Windows, WebKitGTK on Linux), and those use much more RAM, a few hundred MB while a window is open. The quick panel is kept loaded in the background by default so that it opens at once; turn that off under Quick panel to get back to about 50 MB when idle (it then opens in 1 to 2 seconds). Other windows are closed completely when you close them.
 
 The PC now appears under Settings → Devices & services → Mobile App. The `device_tracker.<pc>` that Home Assistant creates for every Mobile App device stays `unknown`, because the app sends no location.
 
