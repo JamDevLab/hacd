@@ -105,7 +105,7 @@
     place-items: center;
   }
   .grid button:first-child {
-    grid-column: span 2;
+    grid-column: 1 / -1;
     font-size: var(--font-sm);
   }
   .selected {
