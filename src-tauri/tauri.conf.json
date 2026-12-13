@@ -59,6 +59,7 @@
       {
         "label": "toast",
         "url": "/toast",
+        "create": false,
         "title": "HA Companion Desktop",
         "width": 380,
         "height": 120,

@@ -63,9 +63,11 @@
     const subs = [
       listen<Toast>("toast-show", (e) => add(e.payload)),
       listen<string>("toast-clear", (e) => setToasts(toasts.filter((x) => x.tag !== e.payload))),
-      // The window was closed (Alt+F4): forget what it showed.
-      listen("toast-clear-all", () => setToasts([])),
     ];
+    // The window is created for a toast: fetch what arrived before the listeners existed.
+    Promise.all(subs)
+      .then(() => invoke<Toast[]>("toast_take_pending"))
+      .then((pending) => pending.forEach(add));
     return () => subs.forEach((s) => s.then((off) => off()));
   });
 </script>

@@ -15,20 +15,24 @@ use crate::os::sound;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager};
+use tauri::{AppHandle, Manager};
 use tokio::sync::mpsc;
 
-const TOAST_WIDTH: f64 = 380.0;
-const MARGIN: f64 = 16.0;
 static NEXT_TOAST_ID: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Serialize, Clone)]
-struct Toast {
+pub(super) struct Toast {
     id: u64,
     #[serde(flatten)]
     notification: Notification,
     /// `data:` URL, already loaded by Rust (the toast window has no network access).
     image_data: Option<String>,
+}
+
+impl Toast {
+    pub(super) fn tag(&self) -> Option<&str> {
+        self.notification.tag.as_deref()
+    }
 }
 
 /// One received notification as shown in the history. No image, actions or secrets.
@@ -85,7 +89,7 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
             }
             // shortcut: clears only our toast window, not OS notifications; add WinRT tags if needed.
             Push::Clear { tag } => {
-                let _ = app.emit_to("toast", "toast-clear", tag);
+                super::toast::clear(&app, &tag);
             }
             // Own task: a shutdown countdown must not block further pushes.
             Push::Command { name, data } => {
@@ -137,7 +141,7 @@ pub(super) async fn show(app: &AppHandle, notification: Notification) {
         image_data: image.as_ref().map(Image::data_url),
         notification,
     };
-    let _ = app.emit_to("toast", "toast-show", toast);
+    super::toast::show(app, toast);
 }
 
 /// True if the OS showed it; false means "use the toast window".
@@ -219,11 +223,11 @@ pub fn show_countdown(app: &AppHandle, message: String) {
         },
         image_data: None,
     };
-    let _ = app.emit_to("toast", "toast-show", toast);
+    super::toast::show(app, toast);
 }
 
 pub fn clear_countdown(app: &AppHandle) {
-    let _ = app.emit_to("toast", "toast-clear", COUNTDOWN_TAG);
+    super::toast::clear(app, COUNTDOWN_TAG);
 }
 
 pub(super) fn conn_parts(app: &AppHandle) -> Option<(crate::ha::client::HaClient, String, String)> {
@@ -245,54 +249,4 @@ pub async fn notification_action(
     tag: Option<String>,
 ) -> Result<(), String> {
     send_action(&app, &action, tag.as_deref()).await
-}
-
-/// Keeps the window on screen; the page scrolls when its content is taller.
-fn capped_height(height: f64, screen_height: f64) -> f64 {
-    height.min((screen_height - MARGIN * 5.0).max(120.0))
-}
-
-/// The toast page reports its content height; 0 hides the window.
-#[tauri::command]
-pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
-    let window = app.get_webview_window("toast").ok_or("no toast window")?;
-    if height <= 0.0 {
-        return window.hide().map_err(|e| e.to_string());
-    }
-    // Wayland compositors report no primary monitor or ignore positions: then the
-    // compositor decides where the window goes.
-    let monitor = window
-        .primary_monitor()
-        .ok()
-        .flatten()
-        .or_else(|| window.current_monitor().ok().flatten())
-        .or_else(|| window.available_monitors().ok()?.into_iter().next());
-    let height = monitor.as_ref().map_or(height, |m| {
-        capped_height(height, m.size().to_logical::<f64>(m.scale_factor()).height)
-    });
-    window
-        .set_size(LogicalSize::new(TOAST_WIDTH, height))
-        .map_err(|e| e.to_string())?;
-    if let Some(monitor) = monitor {
-        let scale = monitor.scale_factor();
-        let screen = monitor.size().to_logical::<f64>(scale);
-        let origin = monitor.position().to_logical::<f64>(scale);
-        // Bottom right, above a typical taskbar.
-        let x = origin.x + screen.width - TOAST_WIDTH - MARGIN;
-        let y = origin.y + screen.height - height - MARGIN * 4.0;
-        let _ = window.set_position(LogicalPosition::new(x, y));
-    }
-    window.show().map_err(|e| e.to_string())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn toast_height_stays_on_screen() {
-        assert_eq!(capped_height(200.0, 1080.0), 200.0);
-        assert_eq!(capped_height(5000.0, 1080.0), 1080.0 - MARGIN * 5.0);
-        assert_eq!(capped_height(5000.0, 100.0), 120.0);
-    }
 }

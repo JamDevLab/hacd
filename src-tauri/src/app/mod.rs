@@ -21,6 +21,7 @@ mod sensor_config;
 mod sensor_loop;
 mod settings;
 mod status;
+mod toast;
 mod tray;
 mod ui_commands;
 mod updater;
@@ -41,7 +42,7 @@ use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::menu::MenuItem;
-use tauri::{Emitter, Manager, RunEvent, Wry};
+use tauri::{Manager, RunEvent, Wry};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 use windows::{MAIN_WINDOW, show_main};
 
@@ -195,7 +196,8 @@ pub fn run() {
             windows::open_main_window,
             notifications::get_notifications,
             notifications::notification_action,
-            notifications::toast_layout
+            toast::toast_layout,
+            toast::toast_take_pending
         ])
         .setup(|app| {
             let settings_path = Settings::path(&app.path().app_config_dir()?);
@@ -267,15 +269,16 @@ pub fn run() {
             windows::on_popup_event(window, event);
             popup_geometry::on_event(window, event);
             dashboard::on_event(window, event);
-            // The toast window is only hidden; the main window really closes.
+            // Popups are only hidden; the main, toast and dashboard windows really close.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window.label() != MAIN_WINDOW
                 && window.label() != dashboard::LABEL
             {
                 api.prevent_close();
-                let _ = window.hide();
                 if window.label() == "toast" {
-                    let _ = window.emit_to("toast", "toast-clear-all", ());
+                    toast::reset(window.app_handle());
+                } else {
+                    let _ = window.hide();
                 }
             }
         })
