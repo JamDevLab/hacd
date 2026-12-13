@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-13
+
 ### Added
 
 - Option "Keep the quick panel loaded in the background" (on by default): opens at once. Off, the idle app uses about 50 MB instead of 200 MB or more, and the panel opens in 1 to 2 seconds.
@@ -150,7 +152,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/JamDevLab/hacd/compare/v0.2.0...v0.3.0
