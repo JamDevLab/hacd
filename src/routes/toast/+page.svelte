@@ -20,7 +20,7 @@
   const AUTO_HIDE_MS = 10_000;
 
   let toasts = $state<Toast[]>([]);
-  let stack: HTMLElement;
+  let content: HTMLElement;
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   // Every change goes through here, so a timer never outlives its toast.
@@ -37,7 +37,8 @@
 
   async function relayout() {
     await tick(); // wait until Svelte has updated the DOM
-    await invoke("toast_layout", { height: toasts.length ? stack.offsetHeight : 0 });
+    // The content's own height: the scrolling box around it is capped by the window.
+    await invoke("toast_layout", { height: toasts.length ? content.offsetHeight : 0 });
   }
 
   function remove(id: number) {
@@ -60,6 +61,9 @@
   }
 
   onMount(() => {
+    // Images load after the first measurement and grow the toast: size the window again.
+    const resize = new ResizeObserver(() => toasts.length && relayout());
+    resize.observe(content);
     const subs = [
       listen<Toast>("toast-show", (e) => add(e.payload)),
       listen<string>("toast-clear", (e) => setToasts(toasts.filter((x) => x.tag !== e.payload))),
@@ -68,26 +72,31 @@
     Promise.all(subs)
       .then(() => invoke<Toast[]>("toast_take_pending"))
       .then((pending) => pending.forEach(add));
-    return () => subs.forEach((s) => s.then((off) => off()));
+    return () => {
+      resize.disconnect();
+      subs.forEach((s) => s.then((off) => off()));
+    };
   });
 </script>
 
-<div class="stack" bind:this={stack}>
-  {#each toasts as toast (toast.id)}
-    <article class="toast" role="alert">
-      <button class="close" aria-label={t.dismiss} onclick={() => remove(toast.id)}>×</button>
-      {#if toast.title}<h2>{toast.title}</h2>{/if}
-      <p>{toast.message}</p>
-      {#if toast.image_data}<img src={toast.image_data} alt="" />{/if}
-      {#if toast.actions.length}
-        <div class="actions">
-          {#each toast.actions as a}
-            <button onclick={() => press(toast, a.action)}>{a.title}</button>
-          {/each}
-        </div>
-      {/if}
-    </article>
-  {/each}
+<div class="stack">
+  <div bind:this={content}>
+    {#each toasts as toast (toast.id)}
+      <article class="toast" role="alert">
+        <button class="close" aria-label={t.dismiss} onclick={() => remove(toast.id)}>×</button>
+        {#if toast.title}<h2>{toast.title}</h2>{/if}
+        <p>{toast.message}</p>
+        {#if toast.image_data}<img src={toast.image_data} alt="" />{/if}
+        {#if toast.actions.length}
+          <div class="actions">
+            {#each toast.actions as a}
+              <button onclick={() => press(toast, a.action)}>{a.title}</button>
+            {/each}
+          </div>
+        {/if}
+      </article>
+    {/each}
+  </div>
 </div>
 
 <style>
