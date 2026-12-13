@@ -61,6 +61,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 
 - Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
+- Light quick panel as an alternative: native (no web view, for example egui as in ntfy-desktop-native) with the basic card types, so an idle tray app stays near 50 MB and the panel opens at once. Settings window and dashboard stay web views, loaded only on demand. Mixed form; map, history graph and media popups would need a native rewrite.
 - macOS.
 - Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).
 - Person card map: open are accuracy details only.
