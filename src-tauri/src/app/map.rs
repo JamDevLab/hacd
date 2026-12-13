@@ -75,7 +75,6 @@ pub async fn get_person_avatar(
     state: State<'_, AppState>,
     card_id: String,
 ) -> Result<Option<String>, String> {
-    require_on(&state)?;
     let e = person(&state, &card_id)?;
     let Some(path) = e.attrs.get("entity_picture").and_then(|v| v.as_str()) else {
         return Ok(None);

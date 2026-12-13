@@ -6,6 +6,11 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Geändert
+
+- Die Personen-Karte zeigt das Home-Assistant-Bild der Person statt des Symbols (außer die Karte hat ein eigenes Symbol).
+- Die Symbolauswahl im Editor des Schnellzugriffs sieht wie ein Knopf aus, mit „Ändern“ und einem Pfeil.
+
 ## [0.3.3] - 2026-12-13
 
 ### Hinzugefügt

@@ -6,6 +6,11 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+
+- The person card shows the person's Home Assistant picture instead of the icon (unless the card has its own icon).
+- The icon picker in the quick panel editor looks like a button, with a "Change" label and an arrow.
+
 ## [0.3.3] - 2026-12-13
 
 ### Added
