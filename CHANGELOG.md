@@ -6,10 +6,13 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-13
+
 ### Changed
 
 - The person card shows the person's Home Assistant picture instead of the icon (unless the card has its own icon).
-- The icon picker in the quick panel editor looks like a button, with a "Change" label and an arrow.
+- The icon picker in the quick panel editor looks like a button, with a "Change" label and an arrow. The default-icon button spans the whole row, and the person icon can be picked (to show it instead of the picture).
+- The Windows installer file uses the app icon.
 
 ## [0.3.3] - 2026-12-13
 
@@ -157,7 +160,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1

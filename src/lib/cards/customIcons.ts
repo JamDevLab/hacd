@@ -1,4 +1,4 @@
-import { mdiBedOutline, mdiBellOutline, mdiBlindsHorizontal, mdiCarOutline, mdiCctv, mdiCoffeeOutline, mdiDoor, mdiFan, mdiFire, mdiFlash, mdiGarage, mdiHomeOutline, mdiLampOutline, mdiLightbulbOutline, mdiLockOutline, mdiMusic, mdiPlay, mdiPower, mdiRobotVacuum, mdiShieldHomeOutline, mdiSnowflake, mdiSofaOutline, mdiSpeaker, mdiSprinkler, mdiStarOutline, mdiTelevision, mdiThermometer, mdiWashingMachine, mdiWaterOutline, mdiWeatherSunny, mdiWindowOpenVariant } from "@mdi/js";
+import { mdiAccount, mdiBedOutline, mdiBellOutline, mdiBlindsHorizontal, mdiCarOutline, mdiCctv, mdiCoffeeOutline, mdiDoor, mdiFan, mdiFire, mdiFlash, mdiGarage, mdiHomeOutline, mdiLampOutline, mdiLightbulbOutline, mdiLockOutline, mdiMusic, mdiPlay, mdiPower, mdiRobotVacuum, mdiShieldHomeOutline, mdiSnowflake, mdiSofaOutline, mdiSpeaker, mdiSprinkler, mdiStarOutline, mdiTelevision, mdiThermometer, mdiWashingMachine, mdiWaterOutline, mdiWeatherSunny, mdiWindowOpenVariant } from "@mdi/js";
 
 /** Icons a card can use instead of its default; the card stores only the key (checked by Rust). */
 export const customIcons: Record<string, string> = {
@@ -33,4 +33,5 @@ export const customIcons: Record<string, string> = {
   washer: mdiWashingMachine,
   vacuum: mdiRobotVacuum,
   flash: mdiFlash,
+  person: mdiAccount,
 };

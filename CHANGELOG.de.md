@@ -6,10 +6,13 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-13
+
 ### Geändert
 
 - Die Personen-Karte zeigt das Home-Assistant-Bild der Person statt des Symbols (außer die Karte hat ein eigenes Symbol).
-- Die Symbolauswahl im Editor des Schnellzugriffs sieht wie ein Knopf aus, mit „Ändern“ und einem Pfeil.
+- Die Symbolauswahl im Editor des Schnellzugriffs sieht wie ein Knopf aus, mit „Ändern“ und einem Pfeil. Der Knopf für das Standardsymbol belegt die ganze Zeile, und das Personen-Symbol lässt sich wählen (um es statt des Bildes zu zeigen).
+- Die Setup-Datei des Windows-Installers hat das App-Symbol.
 
 ## [0.3.3] - 2026-12-13
 
@@ -157,7 +160,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/JamDevLab/hacd/compare/v0.3.0...v0.3.1
