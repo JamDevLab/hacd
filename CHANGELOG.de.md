@@ -6,15 +6,22 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-19
+
 ### Hinzugefügt
 
 - Platzhalter-Karte: eine leere Zelle für Lücken im Raster des Schnellzugriffs.
-- Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels.
+- Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels. Er hat Raster, Kartengrößen, Farben und Symbole wie der Web-Panel, Regler für Lichter und Rollläden und einen Stepper für Klima.
 - Befehle `command_keep_awake` und `command_allow_sleep` halten den PC wach (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Standardmäßig aus.
 - Befehl `command_audio_output` schaltet die Standard-Audioausgabe per Gerätename um (Windows Core Audio, Linux `pactl`). Standardmäßig aus.
 - Sensor „Vollbild-App“ (Windows, standardmäßig aus).
 - Ein Stopp-Knopf neben dem Soundtest, ein Schalter, der den Schnellzugriff abschaltet, und Knöpfe für Log-Ordner, Fehlermeldung und Funktionswunsch (Seite Info).
 - Sendet Home Assistant einen abgeschalteten Befehl, erscheint einmal pro Befehl ein Hinweis.
+
+### Behoben
+
+- Schließt man die Herunterfahr-Benachrichtigung mit ×, wird der Befehl jetzt abgebrochen statt offen zu bleiben.
+- „Alle Sensorwerte erneut senden“ sendet auch die langsamen Sensoren, und ein Neuverbinden beendet die alte Push-Kanal-Aufgabe.
 
 ## [0.3.4] - 2026-12-13
 
@@ -170,7 +177,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2

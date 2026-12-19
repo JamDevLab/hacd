@@ -6,15 +6,22 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-19
+
 ### Added
 
 - Spacer card: an empty cell for gaps in the quick panel grid.
-- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel.
+- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel. It has the grid, card sizes, colours and icons of the web panel, sliders for lights and covers, and a stepper for climate.
 - Commands `command_keep_awake` and `command_allow_sleep` keep the PC from sleeping (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Off by default.
 - Command `command_audio_output` switches the default audio output by device name (Windows Core Audio, Linux `pactl`). Off by default.
 - Sensor "Full-screen app" (Windows, off by default).
 - A Stop button next to the sound test, a switch to turn the quick panel off, buttons for the log folder, bug reports and feature requests (Info page).
 - A notice appears once per command when Home Assistant sends a command that is switched off.
+
+### Fixed
+
+- Closing the shutdown countdown notification with × now cancels the command instead of leaving it pending.
+- "Resend all sensor values" also resends the slow sensors, and a reconnect stops the old push channel task.
 
 ## [0.3.4] - 2026-12-13
 
@@ -170,7 +177,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
