@@ -172,6 +172,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             .swap(false, Ordering::Relaxed)
         {
             tracker.reset();
+            last_slow = None;
         }
         let now = SystemTime::now();
         if resumed_from_sleep(last_round, now, tick) {

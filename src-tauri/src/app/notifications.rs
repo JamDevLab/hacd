@@ -65,7 +65,8 @@ fn record(app: &AppHandle, n: &Notification) {
 pub async fn run(app: AppHandle, channel: PushChannel) {
     let (tx, mut rx) = mpsc::channel::<Push>(16);
     let status_app = app.clone();
-    let channel_task = tauri::async_runtime::spawn(channel.run(tx, move |st| {
+    // Aborting `run` (reconnect) drops this guard, which stops the channel task with it.
+    let _channel_task = AbortOnDrop(tauri::async_runtime::spawn(channel.run(tx, move |st| {
         match &st {
             PushStatus::Retrying(_) | PushStatus::Stopped(_) => log::warn!("push channel: {st:?}"),
             _ => log::info!("push channel: {st:?}"),
@@ -77,7 +78,7 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
             PushStatus::Stopped(m) => Part::Error(m),
         };
         set_push_status(&status_app, part);
-    }));
+    })));
 
     while let Some(push) = rx.recv().await {
         match push {
@@ -97,7 +98,14 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
             }
         }
     }
-    channel_task.abort();
+}
+
+struct AbortOnDrop(tauri::async_runtime::JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
 }
 
 /// Shows a notification the way the user chose (system or toast window).

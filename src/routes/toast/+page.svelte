@@ -25,6 +25,11 @@
 
   // Every change goes through here, so a timer never outlives its toast.
   function setToasts(next: Toast[]) {
+    // A countdown toast that leaves the screen (x, evicted by newer toasts) must not leave a
+    // shutdown running without its Cancel button. After the countdown there is nothing to cancel.
+    for (const x of toasts) {
+      if (!next.includes(x) && x.actions.some((a) => a.action === "__cancel_command")) invoke("cancel_pending_command");
+    }
     for (const [id, handle] of timers) {
       if (!next.some((x) => x.id === id)) {
         clearTimeout(handle);
