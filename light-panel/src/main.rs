@@ -3,6 +3,7 @@
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod icons;
 mod layout;
 mod protocol;
 
@@ -15,6 +16,7 @@ const WIDTH: f32 = 340.0;
 const HEIGHT: f32 = 400.0;
 /// Height of one grid row (the web panel uses 76 px).
 const ROW: f32 = 76.0;
+const ICON_FONT: &str = "mdi";
 
 /// Value of `--flag N` (logical pixels).
 fn arg(flag: &str) -> Option<f32> {
@@ -110,13 +112,31 @@ fn tile(ui: &mut egui::Ui, card: &Card, rect: egui::Rect) -> Option<Event> {
         value,
     };
     let mut event = None;
-    let label = format!("{}\n{}", card.title, card.state);
     // The body is the click target; the control sits on top so its clicks do not toggle.
-    let body = ui.put(
-        rect,
-        egui::Button::new(egui::RichText::new(label).color(text))
-            .fill(fill)
-            .wrap(),
+    let body = ui.put(rect, egui::Button::new("").fill(fill));
+    let paint = ui.painter().with_clip_rect(rect.shrink(2.0));
+    let at = rect.min + egui::vec2(10.0, 8.0);
+    let mut y = 0.0;
+    if let Some(glyph) = card.glyph {
+        let font = egui::FontId::new(22.0, egui::FontFamily::Name(ICON_FONT.into()));
+        paint.text(at, egui::Align2::LEFT_TOP, glyph, font, text);
+        y = 26.0;
+    }
+    let title = egui::FontId::proportional(14.0);
+    paint.text(
+        at + egui::vec2(0.0, y),
+        egui::Align2::LEFT_TOP,
+        &card.title,
+        title,
+        text,
+    );
+    let small = egui::FontId::proportional(11.5);
+    paint.text(
+        at + egui::vec2(0.0, y + 17.0),
+        egui::Align2::LEFT_TOP,
+        &card.state,
+        small,
+        text.gamma_multiply(0.75),
     );
     if body.clicked() {
         event = Some(action("toggle", None));
@@ -163,6 +183,20 @@ fn stepper(ui: &mut egui::Ui, c: &protocol::Control, value: &mut f64, text: egui
     .inner
 }
 
+/// The icon font is its own family, so normal text never falls back into it.
+fn install_icon_font(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        ICON_FONT.into(),
+        std::sync::Arc::new(egui::FontData::from_static(icons::FONT)),
+    );
+    fonts.families.insert(
+        egui::FontFamily::Name(ICON_FONT.into()),
+        vec![ICON_FONT.into()],
+    );
+    ctx.set_fonts(fonts);
+}
+
 fn send(event: &Event) {
     let mut out = std::io::stdout().lock();
     let _ = writeln!(out, "{}", protocol::encode(event));
@@ -172,13 +206,13 @@ fn send(event: &Event) {
 fn demo() -> State {
     protocol::parse(
         r#"{"columns":3,"cards":[
-            {"id":"c1","title":"Desk lamp","state":"on","on":true,"w":2,"color":"blue",
+            {"id":"c1","title":"Desk lamp","icon":"lightbulb-outline","state":"on","on":true,"w":2,"color":"blue",
              "control":{"stepper":false,"action":"brightness","value":60,"min":1,"max":100,"step":1}},
-            {"id":"c2","title":"Fan","state":"off"},
-            {"id":"c3","title":"Heating","state":"heat","on":true,"h":2,
+            {"id":"c2","title":"Fan","icon":"fan","state":"off"},
+            {"id":"c3","title":"Heating","icon":"thermostat","state":"heat","on":true,"h":2,
              "control":{"stepper":true,"action":"temperature","value":21,"min":5,"max":30,"step":0.5}},
             {"id":"c4","spacer":true,"title":""},
-            {"id":"c5","title":"Office","state":"21.5 °C"}]}"#,
+            {"id":"c5","title":"Office","icon":"thermometer","state":"21.5 °C"}]}"#,
     )
     .expect("demo state is valid")
 }
@@ -222,6 +256,9 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "HA Companion Desktop",
         options,
-        Box::new(|_| Ok(Box::new(panel))),
+        Box::new(|cc| {
+            install_icon_font(&cc.egui_ctx);
+            Ok(Box::new(panel))
+        }),
     )
 }

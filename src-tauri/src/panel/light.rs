@@ -20,6 +20,7 @@ pub struct LightCard {
     pub w: u8,
     pub h: u8,
     pub color: String,
+    pub icon: String,
     pub control: Option<Control>,
 }
 
@@ -108,6 +109,7 @@ fn light_card(card: &Card, entities: &[Entity]) -> LightCard {
         w: card.w,
         h: card.h,
         color: card.color.clone(),
+        icon: super::icons::name(card, entity.and_then(|e| e.icon.as_deref())),
         control: control(card, entity, on),
     }
 }

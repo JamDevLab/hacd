@@ -28,6 +28,11 @@ pub struct Card {
     /// Colour key of the card while on (same names as the web panel); empty = theme.
     #[serde(default)]
     pub color: String,
+    /// Material Design Icons name without prefix; drawn from the bundled icon font.
+    #[serde(default)]
+    pub icon: String,
+    #[serde(skip)]
+    pub glyph: Option<char>,
     pub control: Option<Control>,
 }
 
@@ -67,7 +72,11 @@ pub fn columns(state: &State) -> usize {
 }
 
 pub fn parse(line: &str) -> Result<State, serde_json::Error> {
-    serde_json::from_str(line)
+    let mut state: State = serde_json::from_str(line)?;
+    for card in &mut state.cards {
+        card.glyph = crate::icons::glyph(&card.icon);
+    }
+    Ok(state)
 }
 
 pub fn encode(event: &Event) -> String {

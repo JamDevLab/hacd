@@ -13,6 +13,7 @@ Die Liste stammt aus `cargo tree -e normal` (für `x86_64-pc-windows-msvc` und `
 | Component | Version | License | Source |
 |---|---|---|---|
 | @mdi/js | 7.4.47 | Apache-2.0 | https://github.com/Templarian/MaterialDesign-JS |
+| Material Design Icons font (light panel) | 7.4.47 | Apache-2.0 | https://github.com/Templarian/MaterialDesign-Webfont |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | svelte (compiled into the UI) | 5.60.2 | MIT | https://github.com/sveltejs/svelte |
 | @sveltejs/kit (compiled into the UI) | 2.70.4 | MIT | https://github.com/sveltejs/kit |

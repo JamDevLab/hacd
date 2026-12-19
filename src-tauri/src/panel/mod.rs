@@ -2,6 +2,7 @@
 
 mod actions;
 mod card;
+pub mod icons;
 pub mod light;
 
 pub use actions::request;
