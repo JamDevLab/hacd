@@ -20,3 +20,6 @@ build/
 CLAUDE.local.md
 light-panel/target/
 src-tauri/binaries/
+.venv/
+__pycache__/
+.pytest_cache/

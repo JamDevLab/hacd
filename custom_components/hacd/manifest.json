@@ -1,0 +1,13 @@
+{
+  "domain": "hacd",
+  "name": "HA Companion Desktop",
+  "codeowners": ["@JamDevLab"],
+  "config_flow": true,
+  "dependencies": ["mobile_app", "notify"],
+  "documentation": "https://github.com/JamDevLab/hacd/blob/main/docs/INTEGRATION.md",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/JamDevLab/hacd/issues",
+  "requirements": [],
+  "version": "0.3.5"
+}

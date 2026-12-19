@@ -1,0 +1,30 @@
+# Home Assistant integration (optional)
+
+The app works without it. Commands already work through `notify.mobile_app_<pc>`, see [Configuration](CONFIGURATION.md). The integration only gives you real entities for them: buttons, a volume slider, switches and an audio output picker, on the same device as the PC's sensors.
+
+It sends the same `command_*` messages. Nothing changes in the security model: the app runs a command only if you switched it on in **Commands**.
+
+## Install
+
+1. Install through HACS as a custom repository (`https://github.com/JamDevLab/hacd`, type Integration), or copy `custom_components/hacd` into your Home Assistant `config/custom_components/`.
+2. Restart Home Assistant.
+3. **Settings → Devices & services → Add integration → HA Companion Desktop**, pick your PC. The PC must be connected, with the app running.
+
+## Entities
+
+Only commands you switched on in the app get an entity. The app reports them in the diagnostic sensor `hacd_capabilities` ("hacd commands"); when you change the settings, the entities follow within a sensor round.
+
+| Entity | Command |
+|---|---|
+| Buttons: lock, sleep, hibernate, shut down, restart, sign out, turn off screens, media keys, stop sound | `command_lock`, `command_sleep`, ... |
+| Number: volume | `command_volume` |
+| Switch: mute, keep awake | `command_mute` / `command_unmute`, `command_keep_awake` / `command_allow_sleep` |
+| Select: audio output | `command_audio_output` |
+
+Volume, mute, keep awake and the audio output are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
+
+## Tests
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-test.txt && .venv/bin/pytest
+```

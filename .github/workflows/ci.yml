@@ -43,6 +43,16 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo fmt --check
 
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements-test.txt
+      - run: pytest
+
   audit:
     runs-on: ubuntu-latest
     steps:

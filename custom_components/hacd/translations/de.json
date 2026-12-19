@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Companion Desktop",
+        "description": "Wähle den PC. Die App muss verbunden sein und ihre Befehle müssen eingeschaltet sein.",
+        "data": {
+          "mobile_app_entry": "PC"
+        }
+      }
+    },
+    "abort": {
+      "no_pc": "Kein PC mit HA Companion Desktop gefunden. Verbinde zuerst die App."
+    }
+  },
+  "entity": {
+    "button": {
+      "lock": {
+        "name": "Sperren"
+      },
+      "sleep": {
+        "name": "Standby"
+      },
+      "hibernate": {
+        "name": "Ruhezustand"
+      },
+      "shutdown": {
+        "name": "Herunterfahren"
+      },
+      "restart": {
+        "name": "Neustart"
+      },
+      "logoff": {
+        "name": "Abmelden"
+      },
+      "monitor_off": {
+        "name": "Bildschirme ausschalten"
+      },
+      "media_play_pause": {
+        "name": "Wiedergabe/Pause"
+      },
+      "media_next": {
+        "name": "Nächster Titel"
+      },
+      "media_previous": {
+        "name": "Vorheriger Titel"
+      },
+      "media_stop": {
+        "name": "Medien stoppen"
+      },
+      "stop_sound": {
+        "name": "Ton stoppen"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Lautstärke"
+      }
+    },
+    "select": {
+      "audio_output": {
+        "name": "Audioausgabe"
+      }
+    },
+    "switch": {
+      "mute": {
+        "name": "Stumm"
+      },
+      "keep_awake": {
+        "name": "Wachhalten"
+      }
+    }
+  }
+}

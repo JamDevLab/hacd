@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Companion Desktop",
+        "description": "Pick the PC. The app must be connected and its commands switched on.",
+        "data": {
+          "mobile_app_entry": "PC"
+        }
+      }
+    },
+    "abort": {
+      "no_pc": "No PC with HA Companion Desktop found. Connect the app first."
+    }
+  },
+  "entity": {
+    "button": {
+      "lock": {
+        "name": "Lock"
+      },
+      "sleep": {
+        "name": "Sleep"
+      },
+      "hibernate": {
+        "name": "Hibernate"
+      },
+      "shutdown": {
+        "name": "Shut down"
+      },
+      "restart": {
+        "name": "Restart"
+      },
+      "logoff": {
+        "name": "Sign out"
+      },
+      "monitor_off": {
+        "name": "Turn off screens"
+      },
+      "media_play_pause": {
+        "name": "Play/pause"
+      },
+      "media_next": {
+        "name": "Next track"
+      },
+      "media_previous": {
+        "name": "Previous track"
+      },
+      "media_stop": {
+        "name": "Stop media"
+      },
+      "stop_sound": {
+        "name": "Stop sound"
+      }
+    },
+    "number": {
+      "volume": {
+        "name": "Volume"
+      }
+    },
+    "select": {
+      "audio_output": {
+        "name": "Audio output"
+      }
+    },
+    "switch": {
+      "mute": {
+        "name": "Mute"
+      },
+      "keep_awake": {
+        "name": "Keep awake"
+      }
+    }
+  }
+}

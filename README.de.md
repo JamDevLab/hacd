@@ -71,6 +71,7 @@ Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App.
 
 ## Dokumentation
 
+- [Integration](docs/INTEGRATION.de.md): optionale HA-Integration mit Buttons, Lautstärke und Audioausgabe als Entitäten.
 - [Installation](docs/INSTALLATION.de.md): Voraussetzungen, Download, Prüfsummen, Updates, Speicherorte.
 - [Konfiguration](docs/CONFIGURATION.de.md): Sensoren, Benachrichtigungen, PC-Befehle mit YAML-Beispielen, Hotkeys, Dashboard, Mediaplayer.
 - [Entwicklung](docs/DEVELOPMENT.de.md): Bauen, Tests, Projektstruktur, Release.

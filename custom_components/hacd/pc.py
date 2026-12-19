@@ -1,0 +1,56 @@
+"""One PC: the mobile_app device, the notify service and the capabilities the app reports."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.util import slugify
+
+from .const import CAPABILITIES_UNIQUE_ID, MOBILE_APP
+
+
+class PcDevice:
+    def __init__(self, hass: HomeAssistant, mobile: ConfigEntry) -> None:
+        self.hass = hass
+        self.webhook_id: str = mobile.data["webhook_id"]
+        self.name: str = mobile.data["device_name"]
+        self.device_info = DeviceInfo(identifiers={(MOBILE_APP, mobile.data["device_id"])})
+        self.service = f"mobile_app_{slugify(self.name)}"
+        self._seen = self._capabilities(self.state)
+
+    @property
+    def capabilities_entity_id(self) -> str | None:
+        return er.async_get(self.hass).async_get_entity_id(
+            "sensor", MOBILE_APP, f"{self.webhook_id}_{CAPABILITIES_UNIQUE_ID}"
+        )
+
+    @property
+    def state(self) -> State | None:
+        entity_id = self.capabilities_entity_id
+        return self.hass.states.get(entity_id) if entity_id else None
+
+    @staticmethod
+    def _capabilities(state: State | None) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        attrs = state.attributes if state else {}
+        return tuple(attrs.get("commands", ())), tuple(attrs.get("audio_outputs", ()))
+
+    @property
+    def commands(self) -> set[str]:
+        return set(self._seen[0])
+
+    @property
+    def audio_outputs(self) -> list[str]:
+        return list(self._seen[1])
+
+    def capabilities_differ(self, new_state: State | None) -> bool:
+        return self._capabilities(new_state) != self._seen
+
+    async def send(self, message: str, data: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {"message": message}
+        if data:
+            payload["data"] = data
+        await self.hass.services.async_call("notify", self.service, payload, blocking=True)

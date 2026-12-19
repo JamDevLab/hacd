@@ -71,6 +71,7 @@ The PC now appears under Settings → Devices & services → Mobile App. The `de
 
 ## Documentation
 
+- [Integration](docs/INTEGRATION.md): optional HA integration with buttons, volume and audio output as entities.
 - [Installation](docs/INSTALLATION.md): requirements, download, checksums, updates, where data lives.
 - [Configuration](docs/CONFIGURATION.md): sensors, notifications, PC commands with YAML examples, hotkeys, dashboard, media player.
 - [Development](docs/DEVELOPMENT.md): build, tests, project structure, releasing.

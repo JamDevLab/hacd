@@ -1,0 +1,128 @@
+"""The integration against a fake mobile_app device and a recorded notify service."""
+
+from __future__ import annotations
+
+import pytest
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+DOMAIN = "hacd"
+WEBHOOK = "abc123"
+COMMANDS = [
+    "command_lock",
+    "command_volume",
+    "command_mute",
+    "command_unmute",
+    "command_audio_output",
+]
+
+
+@pytest.fixture(autouse=True)
+def _dependencies(hass: HomeAssistant) -> None:
+    # Pretend the dependencies are up: the real mobile_app needs libraries the tests do not.
+    hass.config.components.update({"mobile_app", "notify"})
+
+
+@pytest.fixture
+def sent(hass: HomeAssistant) -> list[ServiceCall]:
+    calls: list[ServiceCall] = []
+    hass.services.async_register("notify", "mobile_app_desk_pc", calls.append)
+    return calls
+
+
+def _mobile(hass: HomeAssistant, app_id: str = "de.jamdevlab.hacompanion") -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain="mobile_app",
+        data={"app_id": app_id, "device_name": "Desk PC", "device_id": "dev1", "webhook_id": WEBHOOK},
+    )
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("mobile_app", "dev1")}, name="Desk PC"
+    )
+    return entry
+
+
+def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "Headphones")):
+    reg = er.async_get(hass)
+    entity = reg.async_get_or_create(
+        "sensor", "mobile_app", f"{WEBHOOK}_hacd_capabilities", suggested_object_id="desk_pc_hacd_commands"
+    )
+    hass.states.async_set(
+        entity.entity_id, str(len(commands)), {"commands": commands, "audio_outputs": list(outputs)}
+    )
+    return entity.entity_id
+
+
+async def _setup(hass: HomeAssistant, mobile: MockConfigEntry) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, title="Desk PC", data={"mobile_app_entry": mobile.entry_id})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+def _ids(hass: HomeAssistant, domain: str) -> set[str]:
+    return {e.entity_id for e in hass.states.async_all(domain) if e.entity_id.startswith(f"{domain}.desk_pc")}
+
+
+async def test_flow_lists_only_hacd_pcs(hass: HomeAssistant) -> None:
+    mine = _mobile(hass)
+    _mobile(hass, app_id="io.homeassistant.companion.android")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "form"
+    assert list(result["data_schema"].schema["mobile_app_entry"].container) == [mine.entry_id]
+    done = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"mobile_app_entry": mine.entry_id}
+    )
+    assert done["type"] == "create_entry" and done["title"] == "Desk PC"
+
+
+async def test_flow_aborts_without_a_pc(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert result["type"] == "abort" and result["reason"] == "no_pc"
+
+
+async def test_only_enabled_commands_get_entities(hass: HomeAssistant, sent) -> None:
+    _capabilities(hass)
+    await _setup(hass, _mobile(hass))
+    assert len(_ids(hass, "button")) == 1  # lock only
+    assert len(_ids(hass, "number")) == 1
+    assert len(_ids(hass, "select")) == 1
+    assert len(_ids(hass, "switch")) == 1  # mute (keep awake is off)
+
+
+async def test_buttons_and_controls_call_notify(hass: HomeAssistant, sent) -> None:
+    _capabilities(hass)
+    await _setup(hass, _mobile(hass))
+    await hass.services.async_call("button", "press", {"entity_id": next(iter(_ids(hass, "button")))}, blocking=True)
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": next(iter(_ids(hass, "number"))), "value": 30}, blocking=True
+    )
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": next(iter(_ids(hass, "select"))), "option": "Headphones"}, blocking=True,
+    )
+    await hass.services.async_call("switch", "turn_on", {"entity_id": next(iter(_ids(hass, "switch")))}, blocking=True)
+    assert [c.data for c in sent] == [
+        {"message": "command_lock"},
+        {"message": "command_volume", "data": {"level": 30}},
+        {"message": "command_audio_output", "data": {"name": "Headphones"}},
+        {"message": "command_mute"},
+    ]
+
+
+async def test_entities_follow_the_app_settings(hass: HomeAssistant, sent) -> None:
+    entity_id = _capabilities(hass, commands=["command_lock"])
+    await _setup(hass, _mobile(hass))
+    assert not _ids(hass, "number")
+    hass.states.async_set(entity_id, "2", {"commands": ["command_lock", "command_volume"], "audio_outputs": []})
+    await hass.async_block_till_done()
+    assert len(_ids(hass, "number")) == 1
+
+
+async def test_no_capabilities_means_no_entities(hass: HomeAssistant, sent) -> None:
+    await _setup(hass, _mobile(hass))
+    assert not _ids(hass, "button")
+
