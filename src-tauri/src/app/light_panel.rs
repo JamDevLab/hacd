@@ -144,28 +144,36 @@ fn current_state(app: &AppHandle) -> String {
     serde_json::to_string(&light).unwrap_or_default()
 }
 
-/// `{"toggle": "<card id>"}` lines: looked up in the saved layout, never trusted as a service call.
+/// `{"action": {id, name, value}}` lines: the card comes from the saved layout and the action is
+/// checked by `panel::request` like in the web panel, so the panel never supplies a service call.
 fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-        let Some(id) = serde_json::from_str::<serde_json::Value>(&line)
+        let Some(a) = serde_json::from_str::<serde_json::Value>(&line)
             .ok()
-            .and_then(|v| v.get("toggle")?.as_str().map(str::to_owned))
+            .and_then(|v| v.get("action").cloned())
         else {
             continue;
         };
+        let (Some(id), Some(name)) = (
+            a.get("id").and_then(|v| v.as_str()),
+            a.get("name").and_then(|v| v.as_str()),
+        ) else {
+            continue;
+        };
+        let value = a.get("value").filter(|v| v.is_number());
         let state = app.state::<AppState>();
         let request = {
             let s = lock(&state.settings);
             s.panel_layout
                 .as_ref()
-                .and_then(|l| l.card(&id))
-                .and_then(|c| panel::request(c, "toggle", None).ok())
+                .and_then(|l| l.card(id))
+                .and_then(|c| panel::request(c, name, value).ok())
         };
         if let Some(request) = request {
             let link = state.link.clone();
             tauri::async_runtime::spawn(async move {
                 if let Err(e) = link.call_service(request).await {
-                    log::warn!("light panel toggle failed: {e}");
+                    log::warn!("light panel action failed: {e}");
                 }
             });
         }

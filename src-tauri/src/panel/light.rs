@@ -17,6 +17,60 @@ pub struct LightCard {
     pub state: String,
     pub on: bool,
     pub spacer: bool,
+    pub w: u8,
+    pub h: u8,
+    pub color: String,
+    pub control: Option<Control>,
+}
+
+/// A slider or a -/+ stepper under the title; the panel sends `action` with the new value back.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Control {
+    pub stepper: bool,
+    pub action: &'static str,
+    pub value: f64,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+}
+
+fn num(entity: Option<&Entity>, key: &str) -> Option<f64> {
+    entity?.attrs.get(key)?.as_f64()
+}
+
+fn control(card: &Card, entity: Option<&Entity>, on: bool) -> Option<Control> {
+    let slider = |action, value, min, max| Control {
+        stepper: false,
+        action,
+        value,
+        min,
+        max,
+        step: 1.0,
+    };
+    match card.kind {
+        CardType::Light if card.w >= 2 => {
+            let pct = num(entity, "brightness").map_or(0.0, |b| (b * 100.0 / 255.0).round());
+            Some(slider(
+                "brightness",
+                if on { pct.max(1.0) } else { 0.0 },
+                1.0,
+                100.0,
+            ))
+        }
+        CardType::Cover if card.w >= 2 => {
+            let pos = num(entity, "current_position")?;
+            Some(slider("position", pos, 0.0, 100.0))
+        }
+        CardType::Climate => Some(Control {
+            stepper: true,
+            action: "temperature",
+            value: num(entity, "temperature")?,
+            min: num(entity, "min_temp").unwrap_or(5.0),
+            max: num(entity, "max_temp").unwrap_or(35.0),
+            step: num(entity, "target_temp_step").unwrap_or(0.5),
+        }),
+        _ => None,
+    }
 }
 
 const ON_STATES: [&str; 5] = ["on", "open", "unlocked", "home", "playing"];
@@ -44,12 +98,17 @@ fn light_card(card: &Card, entities: &[Entity]) -> LightCard {
     let unit = entity
         .and_then(|e| e.attrs.get("unit_of_measurement")?.as_str())
         .unwrap_or("");
+    let on = ON_STATES.contains(&raw);
     LightCard {
         id: card.id.clone(),
         title: title.into(),
         state: format!("{raw} {unit}").trim().into(),
-        on: ON_STATES.contains(&raw),
+        on,
         spacer: card.kind == CardType::Spacer,
+        w: card.w,
+        h: card.h,
+        color: card.color.clone(),
+        control: control(card, entity, on),
     }
 }
 
@@ -95,6 +154,23 @@ mod tests {
         assert_eq!(s.cards[0].title, "Mine");
         assert_eq!(s.cards[0].state, "21.5 °C");
         assert!(!s.cards[0].on);
+    }
+
+    #[test]
+    fn climate_gets_a_stepper_and_wide_lights_a_slider() {
+        let climate: PanelLayout = serde_json::from_value(json!({"columns": 3, "cards": [
+            {"id": "c1", "type": "climate", "entity": "climate.a"},
+            {"id": "c2", "type": "light", "entity": "light.desk", "w": 2}]}))
+        .unwrap();
+        let attrs = |v| json!(v).as_object().unwrap().clone();
+        let e = [
+            entity("climate.a", "heat", attrs(json!({"temperature": 21.0}))),
+            entity("light.desk", "on", attrs(json!({"brightness": 128}))),
+        ];
+        let s = state(&climate, &e);
+        let c = s.cards[0].control.as_ref().unwrap();
+        assert!(c.stepper && c.value == 21.0 && c.step == 0.5);
+        assert_eq!(s.cards[1].control.as_ref().unwrap().value, 50.0);
     }
 
     #[test]

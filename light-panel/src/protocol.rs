@@ -21,13 +21,40 @@ pub struct Card {
     pub on: bool,
     #[serde(default)]
     pub spacer: bool,
+    #[serde(default = "one")]
+    pub w: usize,
+    #[serde(default = "one")]
+    pub h: usize,
+    /// Colour key of the card while on (same names as the web panel); empty = theme.
+    #[serde(default)]
+    pub color: String,
+    pub control: Option<Control>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Control {
+    pub stepper: bool,
+    pub action: String,
+    pub value: f64,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+}
+
+fn one() -> usize {
+    1
 }
 
 /// stdout: one event per line.
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
-    Toggle(String),
+    /// `name` is a card action of the web panel ("toggle", "brightness", ...); the app validates it.
+    Action {
+        id: String,
+        name: String,
+        value: Option<f64>,
+    },
 }
 
 fn default_columns() -> usize {
@@ -71,10 +98,15 @@ mod tests {
     }
 
     #[test]
-    fn toggle_event_is_one_line() {
+    fn action_event_is_one_line() {
+        let e = Event::Action {
+            id: "c1".into(),
+            name: "toggle".into(),
+            value: None,
+        };
         assert_eq!(
-            encode(&Event::Toggle("light.desk".into())),
-            r#"{"toggle":"light.desk"}"#
+            encode(&e),
+            r#"{"action":{"id":"c1","name":"toggle","value":null}}"#
         );
     }
 }

@@ -3,6 +3,7 @@
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod layout;
 mod protocol;
 
 use eframe::egui;
@@ -12,6 +13,8 @@ use std::sync::mpsc::{Receiver, channel};
 
 const WIDTH: f32 = 340.0;
 const HEIGHT: f32 = 400.0;
+/// Height of one grid row (the web panel uses 76 px).
+const ROW: f32 = 76.0;
 
 /// Value of `--flag N` (logical pixels).
 fn arg(flag: &str) -> Option<f32> {
@@ -46,39 +49,118 @@ impl eframe::App for Panel {
             let cols = protocol::columns(&self.state);
             let gap = ui.spacing().item_spacing.x;
             let side = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
+            let sizes: Vec<_> = self.state.cards.iter().map(|c| (c.w, c.h)).collect();
+            let placed = layout::place(cols, &sizes);
+            let total = egui::vec2(
+                ui.available_width(),
+                layout::rows(&placed) as f32 * (ROW + gap),
+            );
             egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for card in &self.state.cards {
-                        if card.spacer {
-                            ui.allocate_space(egui::vec2(side, side * 0.8));
-                        } else if tile(ui, card, side).clicked() {
-                            send(&Event::Toggle(card.id.clone()));
-                        }
+                let (area, _) = ui.allocate_exact_size(total, egui::Sense::hover());
+                for (card, &(c, r, w, h)) in self.state.cards.iter().zip(&placed) {
+                    if card.spacer {
+                        continue;
                     }
-                });
+                    let min =
+                        area.min + egui::vec2(c as f32 * (side + gap), r as f32 * (ROW + gap));
+                    let size = egui::vec2(
+                        w as f32 * side + (w - 1) as f32 * gap,
+                        h as f32 * ROW + (h - 1) as f32 * gap,
+                    );
+                    if let Some(event) = tile(ui, card, egui::Rect::from_min_size(min, size)) {
+                        send(&event);
+                    }
+                }
             });
         });
     }
 }
 
-fn tile(ui: &mut egui::Ui, card: &Card, side: f32) -> egui::Response {
-    let fill = if card.on {
-        egui::Color32::from_rgb(0xf5, 0xc2, 0x42)
-    } else {
-        ui.visuals().widgets.inactive.bg_fill
+/// Fill and text colour of a card, like the web panel's `cardColors`.
+fn colors(ui: &egui::Ui, card: &Card) -> (egui::Color32, egui::Color32) {
+    let rgb = |r, g, b| egui::Color32::from_rgb(r, g, b);
+    let white = egui::Color32::WHITE;
+    let custom = match card.color.as_str() {
+        "red" => Some((rgb(0xe5, 0x48, 0x4d), white)),
+        "orange" => Some((rgb(0xf7, 0x6b, 0x15), white)),
+        "yellow" => Some((rgb(0xff, 0xc5, 0x3d), rgb(0x1a, 0x1a, 0x1a))),
+        "green" => Some((rgb(0x30, 0xa4, 0x6c), white)),
+        "teal" => Some((rgb(0x12, 0xa5, 0x94), white)),
+        "blue" => Some((rgb(0x3e, 0x63, 0xdd), white)),
+        "purple" => Some((rgb(0x8e, 0x4e, 0xc6), white)),
+        "pink" => Some((rgb(0xd6, 0x40, 0x9f), white)),
+        _ => None,
     };
-    let text = if card.on {
-        egui::Color32::BLACK
-    } else {
-        ui.visuals().text_color()
+    match (card.on, custom) {
+        (true, Some(c)) => c,
+        (true, None) => (rgb(0xf5, 0xc2, 0x42), egui::Color32::BLACK),
+        (false, _) => (
+            ui.visuals().widgets.inactive.bg_fill,
+            ui.visuals().text_color(),
+        ),
+    }
+}
+
+/// Draws one card in `rect`; returns the event of a click or of its control.
+fn tile(ui: &mut egui::Ui, card: &Card, rect: egui::Rect) -> Option<Event> {
+    let (fill, text) = colors(ui, card);
+    let action = |name: &str, value| Event::Action {
+        id: card.id.clone(),
+        name: name.into(),
+        value,
     };
+    let mut event = None;
     let label = format!("{}\n{}", card.title, card.state);
-    ui.add_sized(
-        [side, side * 0.8],
+    // The body is the click target; the control sits on top so its clicks do not toggle.
+    let body = ui.put(
+        rect,
         egui::Button::new(egui::RichText::new(label).color(text))
             .fill(fill)
             .wrap(),
-    )
+    );
+    if body.clicked() {
+        event = Some(action("toggle", None));
+    }
+    if let Some(c) = &card.control {
+        let strip = egui::Rect::from_min_max(
+            egui::pos2(rect.min.x + 6.0, rect.max.y - 26.0),
+            egui::pos2(rect.max.x - 6.0, rect.max.y - 4.0),
+        );
+        let mut value = c.value;
+        let changed = ui
+            .scope_builder(egui::UiBuilder::new().max_rect(strip), |ui| {
+                if c.stepper {
+                    stepper(ui, c, &mut value, text)
+                } else {
+                    let r = ui.add_sized(
+                        strip.size(),
+                        egui::Slider::new(&mut value, c.min..=c.max).show_value(false),
+                    );
+                    r.drag_stopped() || (r.changed() && !r.dragged())
+                }
+            })
+            .inner;
+        if changed {
+            event = Some(action(&c.action, Some(value)));
+        }
+    }
+    event
+}
+
+fn stepper(ui: &mut egui::Ui, c: &protocol::Control, value: &mut f64, text: egui::Color32) -> bool {
+    ui.horizontal(|ui| {
+        let minus = ui.small_button("−").clicked();
+        ui.label(egui::RichText::new(format!("{value:.1}°")).color(text));
+        let plus = ui.small_button("+").clicked();
+        if minus {
+            *value = (*value - c.step).max(c.min);
+        }
+        if plus {
+            *value = (*value + c.step).min(c.max);
+        }
+        minus || plus
+    })
+    .inner
 }
 
 fn send(event: &Event) {
@@ -90,9 +172,13 @@ fn send(event: &Event) {
 fn demo() -> State {
     protocol::parse(
         r#"{"columns":3,"cards":[
-            {"id":"light.desk","title":"Desk lamp","state":"on","on":true},
-            {"id":"switch.fan","title":"Fan","state":"off"},
-            {"id":"sensor.temp","title":"Office","state":"21.5 °C"}]}"#,
+            {"id":"c1","title":"Desk lamp","state":"on","on":true,"w":2,"color":"blue",
+             "control":{"stepper":false,"action":"brightness","value":60,"min":1,"max":100,"step":1}},
+            {"id":"c2","title":"Fan","state":"off"},
+            {"id":"c3","title":"Heating","state":"heat","on":true,"h":2,
+             "control":{"stepper":true,"action":"temperature","value":21,"min":5,"max":30,"step":0.5}},
+            {"id":"c4","spacer":true,"title":""},
+            {"id":"c5","title":"Office","state":"21.5 °C"}]}"#,
     )
     .expect("demo state is valid")
 }
