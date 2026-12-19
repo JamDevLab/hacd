@@ -36,6 +36,12 @@ jobs:
           cargo test
           cargo clippy --all-targets -- -D warnings
           cargo fmt --check
+      - name: Light panel tests, clippy, format
+        working-directory: light-panel
+        run: |
+          cargo test
+          cargo clippy --all-targets -- -D warnings
+          cargo fmt --check
 
   audit:
     runs-on: ubuntu-latest
@@ -45,6 +51,9 @@ jobs:
         run: cargo install cargo-audit --locked
       - name: RustSec advisories
         working-directory: src-tauri
+        run: cargo audit
+      - name: RustSec advisories (light panel)
+        working-directory: light-panel
         run: cargo audit
       - name: npm advisories (production dependencies)
         run: npm audit --omit=dev

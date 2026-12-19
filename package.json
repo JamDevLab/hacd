@@ -11,7 +11,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "tauri",
-    "build:windows": "PATH=\"$PWD/.tools/cargo/bin:$PATH\" XWIN_CACHE_DIR=\"$PWD/.tools/xwin-cache\" tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis"
+    "build:light-panel": "node tools/build-light-panel.mjs",
+    "build:windows": "PATH=\"$PWD/.tools/cargo/bin:$PATH\" node tools/build-light-panel.mjs x86_64-pc-windows-msvc && PATH=\"$PWD/.tools/cargo/bin:$PATH\" XWIN_CACHE_DIR=\"$PWD/.tools/xwin-cache\" tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis --config '{\"bundle\":{\"externalBin\":[\"binaries/hacd-light-panel\"]}}'"
   },
   "license": "Apache-2.0",
   "dependencies": {

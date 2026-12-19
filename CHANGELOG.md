@@ -8,7 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, not in the installers yet) instead of the web view panel.
+- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel.
 - Commands `command_keep_awake` and `command_allow_sleep` keep the PC from sleeping (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Off by default.
 - Sensor "Full-screen app" (Windows, off by default).
 - A Stop button next to the sound test, a switch to turn the quick panel off, buttons for the log folder, bug reports and feature requests (Info page).

@@ -6,7 +6,7 @@ First version of the light quick panel: a native egui window (no web view) that 
 - stdout: `{"toggle":"<card id>"}` when a card is clicked.
 - `--demo` shows sample cards without a main app. Closes on Escape or focus loss.
 
-The main app is not wired to it yet. The HA token never reaches this process; the app would send ready-made card state and run the toggle itself.
+The main app starts it from the tray (option "Light quick panel"); installers ship it next to the app (`npm run build:light-panel` for a source checkout). The HA token never reaches this process; the app would send ready-made card state and run the toggle itself.
 
 ```bash
 cd light-panel && cargo test && cargo run -- --demo

@@ -19,3 +19,4 @@ build/
 # Personal notes for the maintainer / agents
 CLAUDE.local.md
 light-panel/target/
+src-tauri/binaries/
