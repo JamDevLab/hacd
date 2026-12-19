@@ -139,6 +139,9 @@ pub struct Settings {
     /// Off: tray clicks open the settings instead and no quick panel window is ever built.
     #[serde(default = "default_true")]
     pub flyout_enabled: bool,
+    /// Use the light native panel (`hacd-light-panel`) instead of the web view panel, when it is installed.
+    #[serde(default)]
+    pub flyout_light: bool,
     /// Person cards show a map (tiles from openstreetmap.org); off because the tile server sees the area.
     #[serde(default)]
     pub person_map: bool,
@@ -353,6 +356,7 @@ mod tests {
             dashboard_keep_loaded: true,
             flyout_keep_loaded: false,
             flyout_enabled: true,
+            flyout_light: false,
             person_map: true,
             language: Language::De,
             flyout_style: PopupStyle {

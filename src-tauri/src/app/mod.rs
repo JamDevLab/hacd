@@ -8,6 +8,7 @@ mod favorites;
 mod flyout;
 mod history;
 mod hotkeys;
+mod light_panel;
 mod map;
 mod migrate;
 mod notifications;
@@ -146,6 +147,7 @@ pub fn run() {
             ui_commands::set_dashboard_keep_loaded,
             flyout::set_flyout_keep_loaded,
             flyout::set_flyout_enabled,
+            flyout::set_flyout_light,
             ui_commands::set_person_map,
             ui_commands::set_language,
             ui_commands::open_osm_copyright,

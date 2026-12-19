@@ -11,6 +11,14 @@ use std::io::{BufRead, Write};
 use std::sync::mpsc::{Receiver, channel};
 
 const WIDTH: f32 = 340.0;
+const HEIGHT: f32 = 400.0;
+
+/// Value of `--flag N` (logical pixels).
+fn arg(flag: &str) -> Option<f32> {
+    let mut args = std::env::args();
+    args.by_ref().find(|a| a == flag)?;
+    args.next()?.parse().ok()
+}
 
 struct Panel {
     state: State,
@@ -112,11 +120,15 @@ fn main() -> eframe::Result {
         rx,
         seen_focus: false,
     };
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size([WIDTH, HEIGHT])
+        .with_decorations(false)
+        .with_always_on_top();
+    if let (Some(x), Some(y)) = (arg("--x"), arg("--y")) {
+        viewport = viewport.with_position([x, y]);
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([WIDTH, 400.0])
-            .with_decorations(false)
-            .with_always_on_top(),
+        viewport,
         ..Default::default()
     };
     eframe::run_native(

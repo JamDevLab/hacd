@@ -9,11 +9,13 @@
 
   let keepLoaded = $state(true);
   let enabled = $state(true);
+  let light = $state(false);
   let error = $state("");
   onMount(() => {
     invoke<Info>("get_status").then((i) => {
       keepLoaded = i.flyout_keep_loaded;
       enabled = i.flyout_enabled;
+      light = i.flyout_light;
     });
   });
 </script>
@@ -25,6 +27,19 @@
     {t.flyoutEnabled}
   </label>
   <small>{t.flyoutEnabledHint}</small>
+  <label class="check">
+    <input
+      type="checkbox"
+      bind:checked={light}
+      onchange={() =>
+        invoke("set_flyout_light", { on: light }).catch((e) => {
+          error = String(e);
+          light = false;
+        })}
+    />
+    {t.flyoutLight}
+  </label>
+  <small>{t.flyoutLightHint}</small>
 </section>
 <PanelCard />
 <PersonMapCard />

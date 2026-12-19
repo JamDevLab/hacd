@@ -21,6 +21,7 @@ export type Info = {
   dashboard_keep_loaded: boolean;
   flyout_keep_loaded: boolean;
   flyout_enabled: boolean;
+  flyout_light: boolean;
   person_map: boolean;
   tray_click: TrayClick;
   tray_icon: TrayIconStyle;

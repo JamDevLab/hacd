@@ -38,7 +38,11 @@ pub fn close(app: &AppHandle) {
 pub fn keep_loaded(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     let s = lock(&state.settings);
-    s.flyout_keep_loaded && s.flyout_enabled
+    s.flyout_keep_loaded && s.flyout_enabled && !s.flyout_light
+}
+
+fn light(app: &AppHandle) -> bool {
+    lock(&app.state::<AppState>().settings).flyout_light
 }
 
 fn enabled(app: &AppHandle) -> bool {
@@ -89,6 +93,34 @@ pub fn set_flyout_keep_loaded(
         && !w.is_visible().unwrap_or(false)
     {
         let _ = w.destroy();
+    }
+    Ok(())
+}
+
+/// Uses the light native panel instead of the web view one (only when its program is installed).
+#[tauri::command]
+pub fn set_flyout_light(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, AppState>,
+    on: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    if on && !super::light_panel::available() {
+        return Err("hacd-light-panel was not found next to the app".into());
+    }
+    {
+        let mut s = lock(&state.settings);
+        s.flyout_light = on;
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
+    if on {
+        if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+            let _ = w.destroy();
+        }
+    } else {
+        prewarm(&app);
     }
     Ok(())
 }
@@ -144,6 +176,12 @@ pub fn place(anchor: Option<Area>, size: (f64, f64), work: Area) -> (f64, f64) {
 pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
     if !enabled(app) {
         return super::windows::show_main(app);
+    }
+    if light(app) {
+        if super::light_panel::toggle(app, click) {
+            return;
+        }
+        log::warn!("light panel not found, using the web panel");
     }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || toggle(&app, click));

@@ -1,0 +1,174 @@
+//! The light quick panel: `hacd-light-panel` runs as a child process. We send it ready-made
+//! card state as JSON lines and run the toggles it reports; it never sees the HA token.
+
+use super::AppState;
+use super::flyout::place;
+use super::util::lock;
+use super::windows::{Area, monitor_at};
+use crate::panel;
+use std::io::{BufRead, BufReader, Write};
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager, PhysicalPosition, Rect};
+
+const BINARY: &str = if cfg!(windows) {
+    "hacd-light-panel.exe"
+} else {
+    "hacd-light-panel"
+};
+/// Logical size of the panel window (same constants as `light-panel/src/main.rs`).
+const SIZE: (f64, f64) = (340.0, 400.0);
+const PUSH_EVERY: Duration = Duration::from_millis(1000);
+
+/// A tray click first takes the focus (so the panel closes itself); that click must not reopen it.
+const REOPEN_GUARD: Duration = Duration::from_millis(400);
+
+static CHILD: Mutex<Option<Child>> = Mutex::new(None);
+static LAST_EXIT: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Next to the app; in a dev checkout the release build of `light-panel/`.
+fn binary() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let beside = exe.parent()?.join(BINARY);
+    let dev = exe
+        .ancestors()
+        .nth(4)?
+        .join("light-panel/target/release")
+        .join(BINARY);
+    [beside, dev].into_iter().find(|p| p.is_file())
+}
+
+pub fn available() -> bool {
+    binary().is_some()
+}
+
+/// Closes the panel if it is open, else opens it. False: not available, use the web panel.
+pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> bool {
+    let mut child = lock(&CHILD);
+    if let Some(c) = child.as_mut() {
+        if matches!(c.try_wait(), Ok(None)) {
+            let _ = c.kill();
+            let _ = c.wait();
+            *child = None;
+            return true;
+        }
+        *child = None;
+    }
+    if click.is_some() && lock(&LAST_EXIT).is_some_and(|t| t.elapsed() < REOPEN_GUARD) {
+        return true;
+    }
+    let Some(path) = binary() else { return false };
+    match spawn(app, &path, click) {
+        Ok(c) => *child = Some(c),
+        Err(e) => {
+            log::error!("could not start the light panel: {e}");
+            return false;
+        }
+    }
+    true
+}
+
+fn spawn(
+    app: &AppHandle,
+    path: &PathBuf,
+    click: Option<(PhysicalPosition<f64>, Rect)>,
+) -> std::io::Result<Child> {
+    let (x, y) = position(app, click);
+    let mut child = Command::new(path)
+        .args(["--x", &x.to_string(), "--y", &y.to_string()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
+    if let Some(mut stdin) = stdin {
+        let app = app.clone();
+        std::thread::spawn(move || feed(&app, &mut stdin));
+    }
+    if let Some(stdout) = stdout {
+        let app = app.clone();
+        std::thread::spawn(move || listen(&app, stdout));
+    }
+    Ok(child)
+}
+
+/// Logical top-left corner next to the tray icon (bottom right without a click).
+fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> (i32, i32) {
+    let Some(monitor) = monitor_at(app, click.as_ref().map(|(p, _)| *p)) else {
+        return (100, 100);
+    };
+    let scale = monitor.scale_factor();
+    let anchor = click.map(|(_, r)| {
+        let (p, s) = (
+            r.position.to_physical::<f64>(scale),
+            r.size.to_physical::<f64>(scale),
+        );
+        Area {
+            x: p.x,
+            y: p.y,
+            w: s.width,
+            h: s.height,
+        }
+    });
+    let size = (SIZE.0 * scale, SIZE.1 * scale);
+    let (x, y) = place(anchor, size, Area::work_area(&monitor));
+    ((x / scale) as i32, (y / scale) as i32)
+}
+
+/// Sends the card state whenever it changes; ends when the panel closed its end.
+fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin) {
+    let mut last = String::new();
+    loop {
+        let line = current_state(app);
+        if line != last {
+            if writeln!(stdin, "{line}")
+                .and_then(|()| stdin.flush())
+                .is_err()
+            {
+                return;
+            }
+            last = line;
+        }
+        std::thread::sleep(PUSH_EVERY);
+    }
+}
+
+fn current_state(app: &AppHandle) -> String {
+    let state = app.state::<AppState>();
+    let layout = lock(&state.settings)
+        .panel_layout
+        .clone()
+        .unwrap_or_default();
+    let light = panel::light::state(&layout, &state.link.entities());
+    serde_json::to_string(&light).unwrap_or_default()
+}
+
+/// `{"toggle": "<card id>"}` lines: looked up in the saved layout, never trusted as a service call.
+fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
+    for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        let Some(id) = serde_json::from_str::<serde_json::Value>(&line)
+            .ok()
+            .and_then(|v| v.get("toggle")?.as_str().map(str::to_owned))
+        else {
+            continue;
+        };
+        let state = app.state::<AppState>();
+        let request = {
+            let s = lock(&state.settings);
+            s.panel_layout
+                .as_ref()
+                .and_then(|l| l.card(&id))
+                .and_then(|c| panel::request(c, "toggle", None).ok())
+        };
+        if let Some(request) = request {
+            let link = state.link.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(e) = link.call_service(request).await {
+                    log::warn!("light panel toggle failed: {e}");
+                }
+            });
+        }
+    }
+    *lock(&LAST_EXIT) = Some(Instant::now());
+}
