@@ -226,6 +226,22 @@ pub fn show_countdown(app: &AppHandle, message: String) {
     super::toast::show(app, toast);
 }
 
+/// A short message from the app itself, shown in the toast window.
+pub fn show_notice(app: &AppHandle, message: String) {
+    let toast = Toast {
+        id: NEXT_TOAST_ID.fetch_add(1, Ordering::Relaxed),
+        notification: Notification {
+            title: "HA Companion Desktop".into(),
+            message,
+            tag: None,
+            image: None,
+            actions: Vec::new(),
+        },
+        image_data: None,
+    };
+    super::toast::show(app, toast);
+}
+
 pub fn clear_countdown(app: &AppHandle) {
     super::toast::clear(app, COUNTDOWN_TAG);
 }

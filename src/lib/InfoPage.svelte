@@ -51,6 +51,12 @@
     {t.project}:
     <button type="button" class="link" onclick={() => invoke("open_project_page")}>github.com/JamDevLab/hacd</button>
   </p>
+  <div class="row">
+    <button type="button" class="secondary" onclick={() => invoke("open_log_folder")}>{t.openLog}</button>
+    <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: false })}>{t.reportBug}</button>
+    <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: true })}>{t.requestFeature}</button>
+  </div>
+  <small>{t.issueHint}</small>
 </section>
 
 <section class="card" aria-label={t.checkForUpdates}>

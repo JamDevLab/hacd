@@ -2,11 +2,13 @@
 //! `cfg(target_os)` is only allowed inside `os/`.
 
 pub mod audio;
+pub mod awake;
 pub mod battery;
 pub mod capture;
 pub mod command;
 pub mod cpu_temp;
 pub mod disk;
+pub mod fullscreen;
 pub mod gpu;
 pub mod hardware;
 pub mod idle;

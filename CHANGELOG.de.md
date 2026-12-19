@@ -6,6 +6,13 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Befehle `command_keep_awake` und `command_allow_sleep` halten den PC wach (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Standardmäßig aus.
+- Sensor „Vollbild-App“ (Windows, standardmäßig aus).
+- Ein Stopp-Knopf neben dem Soundtest, ein Schalter, der den Schnellzugriff abschaltet, und Knöpfe für Log-Ordner, Fehlermeldung und Funktionswunsch (Seite Info).
+- Sendet Home Assistant einen abgeschalteten Befehl, erscheint einmal pro Befehl ein Hinweis.
+
 ## [0.3.4] - 2026-12-13
 
 ### Geändert

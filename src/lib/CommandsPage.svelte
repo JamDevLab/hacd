@@ -27,6 +27,7 @@
     { key: "logoff", label: t.builtins.logoff, message: "command_logoff" },
     { key: "resend_sensors", label: t.builtins.resendSensors, message: "command_resend_sensors" },
     { key: "sound", label: t.builtins.sound, message: "command_play_sound" },
+    { key: "keep_awake", label: t.builtins.keepAwake, message: "command_keep_awake", more: "_allow_sleep" },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url" },
   ];
   // Args are edited as one line; the rows hold the text, Rust gets the parsed list (double quotes group words).

@@ -8,6 +8,16 @@ use serde_json::json;
 /// HA limits a sensor state to 255 characters.
 const MAX_STATE_CHARS: usize = 255;
 
+pub fn fullscreen_sensor(full: bool) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        "fullscreen_app",
+        "Full-screen app",
+        "mdi:fullscreen",
+        json!(full),
+    )
+}
+
 pub fn locked_sensor(locked: bool) -> Sensor {
     Sensor::new(
         SensorType::BinarySensor,

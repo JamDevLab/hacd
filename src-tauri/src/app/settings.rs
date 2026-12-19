@@ -136,6 +136,9 @@ pub struct Settings {
     /// Keep the hidden quick panel loaded: opens at once, but the web view stays in memory.
     #[serde(default = "default_true")]
     pub flyout_keep_loaded: bool,
+    /// Off: tray clicks open the settings instead and no quick panel window is ever built.
+    #[serde(default = "default_true")]
+    pub flyout_enabled: bool,
     /// Person cards show a map (tiles from openstreetmap.org); off because the tile server sees the area.
     #[serde(default)]
     pub person_map: bool,
@@ -349,6 +352,7 @@ mod tests {
             dashboard_hide_on_blur: false,
             dashboard_keep_loaded: true,
             flyout_keep_loaded: false,
+            flyout_enabled: true,
             person_map: true,
             language: Language::De,
             flyout_style: PopupStyle {
@@ -445,6 +449,7 @@ mod tests {
         assert!(s.dashboard_hide_on_blur);
         assert!(!s.dashboard_keep_loaded);
         assert!(s.flyout_keep_loaded);
+        assert!(s.flyout_enabled);
         assert_eq!(s.tray_click, TrayClick::Panel);
         assert_eq!(s.tray_icon, TrayIconStyle::Color);
         assert_eq!(s.language, Language::Auto);

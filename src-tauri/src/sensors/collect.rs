@@ -1,7 +1,9 @@
 //! Reads only what the user switched on and builds the sensor payloads.
 
 use super::SensorToggles;
-use super::desktop::{active_window_sensor, audio_playing_sensor, locked_sensor, volume_sensors};
+use super::desktop::{
+    active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, volume_sensors,
+};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
 use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
@@ -14,6 +16,7 @@ use crate::os::audio::{Audio, SystemAudio};
 use crate::os::battery::{BatteryInfo, SystemBattery};
 use crate::os::cpu_temp::{CpuTemperature, SysinfoCpuTemp};
 use crate::os::disk::{DiskUsage, SysinfoDisks};
+use crate::os::fullscreen::{Fullscreen, SystemFullscreen};
 use crate::os::gpu::{GpuInfo, SystemGpu};
 use crate::os::idle::{IdleTime, SystemIdle};
 use crate::os::media::{NowPlaying, SystemMedia};
@@ -36,6 +39,7 @@ pub struct Sources {
     pub wifi: Box<dyn WifiInfo>,
     pub presence: Box<dyn Presence>,
     pub session: Box<dyn Session>,
+    pub fullscreen: Box<dyn Fullscreen>,
     pub window: Box<dyn ActiveWindow>,
     pub audio: Box<dyn Audio>,
     pub media: Box<dyn NowPlaying>,
@@ -54,6 +58,7 @@ impl Sources {
             wifi: Box::new(SystemWifi),
             presence: Box::new(SystemPresence),
             session: Box::new(SystemSession),
+            fullscreen: Box::new(SystemFullscreen),
             window: Box::new(SystemWindow),
             audio: Box::new(SystemAudio),
             media: Box::new(SystemMedia),
@@ -113,6 +118,11 @@ impl Sources {
             {
                 out.push(locked_sensor(locked));
             }
+            if wants(&["fullscreen_app"])
+                && let Ok(full) = self.fullscreen.is_fullscreen()
+            {
+                out.push(fullscreen_sensor(full));
+            }
             if wants(&["active_window"])
                 && let Ok(w) = self.window.read()
             {
@@ -168,6 +178,7 @@ mod tests {
     use crate::os::battery::{BatteryReading, MockBattery};
     use crate::os::cpu_temp::MockCpuTemp;
     use crate::os::disk::{DiskReading, MockDisk};
+    use crate::os::fullscreen::MockFullscreen;
     use crate::os::gpu::{GpuReading, MockGpu};
     use crate::os::idle::MockIdle;
     use crate::os::media::MockMedia;
@@ -222,6 +233,7 @@ mod tests {
                 microphone: Some(false),
             }),
             session: Box::new(MockSession(Some(false))),
+            fullscreen: Box::new(MockFullscreen(Some(false))),
             window: Box::new(MockWindow(Some(WindowInfo {
                 title: "Doc".into(),
                 process: "app.exe".into(),
@@ -286,12 +298,14 @@ mod tests {
             microphone: None,
         });
         s.session = Box::new(MockSession(None));
+        s.fullscreen = Box::new(MockFullscreen(None));
         s.window = Box::new(MockWindow(None));
         s.audio = Box::new(MockAudio(None));
         s.media = Box::new(MockMedia(None));
         let got = s.available_ids();
         for id in [
             "session_locked",
+            "fullscreen_app",
             "active_window",
             "volume_level",
             "volume_muted",

@@ -18,6 +18,7 @@ pub struct StatusView {
     dashboard_enabled: bool,
     dashboard_keep_loaded: bool,
     flyout_keep_loaded: bool,
+    flyout_enabled: bool,
     person_map: bool,
     language: settings::Language,
     tray_click: settings::TrayClick,
@@ -41,6 +42,35 @@ pub fn open_project_page() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Opens the log folder in the file manager.
+#[tauri::command]
+pub fn open_log_folder(app: AppHandle) -> Result<(), String> {
+    let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
+    os::command::execute(&crate::actions::Action::OpenUrl(
+        dir.to_string_lossy().into_owned(),
+    ))
+    .map_err(|e| e.to_string())
+}
+
+/// Opens a new GitHub issue from the project's form. Only the app version and OS are
+/// pre-filled; no URL, name or token.
+#[tauri::command]
+pub fn open_issue(app: AppHandle, feature: bool) -> Result<(), String> {
+    let mut url =
+        url::Url::parse(&format!("{PROJECT_URL}/issues/new")).map_err(|e| e.to_string())?;
+    {
+        let mut q = url.query_pairs_mut();
+        if feature {
+            q.append_pair("template", "feature_request.yml");
+        } else {
+            q.append_pair("template", "bug_report.yml")
+                .append_pair("version", &app.package_info().version.to_string())
+                .append_pair("environment", std::env::consts::OS);
+        }
+    }
+    os::command::execute(&crate::actions::Action::OpenUrl(url.into())).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
     let s = lock(&state.settings).clone();
@@ -55,6 +85,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,
         flyout_keep_loaded: s.flyout_keep_loaded,
+        flyout_enabled: s.flyout_enabled,
         person_map: s.person_map,
         language: s.language,
         tray_click: s.tray_click,

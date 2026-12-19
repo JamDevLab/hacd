@@ -36,7 +36,13 @@ pub fn close(app: &AppHandle) {
 }
 
 pub fn keep_loaded(app: &AppHandle) -> bool {
-    lock(&app.state::<AppState>().settings).flyout_keep_loaded
+    let state = app.state::<AppState>();
+    let s = lock(&state.settings);
+    s.flyout_keep_loaded && s.flyout_enabled
+}
+
+fn enabled(app: &AppHandle) -> bool {
+    lock(&app.state::<AppState>().settings).flyout_enabled
 }
 
 /// Builds the hidden panel in the background when it is kept loaded.
@@ -87,6 +93,29 @@ pub fn set_flyout_keep_loaded(
     Ok(())
 }
 
+/// Switches the quick panel off (window destroyed, tray opens the settings) or on again.
+#[tauri::command]
+pub fn set_flyout_enabled(
+    window: WebviewWindow,
+    app: AppHandle,
+    state: State<'_, AppState>,
+    on: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    {
+        let mut s = lock(&state.settings);
+        s.flyout_enabled = on;
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
+    if on {
+        prewarm(&app);
+    } else if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+        let _ = w.destroy();
+    }
+    Ok(())
+}
+
 /// Top-left corner for a window of `size` inside `work`: next to the tray icon `anchor` (above it
 /// when the icon sits in the lower half, e.g. a bottom taskbar), always clamped into `work`.
 /// Without an anchor: bottom right.
@@ -113,6 +142,9 @@ pub fn place(anchor: Option<Area>, size: (f64, f64), work: Area) -> (f64, f64) {
 /// Tray click (`Some`) or menu entry (`None`). Runs off the main thread: creating a window
 /// from there can deadlock on Windows.
 pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
+    if !enabled(app) {
+        return super::windows::show_main(app);
+    }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || toggle(&app, click));
 }

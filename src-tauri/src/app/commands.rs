@@ -2,13 +2,14 @@
 //! run (`os::command`) and report the outcome to HA. Thin glue, the rules live in `actions`.
 
 use super::AppState;
-use super::notifications::{clear_countdown, conn_parts, show_countdown};
+use super::notifications::{clear_countdown, conn_parts, show_countdown, show_notice};
 use super::util::{lock, require_main, send_webhook};
 use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
 use crate::ha::webhook::command_result_body;
 use crate::os;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
@@ -61,6 +62,32 @@ pub fn set_enabled_commands(
         .map_err(|e| format!("could not save settings: {e}"))
 }
 
+/// Stop button in the settings: ends a sound started by `command_play_sound` or a test.
+#[tauri::command]
+pub fn stop_sound(window: tauri::WebviewWindow) -> Result<(), String> {
+    require_main(&window)?;
+    os::sound::stop();
+    Ok(())
+}
+
+/// Tells the user once per command and run that HA asked for something that is switched off.
+fn warn_disabled(app: &AppHandle, name: &str) {
+    static WARNED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    {
+        let mut warned = lock(&WARNED);
+        if warned.iter().any(|w| w == name) {
+            return;
+        }
+        warned.push(name.into());
+    }
+    show_notice(
+        app,
+        format!(
+            "Home Assistant sent \"{name}\", but it is switched off. Turn it on under PC commands."
+        ),
+    );
+}
+
 /// Cancel button of the countdown toast.
 #[tauri::command]
 pub fn cancel_pending_command(state: State<'_, AppState>) {
@@ -81,9 +108,17 @@ pub async fn handle(app: AppHandle, name: String, data: Value) {
 
 async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let action = {
+    let resolved = {
         let s = lock(&state.settings);
-        actions::resolve(name, data, &s.commands, &s.custom_commands).map_err(|e| e.to_string())?
+        actions::resolve(name, data, &s.commands, &s.custom_commands)
+    };
+    let action = match resolved {
+        Ok(action) => action,
+        Err(Rejection::Disabled) => {
+            warn_disabled(app, name);
+            return Err(Rejection::Disabled.to_string());
+        }
+        Err(e) => return Err(e.to_string()),
     };
     // One key per command; custom programs are limited per id.
     let key = format!("{name}:{}", data["id"].as_str().unwrap_or_default());
@@ -100,6 +135,10 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         Action::StopSound => {
             os::sound::stop();
             return Ok(());
+        }
+        Action::KeepAwake | Action::AllowSleep => {
+            let on = action == Action::KeepAwake;
+            return os::awake::set(on).map_err(|e| e.to_string());
         }
         _ => {}
     }

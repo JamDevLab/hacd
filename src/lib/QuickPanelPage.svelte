@@ -8,13 +8,24 @@
   import type { Info } from "./types";
 
   let keepLoaded = $state(true);
+  let enabled = $state(true);
   let error = $state("");
   onMount(() => {
-    invoke<Info>("get_status").then((i) => (keepLoaded = i.flyout_keep_loaded));
+    invoke<Info>("get_status").then((i) => {
+      keepLoaded = i.flyout_keep_loaded;
+      enabled = i.flyout_enabled;
+    });
   });
 </script>
 
 <h1>{t.quickPanel}</h1>
+<section class="card">
+  <label class="check">
+    <input type="checkbox" bind:checked={enabled} onchange={() => invoke("set_flyout_enabled", { on: enabled }).catch((e) => (error = String(e)))} />
+    {t.flyoutEnabled}
+  </label>
+  <small>{t.flyoutEnabledHint}</small>
+</section>
 <PanelCard />
 <PersonMapCard />
 <PopupStyleCard popup="flyout">

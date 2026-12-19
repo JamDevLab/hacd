@@ -17,6 +17,7 @@ fn all_on() -> EnabledCommands {
         media: true,
         resend_sensors: true,
         sound: true,
+        keep_awake: true,
     }
 }
 
@@ -56,6 +57,8 @@ fn new_commands_resolve_when_enabled() {
         ("command_media_previous", Action::Media(MediaKey::Previous)),
         ("command_media_stop", Action::Media(MediaKey::Stop)),
         ("command_resend_sensors", Action::ResendSensors),
+        ("command_keep_awake", Action::KeepAwake),
+        ("command_allow_sleep", Action::AllowSleep),
     ];
     for (name, action) in cases {
         assert_eq!(run(name, json!({})), Ok(action), "{name}");
@@ -82,6 +85,8 @@ fn everything_is_disabled_by_default() {
         "command_media_previous",
         "command_media_stop",
         "command_resend_sensors",
+        "command_keep_awake",
+        "command_allow_sleep",
     ] {
         let data = json!({"level": 5, "url": "https://example.org"});
         assert_eq!(

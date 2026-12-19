@@ -33,6 +33,7 @@ pub struct EnabledCommands {
     pub media: bool,
     pub resend_sensors: bool,
     pub sound: bool,
+    pub keep_awake: bool,
 }
 
 /// A user-defined program HA can start by id. Program and args are never taken from HA.
@@ -69,6 +70,9 @@ pub enum Action {
     /// An HA-hosted audio file (path or URL), fetched and played by the app.
     PlaySound(String),
     StopSound,
+    /// Hold the PC awake until `AllowSleep` or until the app quits.
+    KeepAwake,
+    AllowSleep,
     OpenUrl(String),
     Run {
         program: String,
@@ -93,6 +97,8 @@ impl Action {
                 | Action::Unmute
                 | Action::PlaySound(_)
                 | Action::StopSound
+                | Action::KeepAwake
+                | Action::AllowSleep
         )
     }
 }
@@ -140,6 +146,8 @@ pub fn resolve(
         "command_media_previous" => on(enabled.media, Action::Media(MediaKey::Previous)),
         "command_media_stop" => on(enabled.media, Action::Media(MediaKey::Stop)),
         "command_resend_sensors" => on(enabled.resend_sensors, Action::ResendSensors),
+        "command_keep_awake" => on(enabled.keep_awake, Action::KeepAwake),
+        "command_allow_sleep" => on(enabled.keep_awake, Action::AllowSleep),
         "command_stop_sound" => on(enabled.sound, Action::StopSound),
         "command_play_sound" => {
             if !enabled.sound {

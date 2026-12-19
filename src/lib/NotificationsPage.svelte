@@ -36,6 +36,7 @@
     error = "";
     invoke("test_notification_sound").catch((e) => (error = String(e)));
   }
+  const stopSound = () => invoke("stop_sound").catch((e) => (error = String(e)));
 
   // Saved immediately; applies to the next notification.
   function save() {
@@ -73,12 +74,16 @@
     </select>
   </label>
   {#if kind !== "default" && kind !== "silent" && kind !== "file"}
-    <div class="row"><button type="button" onclick={testSound}>{t.soundTest}</button></div>
+    <div class="row">
+      <button type="button" onclick={testSound}>{t.soundTest}</button>
+      <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
+    </div>
   {/if}
   {#if kind === "file"}
     <div class="row">
       <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />
       <button type="button" onclick={testSound} disabled={!/\.(wav|mp3|ogg|flac)$/i.test(path.trim())}>{t.soundTest}</button>
+      <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
     </div>
     <small>{t.soundHint}</small>
   {/if}

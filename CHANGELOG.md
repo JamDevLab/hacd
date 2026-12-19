@@ -6,6 +6,13 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Commands `command_keep_awake` and `command_allow_sleep` keep the PC from sleeping (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Off by default.
+- Sensor "Full-screen app" (Windows, off by default).
+- A Stop button next to the sound test, a switch to turn the quick panel off, buttons for the log folder, bug reports and feature requests (Info page).
+- A notice appears once per command when Home Assistant sends a command that is switched off.
+
 ## [0.3.4] - 2026-12-13
 
 ### Changed

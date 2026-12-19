@@ -82,9 +82,12 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::MonitorOff
         | Action::Sleep
         | Action::Media(_) => Err(OsError::Unsupported("in-process command")),
-        Action::Run { .. } | Action::ResendSensors | Action::PlaySound(_) | Action::StopSound => {
-            unreachable_run()
-        }
+        Action::Run { .. }
+        | Action::ResendSensors
+        | Action::PlaySound(_)
+        | Action::StopSound
+        | Action::KeepAwake
+        | Action::AllowSleep => unreachable_run(),
     }
 }
 
@@ -119,9 +122,12 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
             }],
         ),
         Action::OpenUrl(url) => cmd("xdg-open", &[url]),
-        Action::Run { .. } | Action::ResendSensors | Action::PlaySound(_) | Action::StopSound => {
-            unreachable_run()
-        }
+        Action::Run { .. }
+        | Action::ResendSensors
+        | Action::PlaySound(_)
+        | Action::StopSound
+        | Action::KeepAwake
+        | Action::AllowSleep => unreachable_run(),
     }
 }
 
