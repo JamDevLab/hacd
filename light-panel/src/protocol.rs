@@ -19,6 +19,8 @@ pub struct Card {
     pub state: String,
     #[serde(default)]
     pub on: bool,
+    #[serde(default)]
+    pub spacer: bool,
 }
 
 /// stdout: one event per line.

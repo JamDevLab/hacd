@@ -57,7 +57,9 @@
     >
       <!-- inert: while editing, a click selects the card and never switches a real device -->
       <div class="face" inert={!!editor}>
-      {#if card.type === "light"}
+      {#if card.type === "spacer"}
+        <div class="spacer"></div>
+      {:else if card.type === "light"}
         <LightCard {card} {entity} {act} />
       {:else if card.type === "cover"}
         <CoverCard {card} {entity} {act} {onpopup} />
@@ -116,6 +118,10 @@
     background: var(--card-color);
     border-color: var(--card-color);
     color: var(--card-on);
+  }
+  .spacer {
+    height: 100%;
+    min-height: 76px;
   }
   .face {
     height: 100%;

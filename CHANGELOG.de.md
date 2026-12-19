@@ -8,6 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Platzhalter-Karte: eine leere Zelle für Lücken im Raster des Schnellzugriffs.
 - Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels.
 - Befehle `command_keep_awake` und `command_allow_sleep` halten den PC wach (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Standardmäßig aus.
 - Sensor „Vollbild-App“ (Windows, standardmäßig aus).

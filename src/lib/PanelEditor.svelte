@@ -36,10 +36,10 @@
     }
   }
 
-  async function add(id: string) {
+  async function add(id: string, kind?: CardType) {
     adding = "";
     if (draft.cards.length >= MAX_CARDS) return void (error = t.panelFull(MAX_CARDS));
-    const card = await fresh(id, undefined, draft.cards.map((c) => c.id));
+    const card = await fresh(id, kind, draft.cards.map((c) => c.id));
     if (!card) return;
     error = "";
     snap();
@@ -166,15 +166,20 @@
       <button type="button" class="secondary mini" aria-label={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
       <button type="button" class="secondary mini" aria-label={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiClose} /></button>
     </div>
+    {#if c.type !== "spacer"}
     <input bind:value={c.label} placeholder={e.name} aria-label={t.cardName} maxlength="40" />
+    {/if}
     <div class="line">
+      {#if c.type !== "spacer"}
       <select aria-label={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
         {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
       </select>
+      {/if}
       <select aria-label={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
         {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
       </select>
     </div>
+    {#if c.type !== "spacer"}
     <IconPicker value={c.icon ?? ""} entityIcon={e.icon} onpick={(k) => (c.icon = k)} />
     <div class="line">
       <select aria-label={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
@@ -197,9 +202,11 @@
     {:else if c.type === "camera"}
       <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
     {/if}
+    {/if}
   </section>
 {/if}
 <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
+<button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
 {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>

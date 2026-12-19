@@ -8,6 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Spacer card: an empty cell for gaps in the quick panel grid.
 - Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel.
 - Commands `command_keep_awake` and `command_allow_sleep` keep the PC from sleeping (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Off by default.
 - Sensor "Full-screen app" (Windows, off by default).

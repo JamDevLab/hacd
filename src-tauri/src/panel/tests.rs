@@ -151,3 +151,15 @@ fn toggle_action_uses_the_fixed_service() {
     assert!(request(&p, "toggle", None).is_err());
     assert!(request(&c, "rm -rf", None).is_err());
 }
+
+#[test]
+fn spacer_has_no_entity_and_other_cards_need_one() {
+    assert!(new_card("", Some(CardType::Spacer), &[]).is_ok());
+    assert!(new_card("light.desk", Some(CardType::Spacer), &[]).is_err());
+    assert!(new_card("", Some(CardType::Light), &[]).is_err());
+    let l = layout(
+        json!([card("c1", "spacer", ""), card("c2", "light", "light.a")]),
+        3,
+    );
+    assert_eq!(l.validated().unwrap().cards.len(), 2);
+}

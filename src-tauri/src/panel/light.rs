@@ -1,6 +1,6 @@
 //! Card state for the light native panel (`light-panel/`): plain text per card, no icons or popups.
 
-use super::{Card, PanelLayout};
+use super::{Card, CardType, PanelLayout};
 use crate::ha::entities::Entity;
 use serde::Serialize;
 
@@ -16,6 +16,7 @@ pub struct LightCard {
     pub title: String,
     pub state: String,
     pub on: bool,
+    pub spacer: bool,
 }
 
 const ON_STATES: [&str; 5] = ["on", "open", "unlocked", "home", "playing"];
@@ -48,6 +49,7 @@ fn light_card(card: &Card, entities: &[Entity]) -> LightCard {
         title: title.into(),
         state: format!("{raw} {unit}").trim().into(),
         on: ON_STATES.contains(&raw),
+        spacer: card.kind == CardType::Spacer,
     }
 }
 

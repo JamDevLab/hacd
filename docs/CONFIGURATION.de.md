@@ -194,6 +194,7 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Luftbefeuchter | Klick schaltet; die Ebene stellt die Ziel-Feuchte in 5-%-Schritten ein. |
 | Alarmanlage | Die Ebene schaltet zuhause, abwesend, Nacht scharf oder aus. Anlagen, die einen Code verlangen, lehnt HA ab. |
 | Wetter | Nur Anzeige: Zustand, Temperatur, Feuchte, Wind. |
+| Platzhalter | Leere Zelle ohne Entität, um Lücken im Raster zu lassen. Mit „Platzhalter hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. Kein Videostream. |

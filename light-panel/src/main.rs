@@ -49,7 +49,9 @@ impl eframe::App for Panel {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     for card in &self.state.cards {
-                        if tile(ui, card, side).clicked() {
+                        if card.spacer {
+                            ui.allocate_space(egui::vec2(side, side * 0.8));
+                        } else if tile(ui, card, side).clicked() {
                             send(&Event::Toggle(card.id.clone()));
                         }
                     }
