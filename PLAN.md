@@ -66,6 +66,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Next: light panel (`light-panel/`, wired in as an experimental option): camera/map/popups and more card types, window height from the rows, theme and language.
 - Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), Assist by hotkey (type or speak a sentence, HA runs it; needs a look at HA's Assist WebSocket API first), audio output device switching and Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
 - Later: system service for the logon screen (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
+- Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.
 - Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).
 - Person card map: open are accuracy details only.
