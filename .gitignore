@@ -18,3 +18,4 @@ build/
 .claude/worktrees/
 # Personal notes for the maintainer / agents
 CLAUDE.local.md
+light-panel/target/

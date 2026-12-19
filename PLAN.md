@@ -63,7 +63,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Light quick panel as an alternative: native (no web view, for example egui as in ntfy-desktop-native) with the basic card types, so an idle tray app stays near 50 MB and the panel opens at once. Settings window and dashboard stay web views, loaded only on demand. Mixed form; map, history graph and media popups would need a native rewrite.
 - macOS.
-- Next: a small first version of the light native (egui) quick panel (see above).
+- Next: wire `light-panel/` (standalone egui process, JSON lines, first version done) into the app: option to use it instead of the web panel, card state from the app, toggle back, placement at the tray, bundle as a sidecar, CI build.
 - Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), clipboard sync (HA→PC command is small; PC→HA only text, per click, one direction because of passwords), audio output device switching and Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features), Assist by hotkey.
 - Dropped: parental controls / screen time.
 - Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).
