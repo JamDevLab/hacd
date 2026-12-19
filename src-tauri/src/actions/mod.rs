@@ -11,6 +11,7 @@ use thiserror::Error;
 
 const MAX_URL_LEN: usize = 500; // push.rs cuts fields at 512, so longer input was truncated
 const MAX_ALLOWLIST: usize = 32;
+const MAX_DEVICE_NAME: usize = 128;
 const MAX_FIELD: usize = 512;
 /// Same command at most once per this long.
 pub const RATE_LIMIT: Duration = Duration::from_secs(5);
@@ -34,6 +35,7 @@ pub struct EnabledCommands {
     pub resend_sensors: bool,
     pub sound: bool,
     pub keep_awake: bool,
+    pub audio_output: bool,
 }
 
 /// A user-defined program HA can start by id. Program and args are never taken from HA.
@@ -73,6 +75,8 @@ pub enum Action {
     /// Hold the PC awake until `AllowSleep` or until the app quits.
     KeepAwake,
     AllowSleep,
+    /// Make the output device whose name matches the default.
+    AudioOutput(String),
     OpenUrl(String),
     Run {
         program: String,
@@ -148,6 +152,18 @@ pub fn resolve(
         "command_resend_sensors" => on(enabled.resend_sensors, Action::ResendSensors),
         "command_keep_awake" => on(enabled.keep_awake, Action::KeepAwake),
         "command_allow_sleep" => on(enabled.keep_awake, Action::AllowSleep),
+        "command_audio_output" => {
+            if !enabled.audio_output {
+                return Err(Rejection::Disabled);
+            }
+            let name = data["name"]
+                .as_str()
+                .map(str::trim)
+                .filter(|n| !n.is_empty() && n.len() <= MAX_DEVICE_NAME)
+                .filter(|n| !n.chars().any(char::is_control))
+                .ok_or(Rejection::InvalidData("name is missing or too long"))?;
+            Ok(Action::AudioOutput(name.into()))
+        }
         "command_stop_sound" => on(enabled.sound, Action::StopSound),
         "command_play_sound" => {
             if !enabled.sound {

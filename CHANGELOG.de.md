@@ -11,6 +11,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Platzhalter-Karte: eine leere Zelle für Lücken im Raster des Schnellzugriffs.
 - Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels.
 - Befehle `command_keep_awake` und `command_allow_sleep` halten den PC wach (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Standardmäßig aus.
+- Befehl `command_audio_output` schaltet die Standard-Audioausgabe per Gerätename um (Windows Core Audio, Linux `pactl`). Standardmäßig aus.
 - Sensor „Vollbild-App“ (Windows, standardmäßig aus).
 - Ein Stopp-Knopf neben dem Soundtest, ein Schalter, der den Schnellzugriff abschaltet, und Knöpfe für Log-Ordner, Fehlermeldung und Funktionswunsch (Seite Info).
 - Sendet Home Assistant einen abgeschalteten Befehl, erscheint einmal pro Befehl ein Hinweis.

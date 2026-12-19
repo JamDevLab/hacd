@@ -18,6 +18,7 @@ fn all_on() -> EnabledCommands {
         resend_sensors: true,
         sound: true,
         keep_awake: true,
+        audio_output: true,
     }
 }
 
@@ -87,8 +88,9 @@ fn everything_is_disabled_by_default() {
         "command_resend_sensors",
         "command_keep_awake",
         "command_allow_sleep",
+        "command_audio_output",
     ] {
-        let data = json!({"level": 5, "url": "https://example.org"});
+        let data = json!({"level": 5, "url": "https://example.org", "name": "Speakers"});
         assert_eq!(
             resolve(name, &data, &off, &[]),
             Err(Rejection::Disabled),
@@ -328,4 +330,24 @@ fn play_sound_needs_the_flag_and_a_clean_url() {
         resolve("command_play_sound", &url, &off, &[]),
         Err(Rejection::Disabled)
     );
+}
+
+#[test]
+fn audio_output_needs_a_plain_name() {
+    assert_eq!(
+        run("command_audio_output", json!({"name": " Headphones "})),
+        Ok(Action::AudioOutput("Headphones".into()))
+    );
+    for data in [
+        json!({}),
+        json!({"name": ""}),
+        json!({"name": 5}),
+        json!({"name": "a\nb"}),
+        json!({"name": "x".repeat(129)}),
+    ] {
+        assert!(matches!(
+            run("command_audio_output", data),
+            Err(Rejection::InvalidData(_))
+        ));
+    }
 }

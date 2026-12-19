@@ -140,6 +140,15 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
             let on = action == Action::KeepAwake;
             return os::awake::set(on).map_err(|e| e.to_string());
         }
+        Action::AudioOutput(name) => {
+            let name = name.clone();
+            return tauri::async_runtime::spawn_blocking(move || {
+                os::audio_output::set_default(&name)
+            })
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string());
+        }
         _ => {}
     }
     if action.is_destructive() && !countdown(app, &action).await? {

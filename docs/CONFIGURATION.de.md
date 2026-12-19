@@ -56,6 +56,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
 | `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
 | `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (eines muss installiert sein) | `PlaySoundW` |
+| `command_audio_output` | `name` (Gerätename oder ein Teil davon, Groß-/Kleinschreibung egal; ein genauer Name gewinnt) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core-Audio-Liste, Standard über das undokumentierte `IPolicyConfig` für alle drei Rollen |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (Leerlauf und Standby) | `SetThreadExecutionState` (System und Bildschirm bleiben an) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |

@@ -56,6 +56,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
 | `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | `PlaySoundW` |
+| `command_audio_output` | `name` (the device name or a part of it, case ignored; an exact name wins) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core Audio list, default set through the undocumented `IPolicyConfig` for all three roles |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (idle and sleep) | `SetThreadExecutionState` (system and display stay on) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` of a custom entry | your program | your program |
