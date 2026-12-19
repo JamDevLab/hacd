@@ -1,5 +1,6 @@
 //! Turns OS readings into HA sensors and decides what needs to be sent.
 
+pub mod capabilities;
 mod collect;
 mod desktop;
 mod hardware;

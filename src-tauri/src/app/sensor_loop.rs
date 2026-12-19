@@ -7,6 +7,8 @@ use crate::ha::HaError;
 use crate::ha::client::HaClient;
 use crate::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
 use crate::ha::ws::resumed_from_sleep;
+use crate::os;
+use crate::sensors::capabilities::capabilities_sensor;
 use crate::sensors::probes;
 use crate::sensors::script_runner::ScriptRunner;
 use crate::sensors::{ChangeTracker, Registrations, SensorToggles, Sources};
@@ -30,8 +32,9 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut last_ok = true;
     let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
+    let mut outputs: Vec<String> = Vec::new();
     loop {
-        let (on, pick, slow_every, fast_every, script_defs) = {
+        let (on, pick, slow_every, fast_every, script_defs, commands) = {
             let state = app.state::<AppState>();
             let s = lock(&state.settings);
             (
@@ -40,6 +43,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                 Duration::from_secs(u64::from(s.sensor_interval_secs)),
                 Duration::from_secs(u64::from(s.sensor_fast_interval_secs)),
                 s.script_sensors.clone(),
+                s.commands,
             )
         };
         let slow = last_slow.is_none_or(|t| t.elapsed() >= slow_every)
@@ -85,6 +89,14 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             }
             built.extend(external_ip.map(|(ip, _)| probes::external_ip_sensor(ip)));
         }
+        if slow && commands.audio_output {
+            outputs = tauri::async_runtime::spawn_blocking(os::audio_output::list)
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .unwrap_or_default();
+        }
+        built.push(capabilities_sensor(&commands, &outputs));
         if slow {
             last_slow = Some(Instant::now());
         }

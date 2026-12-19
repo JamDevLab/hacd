@@ -38,6 +38,45 @@ pub struct EnabledCommands {
     pub audio_output: bool,
 }
 
+impl EnabledCommands {
+    /// The `command_*` messages HA may send now, for the integration to build its entities.
+    pub fn messages(&self) -> Vec<&'static str> {
+        let groups: [(bool, &[&'static str]); 15] = [
+            (self.lock, &["command_lock"]),
+            (self.sleep, &["command_sleep"]),
+            (self.shutdown, &["command_shutdown"]),
+            (self.restart, &["command_restart"]),
+            (self.volume, &["command_volume"]),
+            (self.mute, &["command_mute"]),
+            (self.unmute, &["command_unmute"]),
+            (self.open_url, &["command_open_url"]),
+            (self.hibernate, &["command_hibernate"]),
+            (self.logoff, &["command_logoff"]),
+            (self.monitor_off, &["command_monitor_off"]),
+            (
+                self.media,
+                &[
+                    "command_media_play_pause",
+                    "command_media_next",
+                    "command_media_previous",
+                    "command_media_stop",
+                ],
+            ),
+            (self.sound, &["command_play_sound", "command_stop_sound"]),
+            (
+                self.keep_awake,
+                &["command_keep_awake", "command_allow_sleep"],
+            ),
+            (self.audio_output, &["command_audio_output"]),
+        ];
+        groups
+            .iter()
+            .filter(|(on, _)| *on)
+            .flat_map(|(_, names)| names.iter().copied())
+            .collect()
+    }
+}
+
 /// A user-defined program HA can start by id. Program and args are never taken from HA.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct CustomAction {

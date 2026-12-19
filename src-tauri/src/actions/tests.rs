@@ -333,6 +333,29 @@ fn play_sound_needs_the_flag_and_a_clean_url() {
 }
 
 #[test]
+fn messages_list_only_what_is_enabled() {
+    assert!(EnabledCommands::default().messages().is_empty());
+    let on = EnabledCommands {
+        media: true,
+        lock: true,
+        ..Default::default()
+    };
+    assert_eq!(on.messages().len(), 5);
+    assert!(on.messages().contains(&"command_lock"));
+    assert!(!on.messages().contains(&"command_sleep"));
+    // Every listed message is one resolve() knows.
+    for m in all_on().messages() {
+        let r = resolve(
+            m,
+            &json!({"level": 1, "url": "https://a.b", "name": "x"}),
+            &all_on(),
+            &[],
+        );
+        assert!(r.is_ok(), "{m}");
+    }
+}
+
+#[test]
 fn audio_output_needs_a_plain_name() {
     assert_eq!(
         run("command_audio_output", json!({"name": " Headphones "})),

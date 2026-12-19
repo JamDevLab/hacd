@@ -35,6 +35,29 @@ fn parse_sinks(json: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Names of the active output devices, as `set_default` matches them.
+#[cfg(target_os = "linux")]
+pub fn list() -> Result<Vec<String>, OsError> {
+    let out = std::process::Command::new("pactl")
+        .args(["-f", "json", "list", "sinks"])
+        .output()
+        .map_err(|e| OsError::Command(format!("pactl: {e}")))?;
+    Ok(parse_sinks(&String::from_utf8_lossy(&out.stdout))
+        .into_iter()
+        .map(|s| s.1)
+        .collect())
+}
+
+#[cfg(windows)]
+pub fn list() -> Result<Vec<String>, OsError> {
+    windows_impl::list()
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn list() -> Result<Vec<String>, OsError> {
+    Err(OsError::Unsupported("audio output"))
+}
+
 #[cfg(target_os = "linux")]
 pub fn set_default(wanted: &str) -> Result<(), OsError> {
     let run = |args: &[&str]| {
@@ -160,6 +183,11 @@ mod windows_impl {
             }
             Ok(out)
         }
+    }
+
+    pub fn list() -> Result<Vec<String>, OsError> {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        Ok(devices()?.into_iter().map(|d| d.1).collect())
     }
 
     pub fn set_default(wanted: &str) -> Result<(), OsError> {
