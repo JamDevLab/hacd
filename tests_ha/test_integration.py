@@ -126,3 +126,36 @@ async def test_no_capabilities_means_no_entities(hass: HomeAssistant, sent) -> N
     await _setup(hass, _mobile(hass))
     assert not _ids(hass, "button")
 
+
+
+async def test_media_player_follows_the_sensors_and_sends_keys(hass: HomeAssistant, sent) -> None:
+    reg = er.async_get(hass)
+    for uid, domain, oid in (
+        ("now_playing", "sensor", "desk_pc_now_playing"),
+        ("volume_level", "sensor", "desk_pc_volume"),
+    ):
+        reg.async_get_or_create(domain, "mobile_app", f"{WEBHOOK}_{uid}", suggested_object_id=oid)
+    hass.states.async_set("sensor.desk_pc_now_playing", "playing", {"media_title": "Song", "app": "spotify"})
+    hass.states.async_set("sensor.desk_pc_volume", "40")
+    _capabilities(hass, commands=["command_media_play_pause", "command_media_next", "command_volume"])
+    await _setup(hass, _mobile(hass))
+    (entity_id,) = _ids(hass, "media_player")
+    state = hass.states.get(entity_id)
+    assert state.state == "playing"
+    assert state.attributes["media_title"] == "Song"
+    assert state.attributes["volume_level"] == 0.4
+
+    hass.states.async_set("sensor.desk_pc_now_playing", "paused", {"media_title": "Song"})
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "paused"
+
+    await hass.services.async_call("media_player", "media_play", {"entity_id": entity_id}, blocking=True)
+    await hass.services.async_call("media_player", "media_next_track", {"entity_id": entity_id}, blocking=True)
+    await hass.services.async_call(
+        "media_player", "volume_set", {"entity_id": entity_id, "volume_level": 0.25}, blocking=True
+    )
+    assert [c.data for c in sent] == [
+        {"message": "command_media_play_pause"},
+        {"message": "command_media_next"},
+        {"message": "command_volume", "data": {"level": 25}},
+    ]

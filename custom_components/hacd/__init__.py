@@ -10,7 +10,7 @@ from homeassistant.helpers.event import async_track_state_change_event
 from .const import CONF_MOBILE_APP_ENTRY, DOMAIN
 from .pc import PcDevice
 
-PLATFORMS = [Platform.BUTTON, Platform.NUMBER, Platform.SELECT, Platform.SWITCH]
+PLATFORMS = [Platform.BUTTON, Platform.MEDIA_PLAYER, Platform.NUMBER, Platform.SELECT, Platform.SWITCH]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

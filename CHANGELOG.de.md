@@ -8,7 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Optionale Home-Assistant-Integration (`custom_components/hacd`, per HACS installierbar): Buttons, Lautstärke, Stumm, Wachhalten und Audioausgabe als Entitäten am Gerät des PCs. Sie sendet dieselben `command_*`-Nachrichten wie bisher; die App führt weiterhin nur aus, was du eingeschaltet hast. Siehe [Integration](docs/INTEGRATION.de.md).
+- Optionale Home-Assistant-Integration (`custom_components/hacd`, per HACS installierbar): Buttons, Mediaplayer, Lautstärke, Stumm, Wachhalten und Audioausgabe als Entitäten am Gerät des PCs. Sie sendet dieselben `command_*`-Nachrichten wie bisher; die App führt weiterhin nur aus, was du eingeschaltet hast. Siehe [Integration](docs/INTEGRATION.de.md).
 - Diagnose-Sensor `hacd_capabilities`: die eingeschalteten Befehle und die Audioausgänge, gelesen von der Integration.
 
 ## [0.3.5] - 2026-12-19

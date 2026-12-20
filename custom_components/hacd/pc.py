@@ -22,11 +22,15 @@ class PcDevice:
         self.service = f"mobile_app_{slugify(self.name)}"
         self._seen = self._capabilities(self.state)
 
+    def sensor_id(self, unique_id: str, domain: str = "sensor") -> str | None:
+        """Entity id of one of the app's sensors, if HA knows it."""
+        return er.async_get(self.hass).async_get_entity_id(
+            domain, MOBILE_APP, f"{self.webhook_id}_{unique_id}"
+        )
+
     @property
     def capabilities_entity_id(self) -> str | None:
-        return er.async_get(self.hass).async_get_entity_id(
-            "sensor", MOBILE_APP, f"{self.webhook_id}_{CAPABILITIES_UNIQUE_ID}"
-        )
+        return self.sensor_id(CAPABILITIES_UNIQUE_ID)
 
     @property
     def state(self) -> State | None:

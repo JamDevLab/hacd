@@ -8,7 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
-- Optional Home Assistant integration (`custom_components/hacd`, installable with HACS): buttons, volume, mute, keep-awake and audio output as entities of the PC's device. It sends the same `command_*` messages as before; the app still only runs what you switched on. See [Integration](docs/INTEGRATION.md).
+- Optional Home Assistant integration (`custom_components/hacd`, installable with HACS): buttons, a media player, volume, mute, keep-awake and audio output as entities of the PC's device. It sends the same `command_*` messages as before; the app still only runs what you switched on. See [Integration](docs/INTEGRATION.md).
 - Diagnostic sensor `hacd_capabilities`: the enabled commands and the audio outputs, read by the integration.
 
 ## [0.3.5] - 2026-12-19

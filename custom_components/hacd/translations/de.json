@@ -69,6 +69,11 @@
       "keep_awake": {
         "name": "Wachhalten"
       }
+    },
+    "media_player": {
+      "media_player": {
+        "name": "Mediaplayer"
+      }
     }
   }
 }

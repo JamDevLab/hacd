@@ -20,6 +20,9 @@ Only commands you switched on in the app get an entity. The app reports them in 
 | Number: volume | `command_volume` |
 | Switch: mute, keep awake | `command_mute` / `command_unmute`, `command_keep_awake` / `command_allow_sleep` |
 | Select: audio output | `command_audio_output` |
+| Media player: play/pause, next, previous, stop, volume, mute | the media and volume commands |
+
+The media player shows title, artist and state from the sensors "Now playing" (off by default, switch it on under Sensors), "Volume level" and "Volume muted". Without them it still sends the keys, but shows no state.
 
 Volume, mute, keep awake and the audio output are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
 
