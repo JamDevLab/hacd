@@ -1,7 +1,7 @@
 <script lang="ts">
   // Settings-window editor for the quick panel: columns and a list of cards. Rust validates on save.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp, mdiClose } from "@mdi/js";
+  import { mdiArrowDown, mdiArrowUp, mdiDeleteOutline } from "@mdi/js";
   import { onMount } from "svelte";
   import PanelGrid from "./cards/PanelGrid.svelte";
   import { cardColors, cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
@@ -162,35 +162,35 @@
     <div class="line">
       <Icon path={domainIcon(e.domain)} />
       <small class="id">{c.entity}</small>
-      <button type="button" class="secondary mini" aria-label={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
-      <button type="button" class="secondary mini" aria-label={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
-      <button type="button" class="secondary mini" aria-label={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiClose} /></button>
+      <button type="button" class="secondary mini" aria-label={t.moveUp(name)} title={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
+      <button type="button" class="secondary mini" aria-label={t.moveDown(name)} title={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
+      <button type="button" class="secondary mini" aria-label={t.removeCard(name)} title={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiDeleteOutline} /></button>
     </div>
     {#if c.type !== "spacer"}
-    <input bind:value={c.label} placeholder={e.name} aria-label={t.cardName} maxlength="40" />
+    <input bind:value={c.label} placeholder={e.name} aria-label={t.cardName} title={t.cardName} maxlength="40" />
     {/if}
     <div class="line">
       {#if c.type !== "spacer"}
-      <select aria-label={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
+      <select aria-label={t.cardType} title={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
         {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
       </select>
       {/if}
-      <select aria-label={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
+      <select aria-label={t.cardSize} title={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
         {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
       </select>
     </div>
     {#if c.type !== "spacer"}
     <IconPicker value={c.icon ?? ""} entityIcon={e.icon} onpick={(k) => (c.icon = k)} />
     <div class="line">
-      <select aria-label={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
+      <select aria-label={t.cardColor} title={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
         <option value="">{t.cardColors[""]}</option>
         {#each Object.keys(cardColors) as k}<option value={k}>{t.cardColors[k]}</option>{/each}
       </select>
     </div>
     {#if c.type === "custom"}
       <div class="form">
-        <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} />
-        <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} />
+        <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} title={t.customService} />
+        <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} title={t.customData} />
       </div>
     {:else if c.type === "climate"}
       <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
