@@ -13,6 +13,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - PC commands `command_audio_input` (default microphone) and `command_app_volume` (volume of a single program). With the integration the microphone is a select entity.
 - Quick panel card "PC command": starts one of your own programs on this PC without Home Assistant.
 - GPU load for AMD and Intel on Windows (experimental, no temperature).
+- Integration: button that turns the PC on over the network (Wake-on-LAN). For this the app reports the PC's MAC address to Home Assistant.
 - Ready-made examples for script sensors, for instance pending updates or the status of a service.
 - The setup on first start asks which functions you want to use.
 

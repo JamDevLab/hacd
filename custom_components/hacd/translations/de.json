@@ -20,6 +20,9 @@
       }
     },
     "button": {
+      "wake": {
+        "name": "Einschalten (Wake-on-LAN)"
+      },
       "lock": {
         "name": "Sperren"
       },

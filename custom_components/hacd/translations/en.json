@@ -20,6 +20,9 @@
       }
     },
     "button": {
+      "wake": {
+        "name": "Turn on (Wake-on-LAN)"
+      },
       "lock": {
         "name": "Lock"
       },

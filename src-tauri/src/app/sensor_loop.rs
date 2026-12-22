@@ -38,6 +38,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
     let mut outputs: Vec<String> = Vec::new();
     let mut inputs: Vec<String> = Vec::new();
+    let mut mac: Option<String> = None;
     let mut sent_home: Option<bool> = None;
     let mut last_location = None;
     loop {
@@ -105,8 +106,17 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         if slow {
             outputs = audio_devices(commands.audio_output, Direction::Output).await;
             inputs = audio_devices(commands.audio_input, Direction::Input).await;
+            mac = tauri::async_runtime::spawn_blocking(os::network::local_mac)
+                .await
+                .ok()
+                .flatten();
         }
-        built.push(capabilities_sensor(&commands, &outputs, &inputs));
+        built.push(capabilities_sensor(
+            &commands,
+            &outputs,
+            &inputs,
+            mac.as_deref(),
+        ));
         let at_home = match &location {
             Some(home_wifi) if slow => read_home(&client, home_wifi).await,
             _ => None,

@@ -13,6 +13,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - PC-Befehle `command_audio_input` (Standard-Mikrofon) und `command_app_volume` (Lautstärke eines einzelnen Programms). Mit der Integration ist das Mikrofon eine Auswahl-Entität.
 - Schnellzugriff-Karte „PC-Befehl“: startet eines deiner eigenen Programme auf diesem PC, ohne Home Assistant.
 - GPU-Auslastung für AMD und Intel unter Windows (experimentell, ohne Temperatur).
+- Integration: Button, der den PC über das Netzwerk einschaltet (Wake-on-LAN). Dafür meldet die App die MAC-Adresse des PCs an Home Assistant.
 - Fertige Beispiele für Skript-Sensoren, etwa ausstehende Updates oder der Status eines Dienstes.
 - Die Einrichtung beim ersten Start fragt, welche Funktionen du nutzen willst.
 

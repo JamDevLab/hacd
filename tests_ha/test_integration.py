@@ -50,7 +50,7 @@ def _mobile(hass: HomeAssistant, app_id: str = "de.jamdevlab.hacompanion") -> Mo
     return entry
 
 
-def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "Headphones"), inputs=("Headset",)):
+def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "Headphones"), inputs=("Headset",), **extra):
     reg = er.async_get(hass)
     entity = reg.async_get_or_create(
         "sensor", "mobile_app", f"{WEBHOOK}_hacd_capabilities", suggested_object_id="desk_pc_hacd_commands"
@@ -58,7 +58,7 @@ def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "
     hass.states.async_set(
         entity.entity_id,
         str(len(commands)),
-        {"commands": commands, "audio_outputs": list(outputs), "audio_inputs": list(inputs)},
+        {"commands": commands, "audio_outputs": list(outputs), "audio_inputs": list(inputs), **extra},
     )
     return entity.entity_id
 
@@ -123,6 +123,34 @@ async def test_buttons_and_controls_call_notify(hass: HomeAssistant, sent) -> No
         {"message": "command_audio_input", "data": {"name": "Headset"}},
         {"message": "command_mute"},
     ]
+
+
+async def test_wake_button_survives_a_restart_while_the_pc_is_off(hass: HomeAssistant, sent) -> None:
+    entity_id = _capabilities(hass, commands=[], mac="ab:cd:ef:01:02:03")
+    entry = await _setup(hass, _mobile(hass))
+    hass.states.async_set(entity_id, "unavailable")
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    (button,) = _ids(hass, "button")
+    with patch("custom_components.hacd.button.socket.socket") as sock:
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    packet, target = sock.return_value.__enter__.return_value.sendto.call_args.args
+    assert packet == b"\xff" * 6 + bytes.fromhex("abcdef010203") * 16
+    assert target == ("255.255.255.255", 9)
+    assert not sent
+
+
+async def test_wake_button_follows_the_address(hass: HomeAssistant, sent) -> None:
+    entity_id = _capabilities(hass, commands=[], mac="not a mac")
+    entry = await _setup(hass, _mobile(hass))
+    assert not _ids(hass, "button")
+    attrs = {"commands": [], "audio_outputs": ["Speakers", "Headphones"], "audio_inputs": ["Headset"]}
+    hass.states.async_set(entity_id, "0", {**attrs, "mac": "ab:cd:ef:01:02:03"})
+    await hass.async_block_till_done()
+    assert len(_ids(hass, "button")) == 1
+    hass.states.async_set(entity_id, "0", {**attrs, "mac": None})  # e.g. a VPN is up
+    await hass.async_block_till_done()
+    assert entry.data["mac"] == "ab:cd:ef:01:02:03" and len(_ids(hass, "button")) == 1
 
 
 async def test_entities_follow_the_app_settings(hass: HomeAssistant, sent) -> None:

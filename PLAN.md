@@ -66,9 +66,10 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Sensors:** more drives, network adapters and running programs; GPU load for AMD and Intel on Windows; ready-made script examples (Windows updates, services, printers).
 - **Commands:** default microphone, volume of a single program.
 - **Quick panel:** card that starts an own program without Home Assistant.
+- **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples).
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN).
 
 The background service (see Open) is large and gets its own design first.
 

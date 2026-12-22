@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -13,14 +14,19 @@ from homeassistant.util import slugify
 from .const import CAPABILITIES_UNIQUE_ID, MOBILE_APP
 
 
+_MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
+
+
 class PcDevice:
-    def __init__(self, hass: HomeAssistant, mobile: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, mobile: ConfigEntry, known_mac: str | None = None) -> None:
         self.hass = hass
         self.webhook_id: str = mobile.data["webhook_id"]
         self.name: str = mobile.data["device_name"]
         self.device_info = DeviceInfo(identifiers={(MOBILE_APP, mobile.data["device_id"])})
         self.service = f"mobile_app_{slugify(self.name)}"
         self._seen = self._capabilities(self.state)
+        # The sensor loses its attributes while the PC is off, when the address is needed.
+        self.mac = self._mac(self.state) or known_mac
 
     def sensor_id(self, unique_id: str, domain: str = "sensor") -> str | None:
         """Entity id of one of the app's sensors, if HA knows it."""
@@ -45,6 +51,11 @@ class PcDevice:
             tuple(attrs.get(key, ())) for key in ("commands", "audio_outputs", "audio_inputs")
         )
 
+    @staticmethod
+    def _mac(state: State | None) -> str | None:
+        mac = state.attributes.get("mac") if state else None
+        return mac if isinstance(mac, str) and _MAC.fullmatch(mac) else None
+
     @property
     def commands(self) -> set[str]:
         return set(self._seen[0])
@@ -61,7 +72,10 @@ class PcDevice:
         # A removed or unavailable sensor says nothing about the commands: keep the entities.
         if new_state is None or "commands" not in new_state.attributes:
             return False
-        return self._capabilities(new_state) != self._seen
+        return (
+            self._capabilities(new_state) != self._seen
+            or (self._mac(new_state) or self.mac) != self.mac
+        )
 
     async def send(self, message: str, data: dict[str, Any] | None = None) -> None:
         payload: dict[str, Any] = {"message": message}

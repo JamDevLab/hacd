@@ -10,6 +10,7 @@ pub fn capabilities_sensor(
     enabled: &EnabledCommands,
     audio_outputs: &[String],
     audio_inputs: &[String],
+    mac: Option<&str>,
 ) -> Sensor {
     let commands = enabled.messages();
     Sensor::new(
@@ -24,6 +25,7 @@ pub fn capabilities_sensor(
         "commands": commands,
         "audio_outputs": audio_outputs,
         "audio_inputs": audio_inputs,
+        "mac": mac,
         "version": env!("CARGO_PKG_VERSION"),
     }))
 }
@@ -39,7 +41,12 @@ mod tests {
             audio_output: true,
             ..Default::default()
         };
-        let s = capabilities_sensor(&on, &["Speakers".into()], &["Headset".into()]);
+        let s = capabilities_sensor(
+            &on,
+            &["Speakers".into()],
+            &["Headset".into()],
+            Some("ab:cd:ef:01:02:03"),
+        );
         assert_eq!(s.state, json!(2));
         assert_eq!(
             s.attributes["commands"],
@@ -47,6 +54,7 @@ mod tests {
         );
         assert_eq!(s.attributes["audio_outputs"], json!(["Speakers"]));
         assert_eq!(s.attributes["audio_inputs"], json!(["Headset"]));
+        assert_eq!(s.attributes["mac"], json!("ab:cd:ef:01:02:03"));
         assert_eq!(s.unique_id, "hacd_capabilities");
     }
 }

@@ -3,7 +3,7 @@
 use super::OsError;
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::time::Instant;
-use sysinfo::Networks;
+use sysinfo::{MacAddr, Networks};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NetRates {
@@ -85,6 +85,27 @@ fn route_source_ip() -> Option<Ipv4Addr> {
         IpAddr::V4(ip) if !ip.is_unspecified() && !ip.is_loopback() => Some(ip),
         _ => None,
     }
+}
+
+/// Hardware address of the interface the OS uses to reach the outside, for Wake-on-LAN.
+/// `None` without one, e.g. while a VPN tunnel carries the traffic.
+pub fn local_mac() -> Option<String> {
+    let ip = IpAddr::V4(route_source_ip()?);
+    let networks = Networks::new_with_refreshed_list().ok()?;
+    mac_of(
+        ip,
+        networks.values().map(|n| {
+            let ips = n.ip_networks().iter().map(|i| i.addr).collect();
+            (ips, n.mac_address())
+        }),
+    )
+}
+
+fn mac_of(ip: IpAddr, interfaces: impl Iterator<Item = (Vec<IpAddr>, MacAddr)>) -> Option<String> {
+    interfaces
+        .filter(|(ips, mac)| ips.contains(&ip) && !mac.is_unspecified())
+        .map(|(_, mac)| mac.to_string())
+        .next()
 }
 
 /// `sysinfo` counters, summed over all non-loopback interfaces.
@@ -181,6 +202,22 @@ mod tests {
     fn rate_uses_measured_time() {
         assert_eq!(rate_kbps(50_000, 10.0), 5.0);
         assert_eq!(rate_kbps(50_000, 0.2), 0.0);
+    }
+
+    #[test]
+    fn mac_belongs_to_the_interface_with_the_address() {
+        let ip = |n| IpAddr::V4(Ipv4Addr::new(10, 0, 0, n));
+        let list = || {
+            [
+                (vec![ip(1)], MacAddr([1; 6])),
+                (vec![ip(2)], MacAddr([0xab; 6])),
+                (vec![ip(3)], MacAddr::UNSPECIFIED),
+            ]
+            .into_iter()
+        };
+        assert_eq!(mac_of(ip(2), list()).as_deref(), Some("ab:ab:ab:ab:ab:ab"));
+        assert_eq!(mac_of(ip(3), list()), None);
+        assert_eq!(mac_of(ip(4), list()), None);
     }
 
     #[test]

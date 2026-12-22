@@ -8,7 +8,7 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, call
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import CONF_MOBILE_APP_ENTRY, DOMAIN
+from .const import CONF_MAC, CONF_MOBILE_APP_ENTRY, DOMAIN
 from .pc import PcDevice
 
 PLATFORMS = [
@@ -25,10 +25,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     mobile = hass.config_entries.async_get_entry(entry.data[CONF_MOBILE_APP_ENTRY])
     if mobile is None:
         return False
-    pc = PcDevice(hass, mobile)
+    pc = PcDevice(hass, mobile, entry.data.get(CONF_MAC))
     watched = pc.capabilities_entity_id
     if watched is None:
         raise ConfigEntryNotReady("The app has not reported its commands yet")
+    if pc.mac != entry.data.get(CONF_MAC):
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MAC: pc.mac})
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = pc
 
     @callback

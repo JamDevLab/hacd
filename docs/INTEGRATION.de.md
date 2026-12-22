@@ -19,6 +19,7 @@ Nur eingeschaltete Befehle bekommen eine Entität. Die App meldet sie im Diagnos
 | Entität | Befehl |
 |---|---|
 | Buttons: Sperren, Standby, Ruhezustand, Herunterfahren, Neustart, Abmelden, Bildschirme aus und an, Medientasten, Ton stoppen | `command_lock`, `command_sleep`, ... |
+| Button: Einschalten (Wake-on-LAN) | keiner, Home Assistant sendet das Paket selbst |
 | Zahl: Lautstärke | `command_volume` |
 | Schalter: Stumm, Wachhalten | `command_mute` / `command_unmute`, `command_keep_awake` / `command_allow_sleep` |
 | Auswahl: Audioausgabe, Mikrofon | `command_audio_output`, `command_audio_input` |
@@ -27,6 +28,17 @@ Nur eingeschaltete Befehle bekommen eine Entität. Die App meldet sie im Diagnos
 Der Mediaplayer zeigt Titel, Interpret und Zustand aus den Sensoren „Now playing“ (standardmäßig aus, unter Sensoren einschalten), „Volume level“ und „Volume muted“. Ohne sie sendet er die Tasten trotzdem, zeigt aber keinen Zustand.
 
 Lautstärke, Stumm, Wachhalten, Audioausgabe und Mikrofon sind „angenommener Zustand“: Home Assistant zeigt, was es zuletzt gesendet hat, nicht was der PC meldet. Änderst du sie am PC, zieht die Entität nicht nach.
+
+### PC einschalten (Wake-on-LAN)
+
+Der Button erscheint, sobald die App (ab 0.4.1) die MAC-Adresse des PCs gemeldet hat. Home Assistant merkt sie sich, deshalb geht er auch nach einem Neustart von Home Assistant, während der PC aus ist. Du musst dafür keinen Befehl einschalten.
+
+- Wake-on-LAN im BIOS/UEFI und beim Netzwerkadapter im Betriebssystem einschalten.
+- Home Assistant und der PC müssen im selben Netzwerk sein. Das Paket ist ein Broadcast und geht nicht über Router oder VLANs hinweg.
+- Netzwerkkabel verwenden. Über WLAN wachen die meisten PCs nicht auf.
+- Wacht ein Windows-PC aus dem Standby auf, startet aber nach dem Herunterfahren nicht, schalte testweise in den Energieoptionen den „Schnellstart“ aus.
+
+Die Adresse gehört zu dem Adapter, den der PC gerade benutzt. Verdeckt ein VPN sie, bleibt die letzte bekannte erhalten. Das Paket enthält kein Passwort, und Home Assistant bekommt keine Bestätigung; ob der PC gestartet ist, zeigt **Online**.
 
 ### Online und die Werte eines PCs, der weg ist
 
