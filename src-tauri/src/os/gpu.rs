@@ -1,6 +1,6 @@
 //! GPU temperature and load without drivers or services: AMD via sysfs (Linux), NVIDIA via
-//! `nvidia-smi` (Linux and Windows, ships with the driver). Windows PDH counters for other
-//! vendors are not implemented.
+//! `nvidia-smi` (Linux and Windows, ships with the driver), other vendors on Windows via
+//! `gpu_counters` (load only).
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct GpuReading {
@@ -85,9 +85,30 @@ pub(super) fn output_with_timeout(
 pub struct SystemGpu {
     nvidia_missing: bool,
     logged_missing: bool,
+    /// Outer `None`: not tried yet. Inner `None`: this Windows has no GPU counters.
+    #[cfg(windows)]
+    engines: Option<Option<super::gpu_counters::EngineLoad>>,
 }
 
 impl SystemGpu {
+    #[cfg(windows)]
+    fn counters(&mut self) -> Option<GpuReading> {
+        let load = self
+            .engines
+            .get_or_insert_with(super::gpu_counters::EngineLoad::open)
+            .as_mut()?
+            .read()?;
+        Some(GpuReading {
+            temp_c: None,
+            load_percent: Some(load),
+        })
+    }
+
+    #[cfg(not(windows))]
+    fn counters(&mut self) -> Option<GpuReading> {
+        None
+    }
+
     fn nvidia(&mut self) -> Option<GpuReading> {
         if self.nvidia_missing {
             return None;
@@ -145,10 +166,12 @@ fn amd_sysfs() -> Option<GpuReading> {
 
 impl GpuInfo for SystemGpu {
     fn read(&mut self) -> Option<GpuReading> {
-        let r = amd_sysfs().or_else(|| self.nvidia());
+        let r = amd_sysfs()
+            .or_else(|| self.nvidia())
+            .or_else(|| self.counters());
         if r.is_none() && !self.logged_missing {
             self.logged_missing = true;
-            log::info!("no supported GPU found (AMD sysfs or nvidia-smi)");
+            log::info!("no supported GPU found (AMD sysfs, nvidia-smi or Windows counters)");
         }
         r
     }

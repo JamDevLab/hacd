@@ -12,6 +12,7 @@ pub mod cpu_temp;
 pub mod disk;
 pub mod fullscreen;
 pub mod gpu;
+pub mod gpu_counters;
 pub mod hardware;
 pub mod idle;
 pub mod locale;
