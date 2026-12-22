@@ -29,6 +29,8 @@ pub enum CardType {
     Spacer,
     /// Opens the Assist box, no entity.
     Assist,
+    /// Starts one of the user's own PC commands, no entity.
+    Command,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -53,6 +55,9 @@ pub struct Card {
     /// Custom: service data, scalar values only.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub data: Map<String, Value>,
+    /// Command: id of an own PC command. The program itself stays in the command list.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub command: String,
     /// Camera: seconds between reloads.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub interval: u32,
@@ -108,6 +113,7 @@ impl Card {
             icon: String::new(),
             service: String::new(),
             data: Map::new(),
+            command: String::new(),
             interval: 0,
             hours: 0,
             detail: false,
@@ -152,7 +158,7 @@ impl Card {
             CardType::MediaPlayer => d == "media_player",
             CardType::Sensor => d == "sensor" || d == "input_number",
             CardType::Custom => true,
-            CardType::Spacer | CardType::Assist => d.is_empty(),
+            CardType::Spacer | CardType::Assist | CardType::Command => d.is_empty(),
         }
     }
 
@@ -170,7 +176,10 @@ impl Card {
         if !slug(id, 32) {
             return Err(format!("\"{id}\" is not a valid card id."));
         }
-        if matches!(self.kind, CardType::Spacer | CardType::Assist) {
+        if matches!(
+            self.kind,
+            CardType::Spacer | CardType::Assist | CardType::Command
+        ) {
             if !self.entity.is_empty() {
                 return Err("This card type has no entity.".into());
             }
@@ -188,6 +197,9 @@ impl Card {
         }
         if self.label.chars().count() > MAX_TEXT {
             return Err(format!("Label: at most {MAX_TEXT} characters."));
+        }
+        if self.command.len() > crate::actions::MAX_FIELD {
+            return Err("Command id is too long.".into());
         }
         if !self.icon.is_empty() && !slug(&self.icon, MAX_TEXT) {
             return Err("Invalid icon.".into());

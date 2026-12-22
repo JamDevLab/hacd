@@ -1,5 +1,6 @@
 import { domainOf } from "../domainIcons";
 import { customIcons } from "./customIcons";
+import { t } from "../i18n";
 import { isMdi, mdiPath } from "./mdiLazy.svelte";
 import type { Card, CardType, Entity } from "../types";
 
@@ -41,7 +42,7 @@ export const kindsFor = (domain: string): CardType[] => [...(KINDS[domain] ?? ["
 export const sizeOptions = (_type: CardType, columns: number) =>
   ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns);
 
-export const cardName = (card: Card, entity: Entity) => card.label || (card.type === "assist" ? "Assist" : entity.name);
+export const cardName = (card: Card, entity: Entity) => card.label || (card.type === "assist" ? "Assist" : card.type === "command" ? card.command || t.cardTypes.command : entity.name);
 
 /** Card colours (key stored on the card, checked by Rust). `fg` is the text colour on top of `bg`. */
 export const cardColors: Record<string, { bg: string; fg: string }> = {

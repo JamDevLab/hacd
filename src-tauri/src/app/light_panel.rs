@@ -240,12 +240,17 @@ fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
             s.panel_layout
                 .as_ref()
                 .and_then(|l| l.card(id))
-                .inspect(|c| {
-                    if c.kind == panel::CardType::Assist {
-                        super::overlay::open_async(app, super::overlay::Mode::Assist);
-                    }
-                })
-                .and_then(|c| panel::request(c, name, value).ok())
+                .and_then(
+                    |c| match super::panel::run_local(app, c, &s.custom_commands) {
+                        Some(done) => {
+                            if let Err(e) = done {
+                                log::warn!("light panel action failed: {e}");
+                            }
+                            None
+                        }
+                        None => panel::request(c, name, value).ok(),
+                    },
+                )
         };
         if let Some(request) = request {
             let link = state.link.clone();

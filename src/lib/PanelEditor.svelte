@@ -222,6 +222,7 @@
   <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
   <div class="line">
     <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
+    <button type="button" class="secondary" onclick={() => add("", "command")}>{t.addCommand}</button>
     <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
   </div>
 </section>

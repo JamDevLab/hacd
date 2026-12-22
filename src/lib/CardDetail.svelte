@@ -1,5 +1,6 @@
 <script lang="ts">
   // The fields of the card selected in the quick panel editor. Changes go to the editor as patches.
+  import { invoke } from "@tauri-apps/api/core";
   import { mdiArrowDown, mdiArrowUp, mdiClose, mdiContentCopy, mdiDeleteOutline } from "@mdi/js";
   import ChangeRow from "./cards/ChangeRow.svelte";
   import IconPicker from "./cards/IconPicker.svelte";
@@ -36,6 +37,10 @@
   const choices = $derived.by(() => {
     const others = entities.filter((x) => x.entity_id !== c.entity);
     return [...others.filter((x) => x.domain === e.domain), ...others.filter((x) => x.domain !== e.domain)];
+  });
+  let own = $state<string[]>([]);
+  $effect(() => {
+    if (c.type === "command") invoke<{ custom: { id: string }[] }>("get_commands_config").then((r) => (own = r.custom.map((x) => x.id)));
   });
   let search = $state("");
   let changing = $state(false);
@@ -75,7 +80,7 @@
     </ChangeRow>
   {/if}
   {#if c.type !== "spacer"}
-    <label>{t.cardName}<input value={c.label ?? ""} placeholder={c.type === "assist" ? "Assist" : e.name} maxlength="40" oninput={(ev) => onpatch({ label: ev.currentTarget.value })} /></label>
+    <label>{t.cardName}<input value={c.label ?? ""} placeholder={cardName({ ...c, label: "" }, e)} maxlength="40" oninput={(ev) => onpatch({ label: ev.currentTarget.value })} /></label>
   {/if}
   <div class="fields">
     {#if c.entity}
@@ -105,6 +110,14 @@
   {#if c.type === "custom"}
     <label>{t.customService}<input value={c.service ?? ""} placeholder="domain.service" oninput={(ev) => onpatch({ service: ev.currentTarget.value })} /></label>
     <label>{t.customData}<input value={data} placeholder={`{"brightness_pct": 50}`} oninput={(ev) => ondata(ev.currentTarget.value)} /></label>
+  {:else if c.type === "command"}
+    <label>{t.cardCommand}
+      <select value={c.command ?? ""} onchange={(ev) => onpatch({ command: ev.currentTarget.value })}>
+        <option value="" disabled>{t.cardCommandPick}</option>
+        {#each new Set([...own, ...(c.command ? [c.command] : [])]) as id}<option value={id}>{id}</option>{/each}
+      </select>
+    </label>
+    {#if own.length === 0}<p class="hint">{t.cardCommandNone}</p>{/if}
   {:else if c.type === "climate" || c.type === "cover"}
     <label class="check"><input type="checkbox" checked={!!c.detail} onchange={(ev) => onpatch({ detail: ev.currentTarget.checked })} />{c.type === "climate" ? t.climateDetail : t.coverDetail}</label>
     {#if c.type === "cover"}

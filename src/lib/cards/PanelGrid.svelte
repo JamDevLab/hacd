@@ -82,7 +82,7 @@
         <WeatherCard {card} {entity} />
       {:else if card.type === "media_player"}
         <MediaCard {card} {entity} {act} {onpopup} />
-      {:else if card.type === "custom" || card.type === "assist"}
+      {:else if card.type === "custom" || card.type === "assist" || card.type === "command"}
         <CustomCard {card} {entity} {act} />
       {:else}
         <TileCard {card} {entity} {act} {map} {onpopup} />

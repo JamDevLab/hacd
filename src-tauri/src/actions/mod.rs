@@ -283,14 +283,7 @@ pub fn resolve(
             let id = data["id"]
                 .as_str()
                 .ok_or(Rejection::InvalidData("id is missing"))?;
-            allowlist
-                .iter()
-                .find(|c| c.id == id)
-                .map(|c| Action::Run {
-                    program: c.program.clone(),
-                    args: c.args.clone(),
-                })
-                .ok_or(Rejection::NotInAllowlist)
+            own_command(allowlist, id)
         }
         _ => Err(Rejection::Unknown),
     }

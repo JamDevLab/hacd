@@ -68,6 +68,7 @@ fn default(kind: CardType) -> &'static str {
         CardType::Sensor => "chart-line",
         CardType::Button => "gesture-tap-button",
         CardType::Spacer => "",
+        CardType::Command => "console",
         CardType::Assist => "comment-processing-outline",
         CardType::Entity | CardType::Switch | CardType::Custom => "toggle-switch-outline",
     }

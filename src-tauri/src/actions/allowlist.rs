@@ -1,11 +1,12 @@
 //! The user's own commands (edited only in the app) and the rate limit.
 
+use super::{Action, Rejection};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 pub(super) const MAX_ALLOWLIST: usize = 32;
-pub(super) const MAX_FIELD: usize = 512;
+pub const MAX_FIELD: usize = 512;
 /// Same command at most once per this long.
 pub const RATE_LIMIT: Duration = Duration::from_secs(5);
 
@@ -15,6 +16,17 @@ pub struct CustomAction {
     pub id: String,
     pub program: String,
     pub args: Vec<String>,
+}
+
+/// The program and arguments saved under `id`.
+pub fn own_command(list: &[CustomAction], id: &str) -> Result<Action, Rejection> {
+    list.iter()
+        .find(|c| c.id == id)
+        .map(|c| Action::Run {
+            program: c.program.clone(),
+            args: c.args.clone(),
+        })
+        .ok_or(Rejection::NotInAllowlist)
 }
 
 /// Strips surrounding whitespace from ids and programs, so a stray space cannot make an id unmatchable.

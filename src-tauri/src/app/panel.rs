@@ -3,6 +3,7 @@
 use super::AppState;
 use super::notifications::conn_parts;
 use super::util::{lock, require_main};
+use crate::actions::{self, CustomAction};
 use crate::ha::entities::Entity;
 use crate::panel::{self, Card, CardType, PanelLayout};
 use serde_json::Value;
@@ -133,6 +134,26 @@ pub async fn get_media_art(
     Ok(Some(image.data_url()))
 }
 
+/// Cards that act on this PC and call no HA service. `None`: not such a card.
+pub(super) fn run_local(
+    app: &AppHandle,
+    card: &Card,
+    own: &[CustomAction],
+) -> Option<Result<(), String>> {
+    match card.kind {
+        CardType::Assist => {
+            super::overlay::open_async(app, super::overlay::Mode::Assist);
+            Some(Ok(()))
+        }
+        CardType::Command => Some(
+            actions::own_command(own, &card.command)
+                .map_err(|_| format!("There is no own command \"{}\".", card.command))
+                .and_then(|a| crate::os::command::execute(&a).map_err(|e| e.to_string())),
+        ),
+        _ => None,
+    }
+}
+
 /// One click on a saved card. Only the card id, an action name and one value come from the UI.
 #[tauri::command]
 pub async fn panel_action(
@@ -149,9 +170,8 @@ pub async fn panel_action(
             .as_ref()
             .and_then(|l| l.card(&card_id))
             .ok_or("unknown card")?;
-        if card.kind == CardType::Assist {
-            super::overlay::open_async(&app, super::overlay::Mode::Assist);
-            return Ok(());
+        if let Some(done) = run_local(&app, card, &s.custom_commands) {
+            return done;
         }
         panel::request(card, &action, value.as_ref())?
     };

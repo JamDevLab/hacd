@@ -178,3 +178,18 @@ fn spacer_has_no_entity_and_other_cards_need_one() {
     );
     assert_eq!(l.validated().unwrap().cards.len(), 2);
 }
+
+#[test]
+fn command_card_shows_its_id_and_never_calls_a_service() {
+    assert!(new_card("light.desk", Some(CardType::Command), &[]).is_err());
+    let mut c = new_card("", Some(CardType::Command), &[]).unwrap();
+    c.command = "backup".into();
+    assert!(request(&c, "run", None).is_err());
+    let l = PanelLayout {
+        cards: vec![c],
+        ..Default::default()
+    };
+    let card = &light::state(&l, &[], true).cards[0];
+    assert_eq!((card.title.as_str(), card.state.as_str()), ("backup", ""));
+    assert_eq!(card.tap, Some("run"));
+}

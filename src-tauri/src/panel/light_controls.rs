@@ -12,7 +12,7 @@ const MEDIA_OFF: [&str; 4] = ["off", "standby", "unavailable", "unknown"];
 pub fn tap(card: &Card, state: &str, de: bool) -> Option<(&'static str, Option<&'static str>)> {
     use CardType::*;
     let action = match card.kind {
-        Custom => "run",
+        Custom | Command => "run",
         Assist => "open",
         MediaPlayer if MEDIA_OFF.contains(&state) => "on",
         MediaPlayer => "play_pause",
