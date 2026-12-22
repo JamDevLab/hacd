@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 const PORT = 1420; // vite.config.js uses a fixed port
 const BROWSERS = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
   'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
@@ -63,6 +64,8 @@ const DEMO = {
   get_popup_styles: { flyout: { movable: false, resizable: false }, dashboard: { movable: false, resizable: false } },
   get_sensor_targets: { mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], disk_mount: '', network_interface: '' },
   get_sensor_intervals: [60, 10],
+  get_location_config: [false, []],
+  get_script_sensors: [],
   get_search_filter: { mode: 'hide', entities: ['sensor.*_battery', 'update.*'] },
   get_sound_names: ['Default', 'Bell', 'Chime', 'Pop'],
   get_overlay_hotkeys: ['Ctrl+Alt+H', ''], get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
@@ -84,7 +87,7 @@ const mock = (lang) => `
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
     transformCallback: (cb) => { const id = Object.keys(cbs).length + 1; cbs[id] = cb; return id; },
-    invoke: async (cmd, args) => cmd === 'plugin:event|listen' ? ((subs[args.event] ||= []).push(args.handler), 1) : cmd === 'plugin:app|version' ? '0.1.0'
+    invoke: async (cmd, args) => cmd === 'plugin:event|listen' ? ((subs[args.event] ||= []).push(args.handler), 1) : cmd === 'plugin:app|version' ? '${VERSION}'
       : cmd in demo ? demo[cmd] : cmd.startsWith('get_') ? null : undefined,
   };`;
 
@@ -137,7 +140,10 @@ const profile = path.join(ROOT, '.tools', 'chrome-shots');
 fs.mkdirSync(profile, { recursive: true });
 const dbg = 9600 + Math.floor(Math.random() * 300);
 const chrome = spawn(browser, ['--headless=new', `--remote-debugging-port=${dbg}`, `--user-data-dir=${profile}`,
-  '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--disable-gpu', '--hide-scrollbars',
+  ...(process.platform === 'linux' ? ['--ozone-platform=headless'] : []), 'about:blank'],
+  // Chrome 158 hangs on captureScreenshot when it sees the WSLg display.
+  { stdio: 'ignore', env: { ...process.env, DISPLAY: undefined, WAYLAND_DISPLAY: undefined } });
 process.on('exit', () => { chrome.kill(); vite.kill(); });
 
 try {

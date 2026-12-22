@@ -28,6 +28,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 <p align="center">
   <img src="docs/screenshots/en/quick-panel-settings.png" width="420" alt="Quick panel settings page with the card editor">
+  <img src="docs/screenshots/en/light-panel.png" width="200" alt="Light quick panel, a native window (experimental)">
   <img src="docs/screenshots/en/overlay.png" width="420" alt="Search overlay">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Notification with action buttons">
 </p>

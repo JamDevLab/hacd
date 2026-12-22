@@ -135,7 +135,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(PROFILE, { recursive: true });
 const port = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${PROFILE}`,
-  '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--disable-gpu', '--hide-scrollbars',
+  ...(process.platform === 'linux' ? ['--ozone-platform=headless'] : []), 'about:blank'],
+  // Chrome 158 hangs on captureScreenshot when it sees the WSLg display.
+  { stdio: 'ignore', env: { ...process.env, DISPLAY: undefined, WAYLAND_DISPLAY: undefined } });
 process.on('exit', () => chrome.kill());
 try {
   let targets;
