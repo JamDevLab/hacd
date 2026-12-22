@@ -38,9 +38,12 @@ class PcDevice:
         return self.hass.states.get(entity_id) if entity_id else None
 
     @staticmethod
-    def _capabilities(state: State | None) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    def _capabilities(state: State | None) -> tuple[tuple[str, ...], ...]:
         attrs = state.attributes if state else {}
-        return tuple(attrs.get("commands", ())), tuple(attrs.get("audio_outputs", ()))
+        # Apps before 0.4.1 do not send every list.
+        return tuple(
+            tuple(attrs.get(key, ())) for key in ("commands", "audio_outputs", "audio_inputs")
+        )
 
     @property
     def commands(self) -> set[str]:
@@ -49,6 +52,10 @@ class PcDevice:
     @property
     def audio_outputs(self) -> list[str]:
         return list(self._seen[1])
+
+    @property
+    def audio_inputs(self) -> list[str]:
+        return list(self._seen[2])
 
     def capabilities_differ(self, new_state: State | None) -> bool:
         # A removed or unavailable sensor says nothing about the commands: keep the entities.

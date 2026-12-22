@@ -91,7 +91,9 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::Speak { .. }
         | Action::KeepAwake
         | Action::AllowSleep
-        | Action::AudioOutput(_) => unreachable_run(),
+        | Action::AudioOutput(_)
+        | Action::AudioInput(_)
+        | Action::AppVolume { .. } => unreachable_run(),
     }
 }
 
@@ -133,7 +135,9 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::Speak { .. }
         | Action::KeepAwake
         | Action::AllowSleep
-        | Action::AudioOutput(_) => unreachable_run(),
+        | Action::AudioOutput(_)
+        | Action::AudioInput(_)
+        | Action::AppVolume { .. } => unreachable_run(),
     }
 }
 

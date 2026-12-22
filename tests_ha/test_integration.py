@@ -21,6 +21,7 @@ COMMANDS = [
     "command_mute",
     "command_unmute",
     "command_audio_output",
+    "command_audio_input",
 ]
 
 
@@ -49,13 +50,15 @@ def _mobile(hass: HomeAssistant, app_id: str = "de.jamdevlab.hacompanion") -> Mo
     return entry
 
 
-def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "Headphones")):
+def _capabilities(hass: HomeAssistant, commands=COMMANDS, outputs=("Speakers", "Headphones"), inputs=("Headset",)):
     reg = er.async_get(hass)
     entity = reg.async_get_or_create(
         "sensor", "mobile_app", f"{WEBHOOK}_hacd_capabilities", suggested_object_id="desk_pc_hacd_commands"
     )
     hass.states.async_set(
-        entity.entity_id, str(len(commands)), {"commands": commands, "audio_outputs": list(outputs)}
+        entity.entity_id,
+        str(len(commands)),
+        {"commands": commands, "audio_outputs": list(outputs), "audio_inputs": list(inputs)},
     )
     return entity.entity_id
 
@@ -94,7 +97,7 @@ async def test_only_enabled_commands_get_entities(hass: HomeAssistant, sent) -> 
     await _setup(hass, _mobile(hass))
     assert len(_ids(hass, "button")) == 1  # lock only
     assert len(_ids(hass, "number")) == 1
-    assert len(_ids(hass, "select")) == 1
+    assert len(_ids(hass, "select")) == 2
     assert len(_ids(hass, "switch")) == 1  # mute (keep awake is off)
 
 
@@ -107,13 +110,17 @@ async def test_buttons_and_controls_call_notify(hass: HomeAssistant, sent) -> No
     )
     await hass.services.async_call(
         "select", "select_option",
-        {"entity_id": next(iter(_ids(hass, "select"))), "option": "Headphones"}, blocking=True,
+        {"entity_id": "select.desk_pc_audio_output", "option": "Headphones"}, blocking=True,
+    )
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": "select.desk_pc_microphone", "option": "Headset"}, blocking=True
     )
     await hass.services.async_call("switch", "turn_on", {"entity_id": next(iter(_ids(hass, "switch")))}, blocking=True)
     assert [c.data for c in sent] == [
         {"message": "command_lock"},
         {"message": "command_volume", "data": {"level": 30}},
         {"message": "command_audio_output", "data": {"name": "Headphones"}},
+        {"message": "command_audio_input", "data": {"name": "Headset"}},
         {"message": "command_mute"},
     ]
 

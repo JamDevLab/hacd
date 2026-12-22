@@ -68,6 +68,9 @@
     "select": {
       "audio_output": {
         "name": "Audioausgabe"
+      },
+      "audio_input": {
+        "name": "Mikrofon"
       }
     },
     "switch": {

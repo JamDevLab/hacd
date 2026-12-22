@@ -25,15 +25,17 @@ impl Processes for SystemProcesses {
     }
 }
 
-/// Upper and lower case and `.exe` do not matter. Linux cuts process names at 15 bytes.
+/// Upper and lower case and `.exe` do not matter when a program is named.
+pub fn base_name(name: &str) -> String {
+    let name = name.trim().to_lowercase();
+    name.strip_suffix(".exe").unwrap_or(&name).to_string()
+}
+
+/// Linux cuts process names at 15 bytes.
 pub fn is_running(wanted: &str, names: &BTreeSet<String>) -> bool {
-    let base = |s: &str| {
-        let s = s.to_lowercase();
-        s.strip_suffix(".exe").unwrap_or(&s).to_string()
-    };
-    let wanted = base(wanted);
+    let wanted = base_name(wanted);
     names.iter().any(|n| {
-        let n = base(n);
+        let n = base_name(n);
         n == wanted || (n.len() == 15 && wanted.starts_with(&n) && cfg!(target_os = "linux"))
     })
 }

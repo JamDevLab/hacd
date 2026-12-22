@@ -31,6 +31,8 @@
     { key: "resend_sensors", label: t.builtins.resendSensors, message: "command_resend_sensors" },
     { key: "sound", label: t.builtins.sound, message: "command_play_sound", more: "command_stop_sound, command_tts" },
     { key: "audio_output", label: t.builtins.audioOutput, message: "command_audio_output" },
+    { key: "audio_input", label: t.builtins.audioInput, message: "command_audio_input" },
+    { key: "app_volume", label: t.builtins.appVolume, message: "command_app_volume" },
     { key: "keep_awake", label: t.builtins.keepAwake, message: "command_keep_awake", more: "_allow_sleep" },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url" },
   ];

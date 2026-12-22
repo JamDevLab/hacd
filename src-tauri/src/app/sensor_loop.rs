@@ -10,6 +10,7 @@ use crate::ha::webhook::{
 };
 use crate::ha::ws::resumed_from_sleep;
 use crate::os;
+use crate::os::audio_devices::Direction;
 use crate::os::wifi::{SystemWifi, WifiInfo};
 use crate::sensors::capabilities::capabilities_sensor;
 use crate::sensors::home;
@@ -36,6 +37,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
     let mut outputs: Vec<String> = Vec::new();
+    let mut inputs: Vec<String> = Vec::new();
     let mut sent_home: Option<bool> = None;
     let mut last_location = None;
     loop {
@@ -100,14 +102,11 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             }
             built.extend(external_ip.map(|(ip, _)| probes::external_ip_sensor(ip)));
         }
-        if slow && commands.audio_output {
-            outputs = tauri::async_runtime::spawn_blocking(os::audio_output::list)
-                .await
-                .ok()
-                .and_then(Result::ok)
-                .unwrap_or_default();
+        if slow {
+            outputs = audio_devices(commands.audio_output, Direction::Output).await;
+            inputs = audio_devices(commands.audio_input, Direction::Input).await;
         }
-        built.push(capabilities_sensor(&commands, &outputs));
+        built.push(capabilities_sensor(&commands, &outputs, &inputs));
         let at_home = match &location {
             Some(home_wifi) if slow => read_home(&client, home_wifi).await,
             _ => None,
@@ -238,4 +237,16 @@ async fn read_home(client: &HaClient, home_wifi: &[String]) -> Option<bool> {
         home_wifi,
         &addresses,
     )
+}
+
+/// Names for the integration's selection. Not asked for while the command is off.
+async fn audio_devices(on: bool, direction: Direction) -> Vec<String> {
+    if !on {
+        return Vec::new();
+    }
+    tauri::async_runtime::spawn_blocking(move || os::audio_devices::list(direction))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default()
 }

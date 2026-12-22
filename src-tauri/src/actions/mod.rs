@@ -5,16 +5,13 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::HashMap;
-use std::time::{Duration, Instant};
 use thiserror::Error;
 
+mod allowlist;
+pub use allowlist::*;
+
 const MAX_URL_LEN: usize = 500; // push.rs cuts fields at 512, so longer input was truncated
-const MAX_ALLOWLIST: usize = 32;
 const MAX_DEVICE_NAME: usize = 128;
-const MAX_FIELD: usize = 512;
-/// Same command at most once per this long.
-pub const RATE_LIMIT: Duration = Duration::from_secs(5);
 
 /// Which built-in commands the user switched on. All off by default.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
@@ -36,12 +33,14 @@ pub struct EnabledCommands {
     pub sound: bool,
     pub keep_awake: bool,
     pub audio_output: bool,
+    pub audio_input: bool,
+    pub app_volume: bool,
 }
 
 impl EnabledCommands {
     /// The `command_*` messages HA may send now, for the integration to build its entities.
     pub fn messages(&self) -> Vec<&'static str> {
-        let groups: [(bool, &[&'static str]); 15] = [
+        let groups: [(bool, &[&'static str]); 17] = [
             (self.lock, &["command_lock"]),
             (self.sleep, &["command_sleep"]),
             (self.shutdown, &["command_shutdown"]),
@@ -74,6 +73,8 @@ impl EnabledCommands {
                 &["command_keep_awake", "command_allow_sleep"],
             ),
             (self.audio_output, &["command_audio_output"]),
+            (self.audio_input, &["command_audio_input"]),
+            (self.app_volume, &["command_app_volume"]),
         ];
         groups
             .iter()
@@ -81,14 +82,6 @@ impl EnabledCommands {
             .flat_map(|(_, names)| names.iter().copied())
             .collect()
     }
-}
-
-/// A user-defined program HA can start by id. Program and args are never taken from HA.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-pub struct CustomAction {
-    pub id: String,
-    pub program: String,
-    pub args: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -129,6 +122,13 @@ pub enum Action {
     AllowSleep,
     /// Make the output device whose name matches the default.
     AudioOutput(String),
+    /// The same for the microphone.
+    AudioInput(String),
+    /// Volume of one running program. The name is only compared with the running ones.
+    AppVolume {
+        name: String,
+        level: u8,
+    },
     OpenUrl(String),
     Run {
         program: String,
@@ -149,6 +149,7 @@ impl Action {
             self,
             Action::Media(_)
                 | Action::SetVolume(_)
+                | Action::AppVolume { .. }
                 | Action::Mute
                 | Action::Unmute
                 | Action::PlaySound(_)
@@ -210,13 +211,22 @@ pub fn resolve(
             if !enabled.audio_output {
                 return Err(Rejection::Disabled);
             }
-            let name = data["name"]
-                .as_str()
-                .map(str::trim)
-                .filter(|n| !n.is_empty() && n.len() <= MAX_DEVICE_NAME)
-                .filter(|n| !n.chars().any(char::is_control))
-                .ok_or(Rejection::InvalidData("name is missing or too long"))?;
-            Ok(Action::AudioOutput(name.into()))
+            Ok(Action::AudioOutput(plain_name(data)?))
+        }
+        "command_audio_input" => {
+            if !enabled.audio_input {
+                return Err(Rejection::Disabled);
+            }
+            Ok(Action::AudioInput(plain_name(data)?))
+        }
+        "command_app_volume" => {
+            if !enabled.app_volume {
+                return Err(Rejection::Disabled);
+            }
+            Ok(Action::AppVolume {
+                name: plain_name(data)?,
+                level: level(data)?,
+            })
         }
         "command_stop_sound" => on(enabled.sound, Action::StopSound),
         "command_play_sound" => {
@@ -250,15 +260,7 @@ pub fn resolve(
             if !enabled.volume {
                 return Err(Rejection::Disabled);
             }
-            // Only a JSON integer: no strings, no fractions.
-            let level =
-                data["level"]
-                    .as_u64()
-                    .filter(|l| *l <= 100)
-                    .ok_or(Rejection::InvalidData(
-                        "level must be an integer from 0 to 100",
-                    ))?;
-            Ok(Action::SetVolume(level as u8))
+            Ok(Action::SetVolume(level(data)?))
         }
         "command_open_url" => {
             if !enabled.open_url {
@@ -294,6 +296,28 @@ pub fn resolve(
     }
 }
 
+/// Only a JSON integer: no strings, no fractions.
+fn level(data: &Value) -> Result<u8, Rejection> {
+    data["level"]
+        .as_u64()
+        .filter(|l| *l <= 100)
+        .map(|l| l as u8)
+        .ok_or(Rejection::InvalidData(
+            "level must be an integer from 0 to 100",
+        ))
+}
+
+/// A device or program name, only ever compared with the names the OS lists.
+fn plain_name(data: &Value) -> Result<String, Rejection> {
+    data["name"]
+        .as_str()
+        .map(str::trim)
+        .filter(|n| !n.is_empty() && n.len() <= MAX_DEVICE_NAME)
+        .filter(|n| !n.chars().any(char::is_control))
+        .map(Into::into)
+        .ok_or(Rejection::InvalidData("name is missing or too long"))
+}
+
 /// An optional short identifier such as `tts.piper` or `de-DE`.
 fn name_field(data: &Value, key: &str, error: &'static str) -> Result<Option<String>, Rejection> {
     let valid = |s: &&str| {
@@ -308,61 +332,6 @@ fn name_field(data: &Value, key: &str, error: &'static str) -> Result<Option<Str
             .filter(valid)
             .map(|s| Some(s.into()))
             .ok_or(Rejection::InvalidData(error)),
-    }
-}
-
-/// Strips surrounding whitespace from ids and programs, so a stray space cannot make an id unmatchable.
-pub fn trimmed(list: Vec<CustomAction>) -> Vec<CustomAction> {
-    list.into_iter()
-        .map(|c| CustomAction {
-            id: c.id.trim().into(),
-            program: c.program.trim().into(),
-            args: c.args,
-        })
-        .collect()
-}
-
-/// Checks the allowlist before it is saved: no empty or duplicate ids, sane sizes.
-pub fn validate_allowlist(list: &[CustomAction]) -> Result<(), String> {
-    if list.len() > MAX_ALLOWLIST {
-        return Err(format!("At most {MAX_ALLOWLIST} custom commands."));
-    }
-    for (i, c) in list.iter().enumerate() {
-        if c.id.trim().is_empty() || c.program.trim().is_empty() {
-            return Err("Every custom command needs an id and a program.".into());
-        }
-        let too_long = c.id.len() > MAX_FIELD
-            || c.program.len() > MAX_FIELD
-            || c.args.iter().any(|a| a.len() > MAX_FIELD);
-        if too_long {
-            return Err(format!(
-                "Custom command \"{}\" has a field that is too long.",
-                c.id
-            ));
-        }
-        if list[..i].iter().any(|o| o.id == c.id) {
-            return Err(format!("Duplicate custom command id \"{}\".", c.id));
-        }
-    }
-    Ok(())
-}
-
-/// Allows the same command only once per [`RATE_LIMIT`]. Time is passed in for tests.
-#[derive(Default)]
-pub struct RateLimiter {
-    last: HashMap<String, Instant>,
-}
-
-impl RateLimiter {
-    /// True (and remembers `now`) if `key` has not run within the limit.
-    pub fn allow(&mut self, key: &str, now: Instant) -> bool {
-        if let Some(prev) = self.last.get(key)
-            && now.saturating_duration_since(*prev) < RATE_LIMIT
-        {
-            return false;
-        }
-        self.last.insert(key.to_string(), now);
-        true
     }
 }
 

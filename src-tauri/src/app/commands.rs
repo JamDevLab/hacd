@@ -8,6 +8,7 @@ use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
 use crate::ha::tts;
 use crate::ha::webhook::command_result_body;
 use crate::os;
+use crate::os::audio_devices::Direction;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Mutex;
@@ -146,10 +147,14 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
             let on = action == Action::KeepAwake;
             return os::awake::set(on).map_err(|e| e.to_string());
         }
-        Action::AudioOutput(name) => {
-            let name = name.clone();
-            return tauri::async_runtime::spawn_blocking(move || {
-                os::audio_output::set_default(&name)
+        Action::AudioOutput(_) | Action::AudioInput(_) | Action::AppVolume { .. } => {
+            return tauri::async_runtime::spawn_blocking(move || match &action {
+                Action::AudioInput(name) => os::audio_devices::set_default(Direction::Input, name),
+                Action::AppVolume { name, level } => os::app_volume::set(name, *level),
+                Action::AudioOutput(name) => {
+                    os::audio_devices::set_default(Direction::Output, name)
+                }
+                _ => Ok(()),
             })
             .await
             .map_err(|e| e.to_string())?

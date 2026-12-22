@@ -1,8 +1,9 @@
 //! OS capabilities behind small traits, so `sensors` and `app` can be tested with mocks.
 //! `cfg(target_os)` is only allowed inside `os/`.
 
+pub mod app_volume;
 pub mod audio;
-pub mod audio_output;
+pub mod audio_devices;
 pub mod awake;
 pub mod battery;
 pub mod capture;

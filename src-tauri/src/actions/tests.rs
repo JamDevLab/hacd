@@ -1,5 +1,6 @@
 use super::*;
 use serde_json::json;
+use std::time::{Duration, Instant};
 
 fn all_on() -> EnabledCommands {
     EnabledCommands {
@@ -19,6 +20,8 @@ fn all_on() -> EnabledCommands {
         sound: true,
         keep_awake: true,
         audio_output: true,
+        audio_input: true,
+        app_volume: true,
     }
 }
 
@@ -91,6 +94,8 @@ fn everything_is_disabled_by_default() {
         "command_keep_awake",
         "command_allow_sleep",
         "command_audio_output",
+        "command_audio_input",
+        "command_app_volume",
     ] {
         let data = json!({"level": 5, "url": "https://example.org", "name": "Speakers"});
         assert_eq!(
@@ -411,4 +416,37 @@ fn audio_output_needs_a_plain_name() {
             Err(Rejection::InvalidData(_))
         ));
     }
+}
+
+#[test]
+fn app_volume_needs_a_name_and_a_level() {
+    assert_eq!(
+        run(
+            "command_app_volume",
+            json!({"name": "Spotify", "level": 30})
+        ),
+        Ok(Action::AppVolume {
+            name: "Spotify".into(),
+            level: 30
+        })
+    );
+    for data in [
+        json!({"name": "Spotify"}),
+        json!({"level": 30}),
+        json!({"name": "Spotify", "level": 101}),
+        json!({"name": "Spotify", "level": "30"}),
+    ] {
+        assert!(matches!(
+            run("command_app_volume", data),
+            Err(Rejection::InvalidData(_))
+        ));
+    }
+}
+
+#[test]
+fn audio_input_takes_a_device_name() {
+    assert_eq!(
+        run("command_audio_input", json!({"name": "Headset"})),
+        Ok(Action::AudioInput("Headset".into()))
+    );
 }

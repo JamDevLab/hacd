@@ -6,7 +6,11 @@ use serde_json::json;
 
 pub const CAPABILITIES_ID: &str = "hacd_capabilities";
 
-pub fn capabilities_sensor(enabled: &EnabledCommands, audio_outputs: &[String]) -> Sensor {
+pub fn capabilities_sensor(
+    enabled: &EnabledCommands,
+    audio_outputs: &[String],
+    audio_inputs: &[String],
+) -> Sensor {
     let commands = enabled.messages();
     Sensor::new(
         SensorType::Sensor,
@@ -19,6 +23,7 @@ pub fn capabilities_sensor(enabled: &EnabledCommands, audio_outputs: &[String]) 
     .attributes(json!({
         "commands": commands,
         "audio_outputs": audio_outputs,
+        "audio_inputs": audio_inputs,
         "version": env!("CARGO_PKG_VERSION"),
     }))
 }
@@ -34,13 +39,14 @@ mod tests {
             audio_output: true,
             ..Default::default()
         };
-        let s = capabilities_sensor(&on, &["Speakers".into()]);
+        let s = capabilities_sensor(&on, &["Speakers".into()], &["Headset".into()]);
         assert_eq!(s.state, json!(2));
         assert_eq!(
             s.attributes["commands"],
             json!(["command_lock", "command_audio_output"])
         );
         assert_eq!(s.attributes["audio_outputs"], json!(["Speakers"]));
+        assert_eq!(s.attributes["audio_inputs"], json!(["Headset"]));
         assert_eq!(s.unique_id, "hacd_capabilities");
     }
 }

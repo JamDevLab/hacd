@@ -1,4 +1,4 @@
-"""Pick the default audio output."""
+"""Pick the default audio output and microphone."""
 
 from __future__ import annotations
 
@@ -11,16 +11,17 @@ from .const import DOMAIN
 from .entity import HacdEntity
 
 
-class AudioOutput(HacdEntity, SelectEntity):
+class AudioDevice(HacdEntity, SelectEntity):
     _attr_assumed_state = True
 
-    def __init__(self, pc) -> None:
-        super().__init__(pc, "audio_output")
-        self._attr_options = pc.audio_outputs
+    def __init__(self, pc, key: str, options: list[str]) -> None:
+        super().__init__(pc, key)
+        self._command = f"command_{key}"
+        self._attr_options = options
         self._attr_current_option = None
 
     async def async_select_option(self, option: str) -> None:
-        await self.pc.send("command_audio_output", {"name": option})
+        await self.pc.send(self._command, {"name": option})
         self._attr_current_option = option
         self.async_write_ha_state()
 
@@ -29,5 +30,9 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback
 ) -> None:
     pc = hass.data[DOMAIN][entry.entry_id]
-    if "command_audio_output" in pc.commands and pc.audio_outputs:
-        add([AudioOutput(pc)])
+    devices = {"audio_output": pc.audio_outputs, "audio_input": pc.audio_inputs}
+    add(
+        AudioDevice(pc, key, options)
+        for key, options in devices.items()
+        if f"command_{key}" in pc.commands and options
+    )
