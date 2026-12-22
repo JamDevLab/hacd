@@ -1,6 +1,7 @@
 //! Tauri glue: tray, windows, IPC commands, sensor loop and push channel. Logic lives in
 //! `ha`, `sensors` and `os`; this file only wires them together.
 
+mod backup;
 mod commands;
 mod connect;
 mod dashboard;
@@ -157,6 +158,9 @@ pub fn run() {
             map::get_person_avatar,
             map::get_map_tiles,
             reset::reset_settings,
+            backup::export_settings,
+            backup::check_backup,
+            backup::restore_settings,
             ui_commands::set_tray_icon,
             ui_commands::set_autostart,
             updater::check_for_updates,

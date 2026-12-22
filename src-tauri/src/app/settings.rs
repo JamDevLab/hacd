@@ -280,7 +280,7 @@ impl Settings {
 }
 
 /// No secrets are stored here, but other users have no business reading the paths and URLs.
-fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
+pub(super) fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
 
     let mut opts = std::fs::OpenOptions::new();

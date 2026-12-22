@@ -21,7 +21,7 @@ const DEBOUNCE: Duration = Duration::from_millis(500);
 
 /// Every `keys` must parse, be unique (also against the overlay key) and point at a supported
 /// entity domain. An empty overlay key means off.
-fn validate(hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
+pub(super) fn validate(hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
     let mut seen = HashSet::new();
     if !overlay.is_empty() {
         let shortcut: Shortcut = overlay

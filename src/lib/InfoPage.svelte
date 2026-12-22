@@ -2,6 +2,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import BackupCard from "./BackupCard.svelte";
   import { t } from "./i18n";
   import type { UpdateStatus } from "./types";
 
@@ -70,6 +71,8 @@
   {/if}
   {#if installError}<p class="error-text" role="alert">{installError}</p>{/if}
 </section>
+
+<BackupCard />
 
 <section class="card" aria-label={t.resetAll}>
   <p>{t.resetAllHint}</p>
