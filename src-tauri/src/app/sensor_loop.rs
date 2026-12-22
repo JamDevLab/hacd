@@ -31,7 +31,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut regs = Registrations::default();
     let mut last_slow: Option<Instant> = None;
     let mut last_toggles = SensorToggles::default();
-    let mut last_pick = (String::new(), String::new());
+    let mut last_pick = Default::default();
     let mut last_ok = true;
     let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
@@ -44,7 +44,11 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             let s = lock(&state.settings);
             (
                 s.sensors.clone(),
-                (s.disk_mount.clone(), s.network_interface.clone()),
+                (
+                    s.disk_mount.clone(),
+                    s.network_interface.clone(),
+                    s.extra_sensors.clone(),
+                ),
                 Duration::from_secs(u64::from(s.sensor_interval_secs)),
                 Duration::from_secs(u64::from(s.sensor_fast_interval_secs)),
                 s.script_sensors.clone(),
@@ -67,7 +71,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         let on_read = on.clone();
         let pick_read = pick.clone();
         let read = tauri::async_runtime::spawn_blocking(move || {
-            src.select(&pick_read.0, &pick_read.1);
+            src.select(&pick_read.0, &pick_read.1, &pick_read.2);
             let built = src.collect(&on_read, slow);
             (src, built)
         })
@@ -112,11 +116,11 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             last_slow = Some(Instant::now());
         }
         last_toggles = on.clone();
-        last_pick = pick;
+        last_pick = pick.clone();
         last_location = location;
 
         let result = async {
-            for s in regs.plan(&built, &on) {
+            for s in regs.plan(&built, &on, &pick.2) {
                 client
                     .webhook(&webhook_id, &register_sensor_body(&s))
                     .await?;

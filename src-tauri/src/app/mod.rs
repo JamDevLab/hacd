@@ -204,6 +204,8 @@ pub fn run() {
             connect::discover_ha,
             script_sensors::get_script_sensors,
             script_sensors::set_script_sensors,
+            script_sensors::get_extra_sensors,
+            script_sensors::set_extra_sensors,
             connect::login_with_browser,
             panel::get_media_art,
             panel::get_sensor_history,

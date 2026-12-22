@@ -1,8 +1,14 @@
-//! IPC for the script sensor list (settings window only).
+//! IPC for the sensors the user adds: own programs, drives, interfaces (settings window only).
 
 use super::AppState;
 use super::util::{lock, require_main};
+use crate::os::{
+    self,
+    process::{Processes, SystemProcesses},
+};
+use crate::sensors::extra::ExtraSensors;
 use crate::sensors::script::{ScriptSensor, check_all};
+use std::collections::BTreeSet;
 use tauri::State;
 
 #[tauri::command]
@@ -20,6 +26,44 @@ pub fn set_script_sensors(
     check_all(&list)?;
     let mut s = lock(&state.settings);
     s.script_sensors = list;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))?;
+    state.sensor_wake.notify_one();
+    Ok(())
+}
+
+/// The chosen targets and what this PC offers right now.
+#[derive(serde::Serialize)]
+pub struct ExtraConfig {
+    chosen: ExtraSensors,
+    mounts: Vec<String>,
+    interfaces: Vec<String>,
+    programs: BTreeSet<String>,
+}
+
+#[tauri::command]
+pub async fn get_extra_sensors(state: State<'_, AppState>) -> Result<ExtraConfig, String> {
+    let chosen = lock(&state.settings).extra_sensors.clone();
+    tauri::async_runtime::spawn_blocking(|| ExtraConfig {
+        chosen,
+        mounts: os::disk::list_mounts(),
+        interfaces: os::network::list_interfaces(),
+        programs: SystemProcesses.names(),
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn set_extra_sensors(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    chosen: ExtraSensors,
+) -> Result<(), String> {
+    require_main(&window)?;
+    chosen.check()?;
+    let mut s = lock(&state.settings);
+    s.extra_sensors = chosen;
     s.save(&state.settings_path)
         .map_err(|e| format!("could not save settings: {e}"))?;
     state.sensor_wake.notify_one();

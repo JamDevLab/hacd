@@ -183,6 +183,9 @@ pub struct Settings {
     /// Interface of the network rate sensors; empty = all non-loopback interfaces summed.
     #[serde(default)]
     pub network_interface: String,
+    /// More drives, interfaces and programs; see `sensors::extra`.
+    #[serde(default)]
+    pub extra_sensors: crate::sensors::extra::ExtraSensors,
     /// Seconds between sensor rounds (all sensors).
     #[serde(default = "default_sensor_interval")]
     pub sensor_interval_secs: u32,
@@ -401,6 +404,7 @@ mod tests {
             allow_external_images: true,
             disk_mount: "/mnt/data".into(),
             network_interface: "eth0".into(),
+            extra_sensors: Default::default(),
             sensor_interval_secs: 60,
             script_sensors: vec![],
             sensor_fast_interval_secs: 10,

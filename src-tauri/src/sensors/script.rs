@@ -87,7 +87,7 @@ pub fn check_all(list: &[ScriptSensor]) -> Result<(), String> {
 
 /// Sensor fields are `&'static str`; the few names and units a user types are kept for the whole run.
 // shortcut: never freed. At most 20 scripts x a few edits per session; upgrade if the Sensor type gets owned strings.
-fn intern(s: &str) -> &'static str {
+pub(super) fn intern(s: &str) -> &'static str {
     static POOL: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
     let mut pool = POOL
         .get_or_init(Default::default)

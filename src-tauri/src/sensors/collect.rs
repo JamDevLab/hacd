@@ -5,6 +5,7 @@ use super::desktop::{
     active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
     volume_sensors,
 };
+use super::extra::{ExtraSensors, disk_sensors, interface_sensors, process_sensor};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
 use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
@@ -24,6 +25,7 @@ use crate::os::media::{NowPlaying, SystemMedia};
 use crate::os::monitor::{MonitorPower, SystemMonitor};
 use crate::os::network::{NetworkInfo, SysinfoNetwork};
 use crate::os::presence::{Presence, SystemPresence};
+use crate::os::process::{Processes, SystemProcesses};
 use crate::os::session::{Session, SystemSession};
 use crate::os::wifi::{SystemWifi, WifiInfo};
 use crate::os::window::{ActiveWindow, SystemWindow};
@@ -46,6 +48,8 @@ pub struct Sources {
     pub window: Box<dyn ActiveWindow>,
     pub audio: Box<dyn Audio>,
     pub media: Box<dyn NowPlaying>,
+    pub processes: Box<dyn Processes>,
+    pub extra: ExtraSensors,
 }
 
 impl Sources {
@@ -66,11 +70,14 @@ impl Sources {
             window: Box::new(SystemWindow),
             audio: Box::new(SystemAudio),
             media: Box::new(SystemMedia),
+            processes: Box::new(SystemProcesses),
+            extra: ExtraSensors::default(),
         })
     }
 
     /// Which disk and interface to read; empty = defaults (system drive, all interfaces).
-    pub fn select(&mut self, disk_mount: &str, interface: &str) {
+    pub fn select(&mut self, disk_mount: &str, interface: &str, extra: &ExtraSensors) {
+        self.extra = extra.clone();
         self.disk.select(disk_mount);
         self.network.select(interface);
     }
@@ -80,6 +87,8 @@ impl Sources {
     pub fn collect(&mut self, on: &SensorToggles, slow: bool) -> Vec<Sensor> {
         let wants = |ids: &[&str]| ids.iter().any(|id| on.is_on(id));
         let mut out = Vec::new();
+        // Switched on by being in the list, not by a toggle.
+        let mut extras = Vec::new();
         if slow {
             if wants(&["cpu_usage", "memory_usage", "last_boot"]) {
                 out.extend(system_sensors(&self.system.read()));
@@ -101,8 +110,22 @@ impl Sources {
             if wants(&["local_ip"]) {
                 out.extend(self.network.local_ipv4().map(local_ip_sensor));
             }
-            if wants(&["network_received", "network_sent"]) {
-                out.extend(self.network.rates().iter().flat_map(rate_sensors));
+            if wants(&["network_received", "network_sent"]) || !self.extra.interfaces.is_empty() {
+                let (selected, extra) = self.network.rates(&self.extra.interfaces);
+                out.extend(rate_sensors(&selected));
+                for (name, rates) in self.extra.interfaces.iter().zip(extra) {
+                    extras.extend(interface_sensors(name, rates));
+                }
+            }
+            if !self.extra.disks.is_empty() {
+                let readings = self.disk.mounts(&self.extra.disks);
+                let disks = self.extra.disks.iter().zip(readings);
+                extras.extend(disks.map(|(mount, d)| disk_sensors(mount, d)));
+            }
+            if !self.extra.processes.is_empty() {
+                let running = self.processes.names();
+                let programs = self.extra.processes.iter();
+                extras.extend(programs.map(|p| process_sensor(p, &running)));
             }
             if wants(&["vpn_active"]) {
                 out.push(vpn_sensor(self.network.vpn_active()));
@@ -164,6 +187,7 @@ impl Sources {
             out.push(now_playing_sensor(m.as_ref()));
         }
         out.retain(|s| on.is_on(s.unique_id));
+        out.extend(extras);
         out
     }
 
@@ -194,6 +218,7 @@ mod tests {
     use crate::os::monitor::MockMonitor;
     use crate::os::network::{MockNetwork, NetRates};
     use crate::os::presence::MockPresence;
+    use crate::os::process::MockProcesses;
     use crate::os::session::MockSession;
     use crate::os::wifi::{MockWifi, WifiReading};
     use crate::os::window::{MockWindow, WindowInfo};
@@ -228,10 +253,10 @@ mod tests {
             }))),
             network: Box::new(MockNetwork {
                 ip: Some([10, 0, 0, 2].into()),
-                rates: Some(NetRates {
+                rates: NetRates {
                     received_kbps: 1.0,
                     sent_kbps: 2.0,
-                }),
+                },
                 vpn: false,
             }),
             wifi: Box::new(MockWifi(Some(WifiReading {
@@ -254,6 +279,8 @@ mod tests {
                 muted: false,
             }))),
             media: Box::new(MockMedia(Some(None))),
+            processes: Box::new(MockProcesses(vec!["steam.exe"])),
+            extra: ExtraSensors::default(),
         }
     }
 
@@ -275,6 +302,34 @@ mod tests {
         let mut want: Vec<_> = super::super::CATALOG.iter().map(|d| d.id).collect();
         want.sort();
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn extra_targets_are_sent_without_a_toggle() {
+        let mut s = sources();
+        s.extra = ExtraSensors {
+            disks: vec!["D:\\".into()],
+            interfaces: vec!["eth0".into()],
+            processes: vec!["Steam".into(), "obs64".into()],
+        };
+        let mut t = SensorToggles::default();
+        for id in ["cpu_usage", "memory_usage", "last_boot"] {
+            t.set(id, false);
+        }
+        let v = s.collect(&t, true);
+        assert_eq!(
+            ids(&v),
+            [
+                "network_received_eth0",
+                "network_sent_eth0",
+                "disk_usage_d",
+                "process_steam",
+                "process_obs64"
+            ]
+        );
+        assert_eq!(v[3].state, serde_json::json!(true));
+        assert_eq!(v[4].state, serde_json::json!(false));
+        assert!(s.collect(&t, false).is_empty());
     }
 
     #[test]

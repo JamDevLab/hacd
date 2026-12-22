@@ -3,6 +3,7 @@
 pub mod capabilities;
 mod collect;
 mod desktop;
+pub mod extra;
 mod hardware;
 pub mod home;
 mod media;

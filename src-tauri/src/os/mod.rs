@@ -21,6 +21,7 @@ pub mod monitor;
 pub mod network;
 pub mod notify;
 pub mod presence;
+pub mod process;
 pub mod session;
 pub mod shutdown;
 pub mod sound;

@@ -12,6 +12,8 @@ pub struct DiskReading {
 pub trait DiskUsage: Send {
     /// `None` if the system drive cannot be found.
     fn system_disk(&mut self) -> Option<DiskReading>;
+    /// One reading per mount, `None` for a mount that is not there.
+    fn mounts(&mut self, mounts: &[String]) -> Vec<Option<DiskReading>>;
     /// Reads this mount from now on; empty = the system drive.
     fn select(&mut self, mount: &str);
 }
@@ -67,6 +69,18 @@ impl SysinfoDisks {
             mount: system_mount(),
         })
     }
+
+    fn reading(&self, mount: &str) -> Option<DiskReading> {
+        let d = self.disks.iter().find(|d| {
+            d.mount_point()
+                .to_str()
+                .is_some_and(|m| m.eq_ignore_ascii_case(mount))
+        })?;
+        Some(DiskReading {
+            total_bytes: d.total_space(),
+            free_bytes: d.available_space(),
+        })
+    }
 }
 
 impl DiskUsage for SysinfoDisks {
@@ -76,15 +90,12 @@ impl DiskUsage for SysinfoDisks {
 
     fn system_disk(&mut self) -> Option<DiskReading> {
         self.disks.refresh(true);
-        let d = self.disks.iter().find(|d| {
-            d.mount_point()
-                .to_str()
-                .is_some_and(|m| m.eq_ignore_ascii_case(&self.mount))
-        })?;
-        Some(DiskReading {
-            total_bytes: d.total_space(),
-            free_bytes: d.available_space(),
-        })
+        self.reading(&self.mount)
+    }
+
+    fn mounts(&mut self, mounts: &[String]) -> Vec<Option<DiskReading>> {
+        self.disks.refresh(true);
+        mounts.iter().map(|m| self.reading(m)).collect()
     }
 }
 
@@ -95,6 +106,10 @@ pub struct MockDisk(pub Option<DiskReading>);
 impl DiskUsage for MockDisk {
     fn system_disk(&mut self) -> Option<DiskReading> {
         self.0
+    }
+
+    fn mounts(&mut self, mounts: &[String]) -> Vec<Option<DiskReading>> {
+        vec![self.0; mounts.len()]
     }
 
     fn select(&mut self, _mount: &str) {}

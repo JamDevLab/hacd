@@ -1,0 +1,194 @@
+//! Sensors the user adds by picking a target: more drives, more network interfaces, programs.
+//! Their `unique_id` contains the target's name, so it stays the same in every session.
+
+use super::network::rate_sensors;
+use super::script::intern;
+use super::system::disk_sensor;
+use crate::ha::webhook::{Sensor, SensorType};
+use crate::os::disk::DiskReading;
+use crate::os::network::NetRates;
+use crate::os::process::is_running;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::collections::{BTreeSet, HashSet};
+
+const MAX_PER_KIND: usize = 10;
+const MAX_NAME_CHARS: usize = 100;
+const PREFIXES: [&str; 4] = [
+    "disk_usage_",
+    "network_received_",
+    "network_sent_",
+    "process_",
+];
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExtraSensors {
+    /// Mount points (`D:\`, `/mnt/data`).
+    pub disks: Vec<String>,
+    pub interfaces: Vec<String>,
+    /// Program names (`steam.exe`).
+    pub processes: Vec<String>,
+}
+
+/// `D:\` → `d`, `/mnt/data` → `mnt_data`, `/` → `root`. Other letters keep their code point so
+/// two names never look the same only because of an umlaut.
+fn slug(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.to_lowercase().chars() {
+        match c {
+            c if c.is_ascii_alphanumeric() => out.push(c),
+            c if c.is_alphanumeric() => out.push_str(&format!("u{:x}", c as u32)),
+            _ if !out.is_empty() && !out.ends_with('_') => out.push('_'),
+            _ => {}
+        }
+    }
+    match out.trim_end_matches('_') {
+        "" => "root".into(),
+        s => s.into(),
+    }
+}
+
+impl ExtraSensors {
+    pub fn check(&self) -> Result<(), String> {
+        for list in [&self.disks, &self.interfaces, &self.processes] {
+            if list.len() > MAX_PER_KIND {
+                return Err(format!(
+                    "At most {MAX_PER_KIND} additional sensors per kind."
+                ));
+            }
+            let mut seen = HashSet::new();
+            for name in list {
+                let len = name.trim().chars().count();
+                if !(1..=MAX_NAME_CHARS).contains(&len) || name.chars().any(char::is_control) {
+                    return Err(format!("Name: 1 to {MAX_NAME_CHARS} characters."));
+                }
+                if !seen.insert(slug(name)) {
+                    return Err(format!("\"{name}\" is already in the list."));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn ids(&self) -> impl Iterator<Item = String> {
+        let with = |prefix, list: &[String]| {
+            list.iter()
+                .map(|n| format!("{prefix}{}", slug(n)))
+                .collect::<Vec<_>>()
+        };
+        with(PREFIXES[0], &self.disks)
+            .into_iter()
+            .chain(with(PREFIXES[1], &self.interfaces))
+            .chain(with(PREFIXES[2], &self.interfaces))
+            .chain(with(PREFIXES[3], &self.processes))
+    }
+
+    /// `id` belongs to this module but the user removed its target.
+    pub fn is_removed(&self, id: &str) -> bool {
+        PREFIXES.iter().any(|p| id.starts_with(p)) && !self.ids().any(|own| own == id)
+    }
+}
+
+/// The same sensor under the id and name of one target.
+fn renamed(s: Sensor, target: &str) -> Sensor {
+    let label = target.trim_end_matches('\\');
+    Sensor {
+        unique_id: intern(&format!("{}_{}", s.unique_id, slug(target))),
+        name: intern(&format!("{} {label}", s.name)),
+        ..s
+    }
+}
+
+/// `None`: the drive or adapter is not there right now (unplugged).
+fn or_unavailable(s: Sensor, there: bool) -> Sensor {
+    if there {
+        s
+    } else {
+        Sensor {
+            state: json!("unavailable"),
+            ..s
+        }
+    }
+}
+
+pub fn disk_sensors(mount: &str, d: Option<DiskReading>) -> Sensor {
+    let reading = d.unwrap_or(DiskReading {
+        total_bytes: 0,
+        free_bytes: 0,
+    });
+    or_unavailable(renamed(disk_sensor(&reading), mount), d.is_some())
+}
+
+pub fn interface_sensors(name: &str, r: Option<NetRates>) -> Vec<Sensor> {
+    let rates = r.unwrap_or(NetRates {
+        received_kbps: 0.0,
+        sent_kbps: 0.0,
+    });
+    rate_sensors(&rates)
+        .into_iter()
+        .map(|s| or_unavailable(renamed(s, name), r.is_some()))
+        .collect()
+}
+
+pub fn process_sensor(program: &str, running: &BTreeSet<String>) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        intern(&format!("process_{}", slug(program))),
+        intern(&format!("{program} running")),
+        "mdi:application-cog",
+        json!(is_running(program, running)),
+    )
+    .device_class("running")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn list(names: &[&str]) -> Vec<String> {
+        names.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn slugs_are_stable_and_distinct() {
+        assert_eq!(slug("D:\\"), "d");
+        assert_eq!(slug("/mnt/data"), "mnt_data");
+        assert_eq!(slug("/"), "root");
+        assert_eq!(slug("Ethernet 2"), "ethernet_2");
+        assert_ne!(slug("Büro"), slug("Buro"));
+    }
+
+    #[test]
+    fn check_refuses_duplicates_and_bad_names() {
+        let with = |processes| ExtraSensors {
+            processes,
+            ..Default::default()
+        };
+        assert!(with(list(&["steam.exe", "obs64.exe"])).check().is_ok());
+        assert!(with(list(&["steam.exe", "Steam.exe"])).check().is_err());
+        assert!(with(list(&[" "])).check().is_err());
+        assert!(with(vec!["a".into(); 11]).check().is_err());
+    }
+
+    #[test]
+    fn only_own_ids_without_a_target_are_removed() {
+        let e = ExtraSensors {
+            interfaces: list(&["eth0"]),
+            ..Default::default()
+        };
+        assert!(!e.is_removed("network_sent_eth0"));
+        assert!(e.is_removed("network_sent_wlan0"));
+        assert!(e.is_removed("disk_usage_d"));
+        for other in ["disk_usage", "network_sent", "script_x", "cpu_usage"] {
+            assert!(!e.is_removed(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn unplugged_drive_is_unavailable() {
+        let s = disk_sensors("D:\\", None);
+        assert_eq!((s.unique_id, s.name), ("disk_usage_d", "Disk usage D:"));
+        assert_eq!(s.state, json!("unavailable"));
+    }
+}

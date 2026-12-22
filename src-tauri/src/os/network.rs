@@ -13,8 +13,9 @@ pub struct NetRates {
 
 pub trait NetworkInfo: Send {
     fn local_ipv4(&mut self) -> Option<Ipv4Addr>;
-    /// Average since the previous call.
-    fn rates(&mut self) -> Option<NetRates>;
+    /// Averages since the previous call: the selection, then each of `extra` (`None` = not there).
+    /// One call per round, because the counters restart with it.
+    fn rates(&mut self, extra: &[String]) -> (NetRates, Vec<Option<NetRates>>);
     /// Counts only this interface from now on; empty = all non-loopback interfaces.
     fn select(&mut self, interface: &str);
     /// A VPN-looking interface exists.
@@ -120,7 +121,7 @@ impl NetworkInfo for SysinfoNetwork {
         route_source_ip()
     }
 
-    fn rates(&mut self) -> Option<NetRates> {
+    fn rates(&mut self, extra: &[String]) -> (NetRates, Vec<Option<NetRates>>) {
         self.networks.refresh(true);
         let elapsed = self.last.elapsed().as_secs_f64();
         self.last = Instant::now();
@@ -131,17 +132,27 @@ impl NetworkInfo for SysinfoNetwork {
             .fold((0, 0), |(rx, tx), (_, d)| {
                 (rx + d.received(), tx + d.transmitted())
             });
-        Some(NetRates {
+        let rates = |rx, tx| NetRates {
             received_kbps: rate_kbps(rx, elapsed),
             sent_kbps: rate_kbps(tx, elapsed),
-        })
+        };
+        let extra = extra
+            .iter()
+            .map(|wanted| {
+                self.networks
+                    .iter()
+                    .find(|(name, _)| name.to_string_lossy() == wanted.as_str())
+                    .map(|(_, d)| rates(d.received(), d.transmitted()))
+            })
+            .collect();
+        (rates(rx, tx), extra)
     }
 }
 
 #[cfg(test)]
 pub struct MockNetwork {
     pub ip: Option<Ipv4Addr>,
-    pub rates: Option<NetRates>,
+    pub rates: NetRates,
     pub vpn: bool,
 }
 
@@ -151,8 +162,8 @@ impl NetworkInfo for MockNetwork {
         self.ip
     }
 
-    fn rates(&mut self) -> Option<NetRates> {
-        self.rates
+    fn rates(&mut self, extra: &[String]) -> (NetRates, Vec<Option<NetRates>>) {
+        (self.rates, vec![Some(self.rates); extra.len()])
     }
 
     fn select(&mut self, _interface: &str) {}

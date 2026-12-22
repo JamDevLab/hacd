@@ -41,6 +41,7 @@ fn parse(text: &str) -> Result<Settings, String> {
     hotkeys::validate(&s.hotkeys, &s.overlay_hotkey, &s.assist_hotkey)?;
     actions::validate_allowlist(&s.custom_commands)?;
     script::check_all(&s.script_sensors)?;
+    s.extra_sensors.check()?;
     if !SENSOR_INTERVAL_RANGE.contains(&s.sensor_interval_secs)
         || !FAST_INTERVAL_RANGE.contains(&s.sensor_fast_interval_secs)
     {
