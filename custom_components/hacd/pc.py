@@ -51,6 +51,9 @@ class PcDevice:
         return list(self._seen[1])
 
     def capabilities_differ(self, new_state: State | None) -> bool:
+        # A removed or unavailable sensor says nothing about the commands: keep the entities.
+        if new_state is None or "commands" not in new_state.attributes:
+            return False
         return self._capabilities(new_state) != self._seen
 
     async def send(self, message: str, data: dict[str, Any] | None = None) -> None:

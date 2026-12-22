@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -122,10 +123,25 @@ async def test_entities_follow_the_app_settings(hass: HomeAssistant, sent) -> No
     assert len(_ids(hass, "number")) == 1
 
 
-async def test_no_capabilities_means_no_entities(hass: HomeAssistant, sent) -> None:
-    await _setup(hass, _mobile(hass))
-    assert not _ids(hass, "button")
+async def test_setup_waits_for_the_capabilities_sensor(hass: HomeAssistant, sent) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, title="Desk PC", data={"mobile_app_entry": _mobile(hass).entry_id})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    _capabilities(hass)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert len(_ids(hass, "button")) == 1
 
+
+async def test_unavailable_capabilities_keep_the_entities(hass: HomeAssistant, sent) -> None:
+    entity_id = _capabilities(hass)
+    await _setup(hass, _mobile(hass))
+    hass.states.async_set(entity_id, "unavailable")
+    await hass.async_block_till_done()
+    hass.states.async_remove(entity_id)
+    await hass.async_block_till_done()
+    assert len(_ids(hass, "button")) == 1
 
 
 async def test_media_player_follows_the_sensors_and_sends_keys(hass: HomeAssistant, sent) -> None:
