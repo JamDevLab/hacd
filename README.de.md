@@ -65,7 +65,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 ## Schnellstart
 
 1. Lade den Installer vom [neuesten Release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` oder `.AppImage`) und installiere ihn, siehe [Installation](docs/INSTALLATION.de.md). Der Windows-Installer ist noch nicht codesigniert, SmartScreen kann also warnen (Weitere Informationen → Trotzdem ausführen). Prüfe den Download mit `SHA256SUMS.txt` oder `gh attestation verify`.
-2. Beim ersten Start öffnet sich eine kurze Einrichtung mit einem Beispiel des Schnellzugriffs. Trage dort Home-Assistant-URL und Gerätenamen ein. Drücke **Per Browser anmelden** oder füge ein Langzeit-Zugriffstoken ein (Profil → Sicherheit) und drücke Verbinden.
+2. Beim ersten Start öffnet sich eine kurze Einrichtung mit einem Beispiel des Schnellzugriffs. Trage dort Home-Assistant-URL und Gerätenamen ein. Drücke **Per Browser anmelden** oder wechsle zu **Token**, füge ein Langzeit-Zugriffstoken ein (Profil → Sicherheit) und drücke Verbinden.
 
 Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KWallet), und globale Hotkeys funktionieren nur mit X11.
 

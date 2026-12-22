@@ -17,8 +17,13 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Fertige Beispiele für Skript-Sensoren, etwa ausstehende Updates oder der Status eines Dienstes.
 - Die Einrichtung beim ersten Start fragt, welche Funktionen du nutzen willst.
 
+### Geändert
+
+- Seite Verbindung: Du schaltest zwischen Anmeldung per Browser und per Token um und siehst nur die Felder dafür. Die aktuelle Verbindung steht oben.
+
 ### Behoben
 
+- Linux: „Mikrofon in Benutzung“ funktioniert jetzt auch mit Bluetooth-Headsets (braucht `pactl`).
 - Windows: „Mikrofon in Benutzung“ und „Kamera in Benutzung“ konnten während eines Anrufs aus bleiben, zum Beispiel in Discord. Die App fragt Windows jetzt direkt, ob ein Eingabegerät aufnimmt oder eine Kamera läuft. Die Registry nutzt sie nur noch, wenn Windows nicht antwortet.
 
 ## [0.4.0] - 2026-12-22

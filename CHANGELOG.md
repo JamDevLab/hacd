@@ -17,8 +17,13 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Ready-made examples for script sensors, for instance pending updates or the status of a service.
 - The setup on first start asks which functions you want to use.
 
+### Changed
+
+- Connection page: you switch between signing in with the browser and with a token, and only the fields for that way are shown. The current connection is at the top.
+
 ### Fixed
 
+- Linux: "Microphone in use" now also works with Bluetooth headsets (needs `pactl`).
 - Windows: "Microphone in use" and "Camera in use" could stay off during a call, for example in Discord. The app now asks Windows directly whether an input device is recording or a camera is streaming. The registry is only used when Windows does not answer.
 
 ## [0.4.0] - 2026-12-22

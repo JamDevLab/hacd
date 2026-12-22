@@ -8,6 +8,7 @@
   // Initial values only; the form is the source of truth while the page is open.
   /* svelte-ignore state_referenced_locally */
   let haUrl = $state(info.ha_url || "http://127.0.0.1:8123");
+  let signIn = $state<"browser" | "token">("browser");
   let token = $state("");
   /* svelte-ignore state_referenced_locally */
   let deviceName = $state(info.device_name);
@@ -49,29 +50,14 @@
     }
   }
 
-  async function browserLogin() {
-    busy = true;
-    formError = "";
-    okMessage = "";
-    try {
-      await invoke("login_with_browser", { haUrl, deviceName });
-      token = "";
-      okMessage = t.connectedOk;
-      onconnected();
-    } catch (e) {
-      formError = String(e);
-    } finally {
-      busy = false;
-    }
-  }
-
   async function connect(event: Event) {
     event.preventDefault();
     busy = true;
     formError = "";
     okMessage = "";
     try {
-      await invoke("connect", { haUrl, token, deviceName });
+      if (signIn === "browser") await invoke("login_with_browser", { haUrl, deviceName });
+      else await invoke("connect", { haUrl, token, deviceName });
       token = ""; // stored in the OS keyring now, no need to keep it in the page
       okMessage = t.connectedOk;
       onconnected();
@@ -85,7 +71,23 @@
 
 <h1>{t.connection}</h1>
 
+{#if info.configured}
+  <section class="card" aria-label={t.signIn}>
+    <p>{t.signedInTo(info.ha_url, info.device_name)}</p>
+    {#if confirming}
+      <p>{t.disconnectConfirm}</p>
+      <div class="row">
+        <button type="button" onclick={disconnect}>{t.disconnectYes}</button>
+        <button type="button" class="secondary" onclick={() => (confirming = false)}>{t.cancel}</button>
+      </div>
+    {:else}
+      <button type="button" class="secondary" onclick={() => (confirming = true)}>{t.disconnect}</button>
+    {/if}
+  </section>
+{/if}
+
 <section class="card" aria-label={t.connection}>
+  {#if info.configured}<h2>{t.reconnect}</h2>{/if}
   <form onsubmit={connect}>
     <label>
       {t.haUrl}
@@ -100,37 +102,32 @@
     </div>
     {#if insecure}<p class="warn" role="note">{t.httpWarning}</p>{/if}
     <label>
-      {t.token}
-      <input bind:value={token} type="password" required autocomplete="off" />
-      <small>{t.tokenHint}</small>
-    </label>
-    <label>
       {t.deviceName}
       <input bind:value={deviceName} required />
     </label>
+    <fieldset disabled={busy}>
+      <legend>{t.signIn}</legend>
+      <div class="choice">
+        <label><input type="radio" name="sign-in" value="browser" bind:group={signIn} /><span>{t.signInBrowser}</span></label>
+        <label><input type="radio" name="sign-in" value="token" bind:group={signIn} /><span>{t.signInToken}</span></label>
+      </div>
+    </fieldset>
+    {#if signIn === "browser"}
+      <small role="status">{busy ? t.loginBrowserHint : t.loginBrowserInfo}</small>
+    {:else}
+      <label>
+        {t.token}
+        <input bind:value={token} type="password" required autocomplete="off" />
+        <small>{t.tokenHint}</small>
+      </label>
+    {/if}
     <div class="row">
-      <button type="submit" disabled={busy}>{busy ? t.connecting : info.configured ? t.reconnect : t.connect}</button>
-      <button type="button" class="secondary" disabled={busy || !haUrl.trim() || !deviceName.trim()} onclick={browserLogin}>{t.loginBrowser}</button>
+      <button type="submit" disabled={busy}>{busy ? t.connecting : signIn === "browser" ? t.loginBrowser : t.connect}</button>
     </div>
-    {#if busy}<small role="status">{t.loginBrowserHint}</small>{/if}
     {#if okMessage}<p class="ok-text" role="status">{okMessage}</p>{/if}
     {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
   </form>
 </section>
-
-{#if info.configured}
-  <section class="card" aria-label={t.disconnect}>
-    {#if confirming}
-      <p>{t.disconnectConfirm}</p>
-      <div class="row">
-        <button type="button" onclick={disconnect}>{t.disconnectYes}</button>
-        <button type="button" class="secondary" onclick={() => (confirming = false)}>{t.cancel}</button>
-      </div>
-    {:else}
-      <button type="button" class="secondary" onclick={() => (confirming = true)}>{t.disconnect}</button>
-    {/if}
-  </section>
-{/if}
 
 <style>
   .row {
@@ -151,6 +148,42 @@
   }
   .warn {
     color: var(--warn);
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: var(--space-1);
+    font-weight: 600;
+  }
+  .choice {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    overflow: hidden;
+  }
+  /* The radio stays in the page for keyboard and screen reader, only its circle is hidden. */
+  .choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .choice span {
+    padding: var(--space-2) var(--space-4);
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .choice input:checked + span {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .choice input:focus-visible + span {
+    outline: 2px solid var(--fg);
+    outline-offset: -4px;
   }
   .find {
     display: flex;

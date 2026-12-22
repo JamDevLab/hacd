@@ -6,10 +6,10 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 ## Verbindung
 
-Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Die App braucht das Token nur einmal, um den PC zu registrieren. Danach arbeitet sie mit der Webhook-ID.
+Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung: „Browser“ oder „Token“, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit). Ist der PC verbunden, stehen Adresse und Gerätename oben auf der Seite. Die App braucht das Token nur einmal, um den PC zu registrieren. Danach arbeitet sie mit der Webhook-ID.
 
 - „Im Netzwerk suchen“ trägt die URL für dich ein. Die App lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und zeigt Fundstellen als Knöpfe an. Sie sendet dabei nichts an HA, nur Multicast-Anfragen im LAN. Firewalls oder VLANs können die Suche blockieren; trage die URL dann von Hand ein.
-- „Per Browser anmelden“ ersetzt das Einfügen eines Tokens. Die App öffnet die Anmeldeseite von Home Assistant und empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (sie wartet bis zu 5 Minuten). Danach legt sie ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an, das du in HA unter Profil → Sicherheit widerrufen kannst.
+- Bei „Browser“ brauchst du kein eigenes Token. Die App öffnet die Anmeldeseite von Home Assistant und empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (sie wartet bis zu 5 Minuten). Danach legt sie ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an, das du in HA unter Profil → Sicherheit widerrufen kannst.
 - „Trennen“ beendet das Senden und vergisst das Token. Das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
 > **Device-Tracker:** Home Assistant legt für jedes Mobile-App-Gerät einen `device_tracker.<pc>` an. Er bleibt `unknown`, bis du „Home Assistant melden, ob dieser PC zuhause ist“ einschaltest, siehe [Zuhause oder abwesend](#zuhause-oder-abwesend).
@@ -22,7 +22,7 @@ Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die
 
 Woher die Werte kommen:
 
-- Kamera und Mikrofon: Unter Linux gilt die Kamera als benutzt, wenn ein Prozess deines Benutzers `/dev/video*` geöffnet hat, das Mikrofon, wenn ein ALSA-Aufnahmestrom läuft. Unter Windows gilt das Mikrofon als benutzt, solange ein Programm von einem Eingabegerät aufnimmt, auch wenn du dort stummgeschaltet bist. Die Kamera gilt als benutzt, solange Windows ein Programm meldet, das ihr Bild abruft. Liefert Windows keine solche Meldung (alte Windows-10-Versionen, N-Editionen ohne Media Feature Pack), liest die App die Nutzungsliste der Datenschutzeinstellungen in der Registry, die weniger zuverlässig ist.
+- Kamera und Mikrofon: Unter Linux gilt die Kamera als benutzt, wenn ein Prozess deines Benutzers `/dev/video*` geöffnet hat, das Mikrofon, wenn ein ALSA-Aufnahmestrom läuft oder der Audiodienst (PipeWire oder PulseAudio, abgefragt mit `pactl`) ein benutztes Eingabegerät meldet. Bluetooth-Headsets erkennt die App nur mit `pactl`. Unter Windows gilt das Mikrofon als benutzt, solange ein Programm von einem Eingabegerät aufnimmt, auch wenn du dort stummgeschaltet bist. Die Kamera gilt als benutzt, solange Windows ein Programm meldet, das ihr Bild abruft. Liefert Windows keine solche Meldung (alte Windows-10-Versionen, N-Editionen ohne Media Feature Pack), liest die App die Nutzungsliste der Datenschutzeinstellungen in der Registry, die weniger zuverlässig ist.
 - Sitzung gesperrt: Windows prüft den Eingabedesktop, Linux fragt logind (`loginctl`).
 - Vollbild-App: nur Windows (`SHQueryUserNotificationState`: eine Vollbild-App, ein Direct3D-Spiel oder eine Präsentation ist vorn). Unter Linux wird der Sensor nicht gemeldet.
 - Leerlaufzeit: funktioniert unter Linux nur mit GNOME (Mutter über D-Bus).

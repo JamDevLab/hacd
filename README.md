@@ -65,7 +65,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 ## Quick start
 
 1. Download the installer from the [latest release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` or `.AppImage`) and install it, see [Installation](docs/INSTALLATION.md). The Windows installer is not code-signed yet, so SmartScreen may warn (More info → Run anyway). Check the download against `SHA256SUMS.txt` or with `gh attestation verify`.
-2. On the first start a short setup opens and shows an example of the quick panel. Enter the Home Assistant URL and a device name. Press **Sign in with browser**, or paste a long-lived access token (Profile → Security) and press Connect.
+2. On the first start a short setup opens and shows an example of the quick panel. Enter the Home Assistant URL and a device name. Press **Sign in with browser**, or switch to **Token**, paste a long-lived access token (Profile → Security) and press Connect.
 
 Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, and global hotkeys work on X11 only.
 

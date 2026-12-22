@@ -6,10 +6,10 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 ## Connection
 
-Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The app uses the token only once, to register the PC; afterwards it works with the webhook id.
+Enter the Home Assistant URL and a device name, then choose how to sign in: "Browser" or "Token", a long-lived access token (HA → Profile → Security). Once connected, the page shows the address and device name at the top. The app uses the token only once, to register the PC; afterwards it works with the webhook id.
 
 - "Search network" fills in the URL for you. It listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and shows what it finds as buttons. It sends nothing to HA, only multicast queries on the LAN. Firewalls or VLANs may block it; then type the URL.
-- "Sign in with browser" replaces pasting a token. The app opens Home Assistant's sign-in page and receives the answer on a temporary port on `127.0.0.1` (it waits up to 5 minutes). It then creates a long-lived token named "HA Companion Desktop (device name)" for this PC, which you can revoke under your HA profile → Security.
+- "Browser" needs no token from you. The app opens Home Assistant's sign-in page and receives the answer on a temporary port on `127.0.0.1` (it waits up to 5 minutes). It then creates a long-lived token named "HA Companion Desktop (device name)" for this PC, which you can revoke under your HA profile → Security.
 - "Disconnect" stops sending and forgets the token. The device stays registered in HA, so connecting again does not create a duplicate.
 
 > **Device tracker:** Home Assistant creates a `device_tracker.<pc>` for every Mobile App device. It stays `unknown` until you switch on "Tell Home Assistant if this PC is at home", see [Home or away](#home-or-away).
@@ -22,7 +22,7 @@ Every sensor beyond CPU, memory and last boot is off by default. The camera and 
 
 Where the values come from:
 
-- Camera and microphone: on Linux, the camera counts as in use when a process of your user has `/dev/video*` open, the microphone when an ALSA capture stream is running. On Windows the microphone counts as in use while any program records from an input device, even if you are muted in that program. The camera counts as in use while Windows reports a program streaming from it. If Windows has no such report (old Windows 10 builds, N editions without the Media Feature Pack), the app reads the privacy usage list in the registry, which is less reliable.
+- Camera and microphone: on Linux, the camera counts as in use when a process of your user has `/dev/video*` open, the microphone when an ALSA capture stream is running or the sound server (PipeWire or PulseAudio, asked with `pactl`) reports an input device in use. Bluetooth headsets are only detected with `pactl`. On Windows the microphone counts as in use while any program records from an input device, even if you are muted in that program. The camera counts as in use while Windows reports a program streaming from it. If Windows has no such report (old Windows 10 builds, N editions without the Media Feature Pack), the app reads the privacy usage list in the registry, which is less reliable.
 - Session locked: Windows checks the input desktop, Linux asks logind (`loginctl`).
 - Full-screen app: Windows only (`SHQueryUserNotificationState`: a full-screen app, Direct3D game or presentation is in front). On Linux the sensor is not reported.
 - Idle time: on Linux it works on GNOME only (Mutter via D-Bus).
