@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Hinzugefügt
 
 - Optionale Home-Assistant-Integration (`custom_components/hacd`, per HACS installierbar): Buttons, Mediaplayer, Lautstärke, Stumm, Wachhalten und Audioausgabe als Entitäten am Gerät des PCs. Sie sendet dieselben `command_*`-Nachrichten wie bisher; die App führt weiterhin nur aus, was du eingeschaltet hast. Siehe [Integration](docs/INTEGRATION.de.md).
@@ -20,40 +22,28 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Suchfeld auf den Seiten Sensoren und PC-Befehle; es findet auch Namen wie `command_tts`. „Nur eingeschaltete“ blendet den Rest aus.
 - Sicherung der Einstellungen: in eine Datei speichern und wiederherstellen. Token und Geräte-ID sind nicht dabei.
 - Integration: Binärsensor „Online“, und die Sensoren des PCs werden nicht verfügbar, wenn der PC weg ist, auch nach einem Absturz oder im Standby.
-
-### Geändert
-
-- Der im Hintergrund geladene Schnellzugriff wird 10 Sekunden nach dem Schließen pausiert (Windows: WebView2 suspendiert) und braucht so weniger Speicher und keine CPU.
-- Editor des Schnellzugriffs: Ein Klick auf eine Karte in der Vorschau öffnet sie, Karten lassen sich duplizieren, Pfeiltasten und Entf funktionieren, ungespeicherte Änderungen werden angezeigt und Abbrechen fragt vorher nach. Ein Mülltonnen-Symbol entfernt eine Karte, und die Knöpfe haben Tooltips.
-- Editor des Schnellzugriffs: Die Entität einer Karte lässt sich ändern, die Felder haben sichtbare Beschriftungen, Platzhalter sind markiert, und die Felder schließen mit dem X, Esc oder einem zweiten Klick auf die Karte. Ein anderer Kartentyp behält Größe, Symbol und Farbe.
-- Leichter Schnellzugriff: mehr Kartentypen mit Knöpfen, helles und dunkles Design, übersetzte Zustände und eine Höhe, die zu den Karten passt. Ein Knopf öffnet das Dashboard, und der Text nutzt die Systemschrift und wird glatter gezeichnet.
-- Beim Beenden der App und beim Herunterfahren des PCs werden ihre Sensoren in Home Assistant „nicht verfügbar“, statt den letzten Wert zu behalten.
-
-### Behoben
-
-- Einstellungen: Änderungen auf Seiten mit Speichern-Knopf (Hotkeys, eigene Programme, Skript-Sensoren, Dashboard, Editor des Schnellzugriffs) gehen nicht mehr stillschweigend verloren. Beim Seitenwechsel und beim Schließen des Fensters wird gefragt, ob sie gespeichert oder verworfen werden sollen.
-- Beim leichten Schnellzugriff öffnete ein zweiter Klick auf das Tray-Symbol das Dashboard nicht.
-- Im Editor des Schnellzugriffs reagierte nur der obere Teil einer Karte auf Klicks und Ziehen.
-- Der Hinweis auf einen ausgeschalteten Befehl kam immer im eigenen Fenster der App, auch wenn Systembenachrichtigungen gewählt waren.
-- Nach einem Neustart von Home Assistant blieben Benachrichtigungen, Befehle und Schnellzugriff aus, bis die App neu gestartet wurde, wenn Home Assistant schon antwortete, bevor sein Mobile-App-Teil bereit war.
-- Bei kurzem Sensor-Intervall wurden langsame Messungen für ein Aufwachen aus dem Standby gehalten und alle Werte erneut gesendet.
-- Eine unlesbare Einstellungsdatei bleibt als `.bak` erhalten, bevor Standardwerte gelten, und Einstellungen liegen sicher auf der Platte, bevor sie die alte Datei ersetzen.
-- Der leichte Schnellzugriff ließ bei jedem Öffnen einen Hintergrund-Thread zurück.
-
-## [0.3.5] - 2026-12-19
-
-### Hinzugefügt
-
 - Platzhalter-Karte: eine leere Zelle für Lücken im Raster des Schnellzugriffs.
-- Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels. Er hat Raster, Kartengrößen, Farben und Symbole wie der Web-Panel, Regler für Lichter und Rollläden und einen Stepper für Klima.
+- Experimenteller „Leichter Schnellzugriff“: ein kleines natives Fenster (eigenes Programm `hacd-light-panel`, in den Installern enthalten) statt des Web-View-Panels. Er hat Raster, Kartengrößen, Farben und Symbole des Web-Panels, Knöpfe und Regler für die gängigen Kartentypen, ein helles und ein dunkles Design und einen Knopf für das Dashboard.
 - Befehle `command_keep_awake` und `command_allow_sleep` halten den PC wach (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Standardmäßig aus.
 - Befehl `command_audio_output` schaltet die Standard-Audioausgabe per Gerätename um (Windows Core Audio, Linux `pactl`). Standardmäßig aus.
 - Sensor „Vollbild-App“ (Windows, standardmäßig aus).
 - Ein Stopp-Knopf neben dem Soundtest, ein Schalter, der den Schnellzugriff abschaltet, und Knöpfe für Log-Ordner, Fehlermeldung und Funktionswunsch (Seite Info).
 - Sendet Home Assistant einen abgeschalteten Befehl, erscheint einmal pro Befehl ein Hinweis.
 
+### Geändert
+
+- Der im Hintergrund geladene Schnellzugriff wird 10 Sekunden nach dem Schließen pausiert (Windows: WebView2 suspendiert) und braucht so weniger Speicher und keine CPU.
+- Editor des Schnellzugriffs: Ein Klick auf eine Karte in der Vorschau öffnet sie, Karten lassen sich duplizieren, Pfeiltasten und Entf funktionieren, ungespeicherte Änderungen werden angezeigt und Abbrechen fragt vorher nach. Ein Mülltonnen-Symbol entfernt eine Karte, und die Knöpfe haben Tooltips.
+- Editor des Schnellzugriffs: Die Entität einer Karte lässt sich ändern, die Felder haben sichtbare Beschriftungen, Platzhalter sind markiert, und die Felder schließen mit dem X, Esc oder einem zweiten Klick auf die Karte. Ein anderer Kartentyp behält Größe, Symbol und Farbe.
+- Beim Beenden der App und beim Herunterfahren des PCs werden ihre Sensoren in Home Assistant „nicht verfügbar“, statt den letzten Wert zu behalten.
+
 ### Behoben
 
+- Einstellungen: Änderungen auf Seiten mit Speichern-Knopf (Hotkeys, eigene Programme, Skript-Sensoren, Dashboard, Editor des Schnellzugriffs) gehen nicht mehr stillschweigend verloren. Beim Seitenwechsel und beim Schließen des Fensters wird gefragt, ob sie gespeichert oder verworfen werden sollen.
+- Im Editor des Schnellzugriffs reagierte nur der obere Teil einer Karte auf Klicks und Ziehen.
+- Nach einem Neustart von Home Assistant blieben Benachrichtigungen, Befehle und Schnellzugriff aus, bis die App neu gestartet wurde, wenn Home Assistant schon antwortete, bevor sein Mobile-App-Teil bereit war.
+- Bei kurzem Sensor-Intervall wurden langsame Messungen für ein Aufwachen aus dem Standby gehalten und alle Werte erneut gesendet.
+- Eine unlesbare Einstellungsdatei bleibt als `.bak` erhalten, bevor Standardwerte gelten, und Einstellungen liegen sicher auf der Platte, bevor sie die alte Datei ersetzen.
 - Schließt man die Herunterfahr-Benachrichtigung mit ×, wird der Befehl jetzt abgebrochen statt offen zu bleiben.
 - „Alle Sensorwerte erneut senden“ sendet auch die langsamen Sensoren, und ein Neuverbinden beendet die alte Push-Kanal-Aufgabe.
 
@@ -211,8 +201,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.5...HEAD
-[0.3.5]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.3.5
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2

@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.3.5 is prepared, not yet released (0.3.4 was the first public preview: card types, sensor history, browser login, mDNS, script sensors). Last updated 2026-12-22.
+Status: 0.4.0 is prepared, not yet released (it includes the changes planned as 0.3.5; 0.3.4 was the first public preview). Last updated 2026-12-22.
 
 ## Goal
 
@@ -50,7 +50,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Sensors:** Wi-Fi, latency to HA, external IP, script sensors.
 - **Settings:** language setting, tray menu in the OS language.
 
-## Done (unreleased)
+## Done (0.4.0)
 
 - **HA integration** (`custom_components/hacd`, optional): entities for the enabled commands, media player with files and TTS, "Online", sensors unavailable when the PC is gone.
 - **Notifications:** reply text field. **Device tracker:** home or away, opt-in.
@@ -63,7 +63,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
 - On Linux, global hotkeys work on X11 only. Tray and notification behavior varies by desktop.
 - `device_tracker.<pc>`: "away" needs a Home Assistant that is reachable from outside; always-public addresses need the home Wi-Fi names.
-- Not yet tested on real Windows or a real HA: reply field, device tracker, Assist, backup, onboarding, tray menu editor, the new light panel.
+- 0.4.0 had a rough manual pass by the maintainer without open errors; there is no list of what was covered on which system.
 - Camera and microphone detection is the simplified version: Windows reads the registry consent store, Linux checks `/dev/video*` users and ALSA status. Media Foundation, Core Audio and PipeWire would be more reliable.
 
 ## Open
@@ -71,7 +71,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Replace the web view quick panel with the light panel once it has camera, map, history graph, notifications and popups.
 - macOS.
-- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), voice input for Assist, Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
+- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), voice input for Assist (push to talk through HA's `assist_pipeline/run`, planned next), Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
 - Later: system service for the logon screen (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.

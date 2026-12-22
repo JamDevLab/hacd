@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 
 - Optional Home Assistant integration (`custom_components/hacd`, installable with HACS): buttons, a media player, volume, mute, keep-awake and audio output as entities of the PC's device. It sends the same `command_*` messages as before; the app still only runs what you switched on. See [Integration](docs/INTEGRATION.md).
@@ -20,40 +22,28 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Search field on the Sensors and PC commands pages; it also finds names like `command_tts`. "Only switched on" hides the rest.
 - Settings backup: save to a file and restore it. Token and device id are not included.
 - Integration: binary sensor "Online", and the PC's sensors become unavailable when the PC is gone, also after a crash or in standby.
-
-### Changed
-
-- The quick panel that is kept loaded is paused 10 seconds after it closes (Windows: WebView2 suspended), so it needs less memory and no CPU in the background.
-- Quick panel editor: a click on a card in the preview opens it, cards can be duplicated, arrow keys and Del work, unsaved changes are shown and Cancel asks first. A trash icon removes a card, and the buttons have tooltips.
-- Quick panel editor: the entity of a card can be changed, the card fields have visible labels, spacers are marked, and the fields close with the X, Esc or a second click on the card. Another card type keeps the size, icon and colour.
-- Light quick panel: more card types with buttons, light and dark theme, translated states, and a height that fits the cards. A button opens the dashboard, and text uses the system font, drawn smoother.
-- When the app quits or the PC shuts down, its sensors become "unavailable" in Home Assistant instead of keeping the last value.
-
-### Fixed
-
-- Settings: changes on a page with a Save button (hotkeys, custom programs, script sensors, dashboard, quick panel editor) no longer get lost silently. Changing the page or closing the window asks whether to save or discard them.
-- With the light quick panel, a second click on the tray icon did not open the dashboard.
-- In the quick panel editor only the upper part of a card reacted to clicks and dragging.
-- The notice about a switched-off command ignored the choice "system notifications" and always used the app's own window.
-- Notifications, commands and the quick panel stayed off after a Home Assistant restart until the app was restarted, when Home Assistant answered before its mobile app part was ready.
-- With a short sensor interval, slow readings were taken for a wake-up from standby and all values were sent again.
-- An unreadable settings file is kept as `.bak` before defaults are used, and settings are safely on disk before they replace the old file.
-- The light quick panel left a background thread behind each time it was opened.
-
-## [0.3.5] - 2026-12-19
-
-### Added
-
 - Spacer card: an empty cell for gaps in the quick panel grid.
-- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel. It has the grid, card sizes, colours and icons of the web panel, sliders for lights and covers, and a stepper for climate.
+- Experimental "Light quick panel": a small native window (separate program `hacd-light-panel`, included in the installers) instead of the web view panel. It has the grid, card sizes, colours and icons of the web panel, buttons and sliders for the common card types, a light and a dark theme, and a button for the dashboard.
 - Commands `command_keep_awake` and `command_allow_sleep` keep the PC from sleeping (Windows `SetThreadExecutionState`, Linux `systemd-inhibit`). Off by default.
 - Command `command_audio_output` switches the default audio output by device name (Windows Core Audio, Linux `pactl`). Off by default.
 - Sensor "Full-screen app" (Windows, off by default).
 - A Stop button next to the sound test, a switch to turn the quick panel off, buttons for the log folder, bug reports and feature requests (Info page).
 - A notice appears once per command when Home Assistant sends a command that is switched off.
 
+### Changed
+
+- The quick panel that is kept loaded is paused 10 seconds after it closes (Windows: WebView2 suspended), so it needs less memory and no CPU in the background.
+- Quick panel editor: a click on a card in the preview opens it, cards can be duplicated, arrow keys and Del work, unsaved changes are shown and Cancel asks first. A trash icon removes a card, and the buttons have tooltips.
+- Quick panel editor: the entity of a card can be changed, the card fields have visible labels, spacers are marked, and the fields close with the X, Esc or a second click on the card. Another card type keeps the size, icon and colour.
+- When the app quits or the PC shuts down, its sensors become "unavailable" in Home Assistant instead of keeping the last value.
+
 ### Fixed
 
+- Settings: changes on a page with a Save button (hotkeys, custom programs, script sensors, dashboard, quick panel editor) no longer get lost silently. Changing the page or closing the window asks whether to save or discard them.
+- In the quick panel editor only the upper part of a card reacted to clicks and dragging.
+- Notifications, commands and the quick panel stayed off after a Home Assistant restart until the app was restarted, when Home Assistant answered before its mobile app part was ready.
+- With a short sensor interval, slow readings were taken for a wake-up from standby and all values were sent again.
+- An unreadable settings file is kept as `.bak` before defaults are used, and settings are safely on disk before they replace the old file.
 - Closing the shutdown countdown notification with × now cancels the command instead of leaving it pending.
 - "Resend all sensor values" also resends the slow sensors, and a reconnect stops the old push channel task.
 
@@ -211,8 +201,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.3.5...HEAD
-[0.3.5]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.3.5
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/JamDevLab/hacd/compare/v0.3.1...v0.3.2
