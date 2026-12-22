@@ -238,20 +238,17 @@ pub fn show_countdown(app: &AppHandle, message: String) {
     super::toast::show(app, toast);
 }
 
-/// A short message from the app itself, shown in the toast window.
+/// A short message from the app itself, shown the way the user chose for notifications.
 pub fn show_notice(app: &AppHandle, message: String) {
-    let toast = Toast {
-        id: NEXT_TOAST_ID.fetch_add(1, Ordering::Relaxed),
-        notification: Notification {
-            title: "HA Companion Desktop".into(),
-            message,
-            tag: None,
-            image: None,
-            actions: Vec::new(),
-        },
-        image_data: None,
+    let app = app.clone();
+    let notice = Notification {
+        title: "HA Companion Desktop".into(),
+        message,
+        tag: None,
+        image: None,
+        actions: Vec::new(),
     };
-    super::toast::show(app, toast);
+    tauri::async_runtime::spawn(async move { show(&app, notice).await });
 }
 
 pub fn clear_countdown(app: &AppHandle) {
