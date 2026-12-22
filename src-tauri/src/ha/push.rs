@@ -15,6 +15,8 @@ const MAX_KEY: usize = 64;
 pub struct Action {
     pub action: String,
     pub title: String,
+    /// The user types a text that is sent back as `reply_text`.
+    pub reply: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -75,7 +77,12 @@ pub fn parse_push(event: &Value) -> (Push, Option<String>) {
                         .filter_map(|x| {
                             let action = opt_text(&x["action"])?;
                             let title = opt_text(&x["title"]).unwrap_or_else(|| action.clone());
-                            Some(Action { action, title })
+                            let reply = action == "REPLY" || x["behavior"] == "textInput";
+                            Some(Action {
+                                action,
+                                title,
+                                reply,
+                            })
                         })
                         .take(MAX_ACTIONS)
                         .collect()
@@ -149,6 +156,20 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn reply_actions_ask_for_a_text() {
+        let (push, _) = parse_push(&json!({"message": "m", "data": {"actions": [
+            {"action": "REPLY", "title": "Answer"},
+            {"action": "NOTE", "title": "Note", "behavior": "textInput"},
+            {"action": "OK", "title": "OK"},
+        ]}}));
+        let Push::Show(n) = push else {
+            panic!("not a notification")
+        };
+        let reply: Vec<bool> = n.actions.iter().map(|a| a.reply).collect();
+        assert_eq!(reply, [true, true, false]);
+    }
+
+    #[test]
     fn parses_notification_with_image_and_actions() {
         let event: Value = serde_json::from_str(include_str!(
             "../../tests/fixtures/ha/push_notification_event.json"
@@ -171,11 +192,13 @@ mod tests {
             vec![
                 Action {
                     action: "OPEN_DOOR".into(),
-                    title: "Open".into()
+                    title: "Open".into(),
+                    reply: false,
                 },
                 Action {
                     action: "IGNORE".into(),
-                    title: "IGNORE".into()
+                    title: "IGNORE".into(),
+                    reply: false,
                 },
             ]
         );

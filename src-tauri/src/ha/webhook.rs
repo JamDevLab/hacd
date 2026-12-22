@@ -110,10 +110,18 @@ pub fn update_sensor_states_body(sensors: &[Sensor]) -> Value {
 
 /// Button press on a notification, as the official apps report it, so automations can
 /// trigger on `event_type: mobile_app_notification_action` with `event_data.action`.
-pub fn notification_action_body(action: &str, tag: Option<&str>, device_id: &str) -> Value {
+pub fn notification_action_body(
+    action: &str,
+    tag: Option<&str>,
+    reply_text: Option<&str>,
+    device_id: &str,
+) -> Value {
     let mut event_data = json!({ "action": action, "device_id": device_id });
     if let Some(tag) = tag {
         event_data["tag"] = json!(tag);
+    }
+    if let Some(reply) = reply_text {
+        event_data["reply_text"] = json!(reply);
     }
     json!({
         "type": "fire_event",
@@ -217,15 +225,16 @@ mod tests {
 
     #[test]
     fn notification_action_fires_mobile_app_event() {
-        let v = notification_action_body("OPEN_DOOR", Some("door"), "dev-1");
+        let v = notification_action_body("OPEN_DOOR", Some("door"), None, "dev-1");
         assert_eq!(v["type"], "fire_event");
         assert_eq!(v["data"]["event_type"], "mobile_app_notification_action");
         assert_eq!(
             v["data"]["event_data"],
             json!({"action": "OPEN_DOOR", "tag": "door", "device_id": "dev-1"})
         );
-        let no_tag = notification_action_body("X", None, "dev-1");
+        let no_tag = notification_action_body("X", None, Some("on my way"), "dev-1");
         assert!(no_tag["data"]["event_data"].get("tag").is_none());
+        assert_eq!(no_tag["data"]["event_data"]["reply_text"], "on my way");
     }
 
     #[test]

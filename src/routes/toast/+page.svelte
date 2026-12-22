@@ -13,7 +13,7 @@
     message: string;
     tag: string | null;
     image_data: string | null;
-    actions: { action: string; title: string }[];
+    actions: { action: string; title: string; reply: boolean }[];
   };
 
   const MAX_VISIBLE = 3;
@@ -58,11 +58,17 @@
     if (toast.actions.length === 0) timers.set(toast.id, setTimeout(() => remove(toast.id), AUTO_HIDE_MS));
   }
 
-  async function press(toast: Toast, action: string) {
+  async function press(toast: Toast, action: string, reply: string | null = null) {
     remove(toast.id);
     // The countdown toast of a shutdown/restart: Cancel stays local and is not sent to HA.
     if (action === "__cancel_command") return invoke("cancel_pending_command");
-    await invoke("notification_action", { action, tag: toast.tag });
+    await invoke("notification_action", { action, tag: toast.tag, reply });
+  }
+
+  function submitReply(e: SubmitEvent, toast: Toast, action: string) {
+    e.preventDefault(); // a form would reload the page by default
+    const text = String(new FormData(e.currentTarget as HTMLFormElement).get("reply") ?? "").trim();
+    if (text) press(toast, action, text);
   }
 
   onMount(() => {
@@ -95,7 +101,14 @@
         {#if toast.actions.length}
           <div class="actions">
             {#each toast.actions as a}
-              <button onclick={() => press(toast, a.action)}>{a.title}</button>
+              {#if a.reply}
+                <form onsubmit={(e) => submitReply(e, toast, a.action)}>
+                  <input name="reply" maxlength="1000" autocomplete="off" aria-label={a.title} placeholder={t.replyPlaceholder} />
+                  <button>{a.title}</button>
+                </form>
+              {:else}
+                <button onclick={() => press(toast, a.action)}>{a.title}</button>
+              {/if}
             {/each}
           </div>
         {/if}
@@ -162,6 +175,21 @@
     margin-top: 10px;
     flex-wrap: wrap;
   }
+  form {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 8px;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+  }
   button {
     font: inherit;
     cursor: pointer;
@@ -184,7 +212,8 @@
     font-size: 1.2rem;
     line-height: 1;
   }
-  button:focus-visible {
+  button:focus-visible,
+  input:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }

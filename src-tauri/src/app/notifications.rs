@@ -139,7 +139,10 @@ pub(super) async fn show(app: &AppHandle, notification: Notification) {
         sound::Choice::Named(n) => Some(n.clone()),
         _ => None,
     };
+    // Only our own window has a text field that works the same on every system.
+    let needs_text = notification.actions.iter().any(|a| a.reply);
     if style == NotificationStyle::System
+        && !needs_text
         && show_native(app, id, &notification, image.as_ref(), (silent, sound_name)).await
     {
         return;
@@ -179,7 +182,7 @@ async fn show_native(
     let (handle, tag) = (app.clone(), n.tag.clone());
     let on_action: notify::OnAction = Box::new(move |action| {
         tauri::async_runtime::spawn(async move {
-            if let Err(e) = send_action(&handle, &action, tag.as_deref()).await {
+            if let Err(e) = send_action(&handle, &action, tag.as_deref(), None).await {
                 log::warn!("could not report notification action: {e}");
             }
         });
@@ -227,6 +230,7 @@ pub fn show_countdown(app: &AppHandle, message: String) {
             actions: vec![crate::ha::push::Action {
                 action: CANCEL_ACTION.into(),
                 title: "Cancel".into(),
+                reply: false,
             }],
         },
         image_data: None,
@@ -261,8 +265,13 @@ pub(super) fn conn_parts(app: &AppHandle) -> Option<(crate::ha::client::HaClient
         .map(|c| (c.client.clone(), c.token.clone(), c.webhook_id.clone()))
 }
 
-async fn send_action(app: &AppHandle, action: &str, tag: Option<&str>) -> Result<(), String> {
-    send_webhook(app, |id| notification_action_body(action, tag, id)).await
+async fn send_action(
+    app: &AppHandle,
+    action: &str,
+    tag: Option<&str>,
+    reply: Option<&str>,
+) -> Result<(), String> {
+    send_webhook(app, |id| notification_action_body(action, tag, reply, id)).await
 }
 
 /// A toast-window button was clicked: tell HA via the `fire_event` webhook.
@@ -271,6 +280,7 @@ pub async fn notification_action(
     app: AppHandle,
     action: String,
     tag: Option<String>,
+    reply: Option<String>,
 ) -> Result<(), String> {
-    send_action(&app, &action, tag.as_deref()).await
+    send_action(&app, &action, tag.as_deref(), reply.as_deref()).await
 }

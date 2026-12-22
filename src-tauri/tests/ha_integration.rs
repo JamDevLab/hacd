@@ -140,7 +140,7 @@ async fn push_notification_arrives_over_websocket_and_action_is_accepted() {
     let resp = client
         .webhook(
             &reg.webhook_id,
-            &notification_action_body("OPEN_DOOR", Some("door"), "integration-push-device"),
+            &notification_action_body("OPEN_DOOR", Some("door"), None, "integration-push-device"),
         )
         .await
         .unwrap();
