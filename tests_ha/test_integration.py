@@ -141,7 +141,8 @@ async def test_unavailable_capabilities_keep_the_entities(hass: HomeAssistant, s
     await hass.async_block_till_done()
     hass.states.async_remove(entity_id)
     await hass.async_block_till_done()
-    assert len(_ids(hass, "button")) == 1
+    (button,) = _ids(hass, "button")
+    assert hass.states.get(button).state != "unavailable"
 
 
 async def test_media_player_follows_the_sensors_and_sends_keys(hass: HomeAssistant, sent) -> None:
