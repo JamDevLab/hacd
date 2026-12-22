@@ -1,1 +1,3 @@
 pytest-homeassistant-custom-component==0.13.375
+# 10.x removed a function that the test package patches.
+habluetooth==9.0.0
