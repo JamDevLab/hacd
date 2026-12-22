@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
+from homeassistant.components.media_source import PlayMedia
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -175,4 +179,33 @@ async def test_media_player_follows_the_sensors_and_sends_keys(hass: HomeAssista
         {"message": "command_media_play_pause"},
         {"message": "command_media_next"},
         {"message": "command_volume", "data": {"level": 25}},
+    ]
+
+
+async def test_media_player_plays_files_and_speech_from_ha(hass: HomeAssistant, sent) -> None:
+    hass.config.internal_url = "http://192.168.1.2:8123"
+    _capabilities(hass, commands=["command_play_sound", "command_stop_sound"])
+    await _setup(hass, _mobile(hass))
+    (entity_id,) = _ids(hass, "media_player")
+
+    async def play(media_id: str) -> None:
+        await hass.services.async_call(
+            "media_player", "play_media",
+            {"entity_id": entity_id, "media_content_type": "music", "media_content_id": media_id},
+            blocking=True,
+        )
+
+    await play("/local/chime.wav")
+    await play("http://192.168.1.2:8123/local/a%20b.mp3?v=1")
+    speech = PlayMedia("/api/tts_proxy/abc.mp3", "audio/mpeg")
+    with patch("homeassistant.components.media_source.async_resolve_media", return_value=speech):
+        await play("media-source://tts/demo?message=Hello")
+    with pytest.raises(ServiceValidationError):
+        await play("https://example.com/song.mp3")
+    await hass.services.async_call("media_player", "media_stop", {"entity_id": entity_id}, blocking=True)
+    assert [c.data for c in sent] == [
+        {"message": "command_play_sound", "data": {"url": "/local/chime.wav"}},
+        {"message": "command_play_sound", "data": {"url": "/local/a%20b.mp3?v=1"}},
+        {"message": "command_play_sound", "data": {"url": "/api/tts_proxy/abc.mp3"}},
+        {"message": "command_stop_sound"},
     ]

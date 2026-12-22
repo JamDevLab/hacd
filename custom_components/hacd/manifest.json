@@ -1,6 +1,7 @@
 {
   "domain": "hacd",
   "name": "HA Companion Desktop",
+  "after_dependencies": ["media_source"],
   "codeowners": ["@JamDevLab"],
   "config_flow": true,
   "dependencies": ["mobile_app", "notify"],

@@ -4,16 +4,24 @@ from __future__ import annotations
 
 from functools import reduce
 from operator import or_
+from typing import Any
 
+import yarl
+
+from homeassistant.components import media_source
 from homeassistant.components.media_player import (
+    BrowseMedia,
     MediaPlayerEntity,
     MediaPlayerEntityFeature as F,
     MediaPlayerState,
+    MediaType,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.network import is_hass_url
 
 from .const import DOMAIN
 from .entity import HacdEntity
@@ -26,6 +34,7 @@ FEATURES = {
     "command_media_stop": F.STOP,
     "command_volume": F.VOLUME_SET,
     "command_mute": F.VOLUME_MUTE,
+    "command_play_sound": F.PLAY_MEDIA | F.BROWSE_MEDIA | F.STOP,
 }
 STATES = {
     "playing": MediaPlayerState.PLAYING,
@@ -103,7 +112,35 @@ class PcMediaPlayer(HacdEntity, MediaPlayerEntity):
         await self.pc.send("command_media_previous")
 
     async def async_media_stop(self) -> None:
-        await self.pc.send("command_media_stop")
+        for command in ("command_media_stop", "command_stop_sound"):
+            if command in self.pc.commands:
+                await self.pc.send(command)
+
+    async def async_play_media(
+        self, media_type: MediaType | str, media_id: str, **kwargs: Any
+    ) -> None:
+        """Audio files and spoken text (TTS): the PC downloads the file from HA and plays it."""
+        if media_source.is_media_source_id(media_id):
+            item = await media_source.async_resolve_media(self.hass, media_id, self.entity_id)
+            media_id = item.url
+        url = yarl.URL(media_id)
+        if url.is_absolute():
+            if not is_hass_url(self.hass, media_id):
+                raise ServiceValidationError(
+                    "The PC only plays files from Home Assistant, not from other servers"
+                )
+            # The PC may know HA under another address, so send only the path.
+            media_id = str(url.relative())
+        await self.pc.send("command_play_sound", {"url": media_id})
+
+    async def async_browse_media(
+        self, media_content_type: str | None = None, media_content_id: str | None = None
+    ) -> BrowseMedia:
+        return await media_source.async_browse_media(
+            self.hass,
+            media_content_id,
+            content_filter=lambda item: item.media_content_type.startswith("audio/"),
+        )
 
     async def async_set_volume_level(self, volume: float) -> None:
         await self.pc.send("command_volume", {"level": round(volume * 100)})
