@@ -1,7 +1,7 @@
 <script lang="ts">
   // Settings-window editor for the quick panel: columns and a list of cards. Rust validates on save.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp, mdiDeleteOutline } from "@mdi/js";
+  import { mdiArrowDown, mdiArrowUp, mdiContentCopy, mdiDeleteOutline } from "@mdi/js";
   import { onMount } from "svelte";
   import PanelGrid from "./cards/PanelGrid.svelte";
   import { cardColors, cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
@@ -12,7 +12,7 @@
   import { t } from "./i18n";
   import type { Card, CardType, Entity, PanelLayout } from "./types";
 
-  let { entities, onsaved, oncancel }: { entities: Entity[]; onsaved: () => void; oncancel: () => void } = $props();
+  let { entities, first = "", onsaved, oncancel }: { entities: Entity[]; /** Card to select at the start. */ first?: string; onsaved: () => void; oncancel: () => void } = $props();
 
   const MAX_CARDS = 24;
   let draft = $state<PanelLayout>({ columns: 3, cards: [] });
@@ -48,6 +48,18 @@
     remember(card);
   }
 
+  async function duplicate(i: number) {
+    if (draft.cards.length >= MAX_CARDS) return void (error = t.panelFull(MAX_CARDS));
+    const old = $state.snapshot(draft.cards[i]) as Card;
+    const card = await fresh(old.entity, old.type, draft.cards.map((c) => c.id));
+    if (!card) return;
+    error = "";
+    snap();
+    draft.cards.splice(i + 1, 0, { ...old, id: card.id });
+    if (old.type === "custom") dataText[card.id] = dataText[old.id];
+    selected = card.id;
+  }
+
   async function setType(i: number, type: CardType) {
     const old = draft.cards[i];
     const card = await fresh(old.entity, type, []);
@@ -65,8 +77,7 @@
   function move(i: number, by: number) {
     const j = i + by;
     if (j < 0 || j >= draft.cards.length) return;
-    snap();
-    [draft.cards[i], draft.cards[j]] = [draft.cards[j], draft.cards[i]];
+    reorder(i, j);
   }
 
   // Undo: a snapshot of the draft before each structural change (not before every keystroke in a name).
@@ -82,6 +93,30 @@
       ev.preventDefault();
       undo();
     }
+    // Only while a card (or nothing) has the focus, so other controls keep their own keys.
+    const onCard = ev.target === document.body || stage?.contains(ev.target as Node);
+    const i = draft.cards.findIndex((c) => c.id === selected);
+    const run = {
+      Delete: () => remove(i),
+      ArrowLeft: () => move(i, -1),
+      ArrowRight: () => move(i, 1),
+      ArrowUp: () => move(i, -draft.columns),
+      ArrowDown: () => move(i, draft.columns),
+    }[ev.key];
+    if (run && onCard && i >= 0) {
+      ev.preventDefault();
+      run();
+    }
+  }
+
+  // Unsaved changes: compare with the text form of what was loaded.
+  const snapshot = () => JSON.stringify([draft, draft.cards.map((c) => c.type === "custom" && dataText[c.id])]);
+  let loaded = $state("");
+  const dirty = $derived(loaded !== "" && snapshot() !== loaded);
+  let confirming = $state(false);
+  function cancel() {
+    if (dirty && !confirming) confirming = true;
+    else oncancel();
   }
 
   // "20, 50 100" -> [20, 50, 100]; Rust checks count and range on save.
@@ -89,6 +124,7 @@
     text.split(/[\s,;]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n)).map(Math.round);
 
   let selected = $state("");
+  let stage = $state<HTMLElement>();
   const sel = $derived(draft.cards.find((c) => c.id === selected));
 
   function reorder(from: number, to: number) {
@@ -137,6 +173,8 @@
     invoke<PanelLayout>("get_panel_layout").then((l) => {
       draft = l;
       l.cards.forEach(remember);
+      loaded = snapshot();
+      selected = first;
     });
   });
 </script>
@@ -150,7 +188,7 @@
   </select>
 </label>
 <p class="hint">{t.editHint}</p>
-<div class="stage">
+<div class="stage" bind:this={stage}>
   <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = id), onmove: reorder }} />
 </div>
 {#if sel}
@@ -164,6 +202,7 @@
       <small class="id">{c.entity}</small>
       <button type="button" class="secondary mini" aria-label={t.moveUp(name)} title={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
       <button type="button" class="secondary mini" aria-label={t.moveDown(name)} title={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
+      <button type="button" class="secondary mini" aria-label={t.duplicateCard(name)} title={t.duplicateCard(name)} onclick={() => duplicate(i)}><Icon path={mdiContentCopy} /></button>
       <button type="button" class="secondary mini" aria-label={t.removeCard(name)} title={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiDeleteOutline} /></button>
     </div>
     {#if c.type !== "spacer"}
@@ -211,8 +250,9 @@
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>
   <button type="button" class="secondary" disabled={history.length === 0} onclick={undo}>{t.undo}</button>
-  <button type="button" class="secondary" onclick={oncancel}>{t.cancel}</button>
+  <button type="button" class="secondary" onclick={cancel}>{confirming && dirty ? t.discard : t.cancel}</button>
 </div>
+{#if dirty}<p class="hint" role="status">{confirming ? t.discardHint : t.unsaved}</p>{/if}
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 
 <style>

@@ -40,8 +40,11 @@
     {t.flyoutLight}
   </label>
   <small>{t.flyoutLightHint}</small>
+  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
 <PanelCard />
+<!-- The light panel has no map, is not kept loaded and always sits next to the tray icon. -->
+{#if !light}
 <PersonMapCard />
 <PopupStyleCard popup="flyout">
   <label class="check">
@@ -49,5 +52,5 @@
     {t.flyoutKeepLoaded}
   </label>
   <small>{t.flyoutKeepLoadedHint}</small>
-  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </PopupStyleCard>
+{/if}

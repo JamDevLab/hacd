@@ -22,8 +22,8 @@
     entities: Entity[];
     pending?: string[];
     map?: boolean;
-    /** Settings editor: cards become selectable and draggable instead of working. */
-    editor?: { selected: string; onselect: (id: string) => void; onmove: (from: number, to: number) => void };
+    /** Settings window: cards become selectable (with `onmove` also draggable) instead of working. */
+    editor?: { selected: string; onselect: (id: string) => void; onmove?: (from: number, to: number) => void };
     onpopup?: (cardId: string) => void;
     onaction: (cardId: string, action: string, value?: Value) => void;
   } = $props();
@@ -33,7 +33,7 @@
   let dragOver = $state<number | null>(null);
 
   function drop(to: number) {
-    if (dragFrom !== null && dragFrom !== to) editor?.onmove(dragFrom, to);
+    if (dragFrom !== null && dragFrom !== to) editor?.onmove?.(dragFrom, to);
     dragFrom = dragOver = null;
   }
 </script>
@@ -94,7 +94,7 @@
           class:selected={editor.selected === card.id}
           aria-pressed={editor.selected === card.id}
           aria-label={cardName(card, entity)}
-          draggable="true"
+          draggable={!!editor.onmove}
           onclick={() => editor.onselect(card.id)}
           ondragstart={(ev) => { dragFrom = i; ev.dataTransfer?.setData("text/plain", card.id); }}
           ondragend={() => (dragFrom = dragOver = null)}

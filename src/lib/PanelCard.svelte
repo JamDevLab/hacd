@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Quick panel settings: a read-only preview of the real card grid, plus the editor.
+  // Quick panel settings: a preview of the real card grid (a click opens that card), plus the editor.
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "./events";
   import { mdiViewGridOutline } from "@mdi/js";
@@ -13,6 +13,12 @@
   let layout = $state<PanelLayout>({ columns: 3, cards: [] });
   let entities = $state<Entity[]>([]);
   let editing = $state(false);
+  let first = $state("");
+
+  function edit(cardId = "") {
+    first = cardId;
+    editing = true;
+  }
 
   const loadEntities = () => invoke<Entity[]>("get_panel_entities").then((e) => (entities = e));
   const loadLayout = () => invoke<PanelLayout>("get_panel_layout").then((l) => (layout = l));
@@ -35,15 +41,15 @@
 <section class="card" aria-labelledby="c-fav">
   <h2 id="c-fav"><Icon path={mdiViewGridOutline} /> {t.panelCards}</h2>
   {#if editing}
-    <PanelEditor {entities} onsaved={saved} oncancel={() => (editing = false)} />
+    <PanelEditor {entities} {first} onsaved={saved} oncancel={() => (editing = false)} />
   {:else}
     {#if layout.cards.length === 0}
       <p class="hint">{t.noCards}</p>
     {:else}
-      <!-- inert: a preview must not switch real devices -->
-      <div class="preview" inert><PanelGrid {layout} {entities} onaction={() => {}} /></div>
+      <!-- With `editor` a click picks the card and never switches a real device. -->
+      <div class="preview"><PanelGrid {layout} {entities} onaction={() => {}} editor={{ selected: "", onselect: edit }} /></div>
     {/if}
-    <button type="button" class="link" onclick={() => (editing = true)}>{t.edit}</button>
+    <button type="button" class="link" onclick={() => edit()}>{t.edit}</button>
   {/if}
 </section>
 

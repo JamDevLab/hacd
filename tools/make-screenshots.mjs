@@ -50,7 +50,7 @@ const CARDS = [
   { id: 'c8', type: 'camera', entity: 'camera.front_door', w: 3, h: 2, interval: 10 },
 ];
 const DEMO = {
-  get_status: { ha_url: 'http://homeassistant.local:8123', device_name: 'Desktop-PC', notification_style: 'system', autostart: true,
+  get_status: { ha_url: 'http://homeassistant.local:8123', device_name: 'Desktop-PC', language: 'auto', flyout_enabled: true, flyout_keep_loaded: true, notification_style: 'system', autostart: true,
     check_updates_on_start: true, allow_external_images: false, dashboard_enabled: true, tray_click: 'panel', tray_icon: 'color',
     configured: true, notify_connection_errors: true, notification_sound: 'system', dashboard_keep_loaded: false, status: { sensors: { state: 'ok' }, push: { state: 'ok' } } },
   get_sensors: { sent_at: now - 20, sensors: Object.entries(demoValues).map(([unique_id, [state, unit_of_measurement, device_class]]) =>
@@ -65,7 +65,7 @@ const DEMO = {
   get_sensor_intervals: [60, 10],
   get_search_filter: { mode: 'hide', entities: ['sensor.*_battery', 'update.*'] },
   get_sound_names: ['Default', 'Bell', 'Chime', 'Pop'],
-  get_overlay_hotkey: 'Ctrl+Alt+H', get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
+  get_overlay_hotkeys: ['Ctrl+Alt+H', ''], get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
   get_favorites: ['climate.living_room', 'light.living_room', 'switch.coffee', 'cover.blinds', 'scene.movie_night'],
   get_entities: ENT.map(([entity_id, name, state]) => ({ entity_id, domain: entity_id.split('.')[0], name, state })),
   get_search_entities: [...ENT, ['automation.night_mode', 'Night mode', 'on'], ['script.goodnight', 'Good night', 'off'], ['light.kitchen', 'Kitchen light', 'on'],
