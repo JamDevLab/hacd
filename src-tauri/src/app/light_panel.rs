@@ -9,7 +9,8 @@ use crate::panel;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, PhysicalPosition, Rect};
 
@@ -82,13 +83,17 @@ fn spawn(
         .stdout(Stdio::piped())
         .spawn()?;
     let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
+    let closed = Arc::new(AtomicBool::new(false));
     if let Some(mut stdin) = stdin {
-        let app = app.clone();
-        std::thread::spawn(move || feed(&app, &mut stdin));
+        let (app, closed) = (app.clone(), closed.clone());
+        std::thread::spawn(move || feed(&app, &mut stdin, &closed));
     }
     if let Some(stdout) = stdout {
         let app = app.clone();
-        std::thread::spawn(move || listen(&app, stdout));
+        std::thread::spawn(move || {
+            listen(&app, stdout);
+            closed.store(true, Ordering::Relaxed);
+        });
     }
     Ok(child)
 }
@@ -116,10 +121,11 @@ fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> (i
     ((x / scale) as i32, (y / scale) as i32)
 }
 
-/// Sends the card state whenever it changes; ends when the panel closed its end.
-fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin) {
+/// Sends the card state whenever it changes. A write only fails after a change, so `closed`
+/// ends the thread for a panel that closed while nothing changed.
+fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin, closed: &AtomicBool) {
     let mut last = String::new();
-    loop {
+    while !closed.load(Ordering::Relaxed) {
         let line = current_state(app);
         if line != last {
             if writeln!(stdin, "{line}")
