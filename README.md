@@ -14,7 +14,7 @@
 
 </div>
 
-HA Companion Desktop (`hacd`) is an unofficial community project: a small tray app for Windows and Linux (macOS later). It registers your PC in Home Assistant through the `mobile_app` integration, so the PC shows up as a device with sensors. Notifications, quick actions and PC commands work over the same connection, without MQTT and without an open port on the PC. It is a desktop app, not a HACS integration or add-on, and nothing is installed in Home Assistant. It is for Home Assistant users who want the PC in their automations.
+HA Companion Desktop (`hacd`) is an unofficial community project: a small tray app for Windows and Linux (macOS later). It registers your PC in Home Assistant through the `mobile_app` integration, so the PC shows up as a device with sensors. Notifications, quick actions and PC commands work over the same connection, without MQTT and without an open port on the PC. It is a desktop app, and Home Assistant needs nothing extra installed; an [optional integration](docs/INTEGRATION.md) adds buttons and a media player for the PC. It is for Home Assistant users who want the PC in their automations.
 
 <p align="center">
   <img src="docs/screenshots/en/settings.png" width="520" alt="Settings window, sensors page">
@@ -34,7 +34,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 </details>
 
-> **Status:** early releases (0.x), expect rough edges. See [PLAN.md](PLAN.md) for what works and what is open.
+> **Status: work in progress.** The app is usable, but under active development (0.x): features and settings can still change, and there are rough edges. The light quick panel and the Home Assistant integration are experimental. Feedback and bug reports are welcome. See [PLAN.md](PLAN.md) for what works and what is open.
 
 > **Note:** commands that Home Assistant sends to the PC (lock, shutdown, your own programs) are off by default. Enabling a command trusts every Home Assistant user who may call `notify` for this PC. See [Disclaimer](#disclaimer).
 

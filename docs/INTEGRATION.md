@@ -1,5 +1,7 @@
 # Home Assistant integration (optional)
 
+> **Experimental**, work in progress.
+
 The app works without it. Commands already work through `notify.mobile_app_<pc>`, see [Configuration](CONFIGURATION.md). The integration only gives you real entities for them: buttons, a volume slider, switches and an audio output picker, on the same device as the PC's sensors.
 
 It sends the same `command_*` messages. Nothing changes in the security model: the app runs a command only if you switched it on in **Commands**.

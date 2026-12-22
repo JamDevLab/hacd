@@ -1,5 +1,7 @@
 # Home-Assistant-Integration (optional)
 
+> **Experimentell**, in Arbeit.
+
 Die App funktioniert auch ohne sie. Befehle laufen schon über `notify.mobile_app_<pc>`, siehe [Konfiguration](CONFIGURATION.de.md). Die Integration gibt dafür echte Entitäten: Buttons, einen Lautstärke-Regler, Schalter und eine Auswahl der Audioausgabe, am selben Gerät wie die Sensoren des PCs.
 
 Sie sendet dieselben `command_*`-Nachrichten. Am Sicherheitsmodell ändert sich nichts: Die App führt einen Befehl nur aus, wenn du ihn unter **Befehle** eingeschaltet hast.

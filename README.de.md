@@ -14,7 +14,7 @@
 
 </div>
 
-HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine kleine Tray-App für Windows und Linux (macOS später). Sie meldet deinen PC über die Integration `mobile_app` bei Home Assistant an, sodass der PC als Gerät mit Sensoren erscheint. Benachrichtigungen, Schnellaktionen und PC-Befehle laufen über dieselbe Verbindung, ohne MQTT und ohne offenen Port am PC. Sie ist eine Desktop-App, keine HACS-Integration und kein Add-on, in Home Assistant wird nichts installiert. Gedacht ist sie für Home-Assistant-Nutzer, die den PC in ihren Automationen haben wollen.
+HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine kleine Tray-App für Windows und Linux (macOS später). Sie meldet deinen PC über die Integration `mobile_app` bei Home Assistant an, sodass der PC als Gerät mit Sensoren erscheint. Benachrichtigungen, Schnellaktionen und PC-Befehle laufen über dieselbe Verbindung, ohne MQTT und ohne offenen Port am PC. Sie ist eine Desktop-App, und in Home Assistant muss nichts zusätzlich installiert werden; eine [optionale Integration](docs/INTEGRATION.de.md) ergänzt Buttons und einen Mediaplayer für den PC. Gedacht ist sie für Home-Assistant-Nutzer, die den PC in ihren Automationen haben wollen.
 
 <p align="center">
   <img src="docs/screenshots/de/settings.png" width="520" alt="Einstellungsfenster, Seite Sensoren">
@@ -34,7 +34,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 </details>
 
-> **Stand:** frühe Releases (0.x), mit Ecken und Kanten. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
+> **Stand: in Arbeit.** Die App ist benutzbar, wird aber aktiv weiterentwickelt (0.x): Funktionen und Einstellungen können sich noch ändern, und es gibt Ecken und Kanten. Der leichte Schnellzugriff und die Home-Assistant-Integration sind experimentell. Rückmeldungen und Fehlerberichte sind willkommen. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
 
 > **Hinweis:** Befehle, die Home Assistant an den PC schickt (Sperren, Herunterfahren, eigene Programme), sind standardmäßig aus. Wer einen Befehl aktiviert, vertraut jedem Home-Assistant-Nutzer, der `notify` für diesen PC aufrufen darf. Siehe [Haftungsausschluss](#haftungsausschluss).
 
