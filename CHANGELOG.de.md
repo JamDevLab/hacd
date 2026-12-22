@@ -19,6 +19,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Tray-Menü: Einträge lassen sich ausblenden und verschieben (Seite Tray). Einstellungen bleibt immer.
 - Suchfeld auf den Seiten Sensoren und PC-Befehle; es findet auch Namen wie `command_tts`. „Nur eingeschaltete“ blendet den Rest aus.
 - Sicherung der Einstellungen: in eine Datei speichern und wiederherstellen. Token und Geräte-ID sind nicht dabei.
+- Integration: Binärsensor „Online“, und die Sensoren des PCs werden nicht verfügbar, wenn der PC weg ist, auch nach einem Absturz oder im Standby.
 
 ### Geändert
 
@@ -26,6 +27,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Editor des Schnellzugriffs: Ein Klick auf eine Karte in der Vorschau öffnet sie, Karten lassen sich duplizieren, Pfeiltasten und Entf funktionieren, ungespeicherte Änderungen werden angezeigt und Abbrechen fragt vorher nach. Ein Mülltonnen-Symbol entfernt eine Karte, und die Knöpfe haben Tooltips.
 - Editor des Schnellzugriffs: Die Entität einer Karte lässt sich ändern, die Felder haben sichtbare Beschriftungen, Platzhalter sind markiert, und die Felder schließen mit dem X, Esc oder einem zweiten Klick auf die Karte. Ein anderer Kartentyp behält Größe, Symbol und Farbe.
 - Leichter Schnellzugriff: mehr Kartentypen mit Knöpfen, helles und dunkles Design, übersetzte Zustände und eine Höhe, die zu den Karten passt. Ein Knopf öffnet das Dashboard, und der Text nutzt die Systemschrift und wird glatter gezeichnet.
+- Beim Beenden der App und beim Herunterfahren des PCs werden ihre Sensoren in Home Assistant „nicht verfügbar“, statt den letzten Wert zu behalten.
 
 ### Behoben
 

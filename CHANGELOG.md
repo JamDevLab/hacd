@@ -19,6 +19,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - PC command `command_tts`: reads a text aloud on the PC. Home Assistant makes the speech; the integration is not needed.
 - Search field on the Sensors and PC commands pages; it also finds names like `command_tts`. "Only switched on" hides the rest.
 - Settings backup: save to a file and restore it. Token and device id are not included.
+- Integration: binary sensor "Online", and the PC's sensors become unavailable when the PC is gone, also after a crash or in standby.
 
 ### Changed
 
@@ -26,6 +27,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Quick panel editor: a click on a card in the preview opens it, cards can be duplicated, arrow keys and Del work, unsaved changes are shown and Cancel asks first. A trash icon removes a card, and the buttons have tooltips.
 - Quick panel editor: the entity of a card can be changed, the card fields have visible labels, spacers are marked, and the fields close with the X, Esc or a second click on the card. Another card type keeps the size, icon and colour.
 - Light quick panel: more card types with buttons, light and dark theme, translated states, and a height that fits the cards. A button opens the dashboard, and text uses the system font, drawn smoother.
+- When the app quits or the PC shuts down, its sensors become "unavailable" in Home Assistant instead of keeping the last value.
 
 ### Fixed
 

@@ -28,6 +28,15 @@ Der Mediaplayer zeigt Titel, Interpret und Zustand aus den Sensoren „Now playi
 
 Lautstärke, Stumm, Wachhalten und Audioausgabe sind „angenommener Zustand“: Home Assistant zeigt, was es zuletzt gesendet hat, nicht was der PC meldet. Änderst du sie am PC, zieht die Entität nicht nach.
 
+### Online und die Werte eines PCs, der weg ist
+
+Der Binärsensor **Online** zeigt, ob die App mit Home Assistant verbunden ist. Geht er aus, setzt die Integration auch die Sensoren des PCs auf „nicht verfügbar“, damit keine alten Werte stehen bleiben. Das klappt ohne Zutun der App, also auch nach Absturz, Stromausfall oder im Standby.
+
+- App beendet oder PC normal heruntergefahren: aus nach höchstens etwa 15 Sekunden.
+- Absturz, Stromausfall, Standby oder Netzwerkausfall: meist nach 1 bis 2 Minuten. Kurze Aussetzer werden ignoriert.
+
+Ist die App wieder da, sendet sie alle Werte neu. Die Buttons und anderen Befehls-Entitäten bleiben verfügbar.
+
 ## Dateien und gesprochener Text
 
 Ist in der App der Befehl zum Abspielen einer Sounddatei von Home Assistant eingeschaltet, spielt der Mediaplayer Audio aus dem Medienbrowser und gesprochenen Text (TTS). Home Assistant erzeugt die Sprachdatei, der PC lädt sie und spielt sie ab. Dateien von anderen Servern lehnt er ab.

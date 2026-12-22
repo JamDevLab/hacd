@@ -135,6 +135,9 @@ Official-style clients resend `icon`/`attributes` on every update. EL's `SensorS
 `unique_id,type,state` (`EL/.../MobileAppModels.cs:69-72`), so by this code its icons would revert after the first
 update (derived from the HA source, not observed at runtime).
 Updates sent for a disabled entity are kept as pending and applied on enable (`webhook.py:714-726`).
+State `"unavailable"` makes the entity unavailable (`entity.py:63`), and HA then drops its attributes from the state. An update is applied
+from `hass.data["mobile_app"]["pending_updates"][<type>][<webhook_id>_<unique_id>]` on the dispatcher signal
+`mobile_app_sensor_update-<type>-<webhook_id>_<unique_id>`; keys missing in it keep their value. The integration uses this for a lost PC.
 
 ### `update_registration` (`webhook.py:439-474`)
 Data (strict, extra keys fail the whole call silently, EL `MobileAppModels.cs:30-35`):
@@ -243,6 +246,9 @@ Command (`MA/websocket_api.py:88-128`):
   (`push_notification.py:42-54`, `notify.py:233-238`). Without `push_url` the notification is lost (the fallback call then raises/logs). The
   channel stays gone until the app subscribes again, so a reconnecting client must always re-subscribe.
 - Duplicate deliveries are possible (confirm lost). Dedupe by `hass_confirm_id`; EL keeps a bounded id set (`EL/.../PushNotification.cs`, `PushNotificationReceiver.cs:130-148`) and confirms only after the work is done.
+
+- Internal data the `hacd` integration reads (not a public API): `hass.data["mobile_app"]["push_channel"]` is keyed by `webhook_id` and
+  holds the live channels. HA has no timeout or event for a lost app.
 
 **Pushed event shape.** HA forwards what `notify.mobile_app_<name>` received (`notify.py:205-216`):
 ```

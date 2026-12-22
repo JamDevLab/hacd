@@ -28,6 +28,15 @@ The media player shows title, artist and state from the sensors "Now playing" (o
 
 Volume, mute, keep awake and the audio output are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
 
+### Online, and values of a PC that is gone
+
+The binary sensor **Online** shows whether the app is connected to Home Assistant. When it goes off, the integration also sets the PC's sensors to "unavailable", so no old values stay behind. This works without the app's help, for example after a crash, a power cut or in standby.
+
+- App quit or PC shut down normally: off within about 15 seconds.
+- Crash, power cut, standby or network loss: usually after 1 to 2 minutes. Short drops are ignored.
+
+When the app is back, it sends all values again. The buttons and other command entities stay available.
+
 ## Files and spoken text
 
 With "Play a sound file from Home Assistant" switched on in the app, the media player plays audio from the media browser and spoken text (TTS). Home Assistant makes the speech file, the PC downloads and plays it. Files from other servers are refused.

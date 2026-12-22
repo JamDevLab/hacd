@@ -52,7 +52,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 
 ## Done (unreleased)
 
-- **HA integration** (`custom_components/hacd`, optional): entities for the enabled commands, media player with files and TTS.
+- **HA integration** (`custom_components/hacd`, optional): entities for the enabled commands, media player with files and TTS, "Online", sensors unavailable when the PC is gone.
 - **Notifications:** reply text field. **Device tracker:** home or away, opt-in.
 - **Onboarding** on first start with a live preview. **Tray menu:** hide and reorder entries. **`command_tts`** without the integration.
 - **Assist** by hotkey, tray menu, search or card (typed, no voice). **Backup** of the settings.
