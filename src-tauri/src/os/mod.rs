@@ -31,6 +31,7 @@ pub mod shutdown;
 pub mod sound;
 #[cfg(windows)]
 pub mod suspend;
+pub mod upkeep;
 #[cfg(windows)]
 pub mod volume;
 pub mod webview;

@@ -1,4 +1,4 @@
-//! IPC for the sensors the user adds: own programs, drives, interfaces (settings window only).
+//! IPC for the sensors the user adds: own programs, drives, interfaces, services (settings window only).
 
 use super::AppState;
 use super::util::{lock, require_main};
@@ -39,6 +39,7 @@ pub struct ExtraConfig {
     mounts: Vec<String>,
     interfaces: Vec<String>,
     programs: BTreeSet<String>,
+    has_services: bool,
 }
 
 #[tauri::command]
@@ -49,6 +50,7 @@ pub async fn get_extra_sensors(state: State<'_, AppState>) -> Result<ExtraConfig
         mounts: os::disk::list_mounts(),
         interfaces: os::network::list_interfaces(),
         programs: SystemProcesses.names(),
+        has_services: os::upkeep::HAS_SERVICES,
     })
     .await
     .map_err(|e| e.to_string())

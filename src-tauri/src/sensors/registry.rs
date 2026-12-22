@@ -94,6 +94,7 @@ mod tests {
         disks: vec![],
         interfaces: vec![],
         processes: vec![],
+        services: vec![],
     };
 
     fn s(id: &'static str) -> Sensor {

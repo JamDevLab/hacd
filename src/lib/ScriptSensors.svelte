@@ -83,14 +83,16 @@
   {/each}
   <div class="line">
     <button type="button" class="secondary" onclick={() => add()}>{t.scriptAdd}</button>
-    <select aria-label={t.scriptExample} onchange={addExample}>
-      <option value="">{t.scriptExample}</option>
-      {#each examples as x}<option value={x.key}>{t.scriptExamples[x.key]}</option>{/each}
-    </select>
+    {#if examples.length}
+      <select aria-label={t.scriptExample} onchange={addExample}>
+        <option value="">{t.scriptExample}</option>
+        {#each examples as x}<option value={x.key}>{t.scriptExamples[x.key]}</option>{/each}
+      </select>
+    {/if}
     <button type="button" onclick={save}>{t.save}</button>
     {#if saved}<small role="status">{t.saved}</small>{/if}
   </div>
-  <p class="hint">{t.scriptExampleHint}</p>
+  {#if examples.length}<p class="hint">{t.scriptExampleHint}</p>{/if}
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </details>
 

@@ -15,6 +15,7 @@ mod registry;
 pub mod script;
 pub mod script_runner;
 mod system;
+mod upkeep;
 mod wifi;
 
 pub use collect::Sources;
@@ -52,7 +53,7 @@ const fn def(id: &'static str, group: Group, default_on: bool) -> SensorDef {
 
 /// Everything the user can switch, in display order. Only the first three were there before M6
 /// and stay on by default; everything else is opt-in.
-pub const CATALOG: [SensorDef; 29] = [
+pub const CATALOG: [SensorDef; 32] = [
     def("cpu_usage", Group::System, true),
     def("memory_usage", Group::System, true),
     def("last_boot", Group::System, true),
@@ -60,6 +61,9 @@ pub const CATALOG: [SensorDef; 29] = [
     def("cpu_temperature", Group::System, false),
     def("gpu_temperature", Group::System, false),
     def("gpu_load", Group::System, false),
+    def("pending_updates", Group::System, false),
+    def("restart_required", Group::System, false),
+    def("print_jobs", Group::System, false),
     def("battery_level", Group::Power, false),
     def("battery_charging", Group::Power, false),
     def("local_ip", Group::Network, false),

@@ -29,12 +29,14 @@ Woher die Werte kommen:
 - Lautstärke und stumm: Windows Core Audio, Linux `wpctl` (PipeWire).
 - „Audio läuft“: unter Windows der Pegel des Standardausgangs, unter Linux ein nicht pausierter Strom in `pactl list sink-inputs`.
 - WLAN-Name und Signal: Linux fragt NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`.
+- Ausstehende Updates, Neustart nötig und Druckaufträge: nur Windows, direkt bei Windows abgefragt. Updates zählt die App höchstens einmal pro Stunde aus dem Ergebnis der letzten Windows-Suche. Der erste Wert braucht deshalb einen Moment, und die Zahl kann bis zu einer Stunde alt sein. Druckaufträge zählt sie für die auf diesem PC eingerichteten Drucker, ohne Freigaben eines Druckservers.
 - Latenz: wie lange eine TCP-Verbindung zu deinem HA-Rechner dauert.
 - Externe IP: wird höchstens alle 10 Minuten bei `api.ipify.org` erfragt. Dieser Dienst sieht deine IP-Adresse, wie bei jeder Anfrage, und sonst nichts. Lass den Sensor aus, wenn du das nicht willst.
 
-Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. „Beispiel hinzufügen …“ füllt einen fertigen Eintrag aus, den du vor dem Speichern ändern kannst: ausstehende Updates, Neustart nötig und den Status eines Dienstes auf beiden Systemen, Druckaufträge unter Windows, Laufzeit in Stunden unter Linux. Das Update-Beispiel für Linux braucht `apt`.
+Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. Unter Linux füllt „Beispiel hinzufügen …“ einen fertigen Eintrag aus, den du vor dem Speichern ändern kannst: ausstehende Updates (braucht `apt`), Neustart nötig, den Status eines Dienstes oder die Laufzeit in Stunden.
 
 - Das Programm wird direkt gestartet, nie über eine Shell, mit 10 Sekunden Limit. Es laufen nur Einträge, die du in diesem Fenster selbst angelegt hast; Home Assistant kann sie weder anlegen noch ändern.
+- Nimm unter Windows besser nicht `powershell.exe` als Programm. hacd startet es ohne Fenster, und Microsoft Defender kann das für Schadsoftware halten und die App beenden.
 - Die Ausgabe ist eine Zahl, Text (bis 255 Zeichen) oder JSON `{"state": 21.5, "attributes": {"raum": "Büro"}}`. Schlägt ein Lauf fehl, bleibt der letzte Wert.
 - Die Einträge werden einmal pro Sensor-Runde geprüft, das Intervall ist also mindestens das Sensor-Intervall.
 - Die HA-Entität heißt `script_<id>`. Die ID wird beim Anlegen festgelegt, und ein entfernter Eintrag lässt seine Entität in HA zurück (dort löschen).
@@ -43,7 +45,7 @@ Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf
 
 Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht. Der Diagnose-Sensor „hacd commands“ enthält außerdem die MAC-Adresse dieses Adapters, die die [Integration](INTEGRATION.de.md) für Wake-on-LAN braucht. Unter „Erweitert“ lässt sich das Aktualisierungsintervall ändern (normal 10 bis 3600 s, schnell 2 bis 60 s für Kamera, Mikrofon, Gerade läuft und Audio); kürzere Intervalle bedeuten mehr Daten und CPU.
 
-„Weitere Laufwerke, Adapter und Programme“ auf derselben Seite legt zusätzliche Sensoren an, bis zu 10 je Art. Ein Laufwerk ergibt `disk_usage_<laufwerk>`, ein Adapter `network_received_<adapter>` und `network_sent_<adapter>`, ein Programm `process_<name>` (an, solange ein Programm mit diesem Dateinamen läuft). Ein abgezogenes Laufwerk oder ein fehlender Adapter wird als nicht verfügbar angezeigt.
+„Weitere Laufwerke, Adapter, Programme und Dienste“ auf derselben Seite legt zusätzliche Sensoren an, bis zu 10 je Art. Ein Laufwerk ergibt `disk_usage_<laufwerk>`, ein Adapter `network_received_<adapter>` und `network_sent_<adapter>`, ein Programm `process_<name>` (an, solange ein Programm mit diesem Dateinamen läuft), ein Windows-Dienst `service_<name>` (an, solange er läuft). Gib den „Dienstnamen“ aus den Eigenschaften des Dienstes in `services.msc` ein, zum Beispiel `Spooler`; er kann vom Anzeigenamen abweichen. Ein abgezogenes Laufwerk, ein fehlender Adapter und ein unbekannter Dienst werden als nicht verfügbar angezeigt.
 
 Der Sensor **Monitor an** (standardmäßig aus) ist aus, wenn alle Bildschirme aus sind; ein gedimmter Bildschirm zählt als an. Windows meldet den Zustand selbst, unter Linux kommt er aus `/sys/class/drm`.
 

@@ -29,12 +29,14 @@ Where the values come from:
 - Volume and muted: Windows Core Audio, Linux `wpctl` (PipeWire).
 - Audio playing: on Windows the peak level of the default output, on Linux an uncorked stream in `pactl list sink-inputs`.
 - Wi-Fi name and signal: Linux asks NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`.
+- Pending updates, restart required and print jobs: Windows only, asked directly from Windows. Updates are counted at most once an hour from the result of the last Windows search, so the first value takes a moment and the number can be up to an hour old. Print jobs are counted for the printers set up on this PC, without printers shared by a print server.
 - Latency: how long a TCP connection to your HA host takes.
 - External IP: asked from `api.ipify.org` at most every 10 minutes. That service sees your IP address, as with any request, and nothing else. Leave the sensor off if you do not want that.
 
-Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit. "Add an example …" fills in a finished entry that you can change before saving: pending updates, restart required and the status of a service on both systems, print jobs on Windows, uptime in hours on Linux. The Linux update example needs `apt`.
+Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit. On Linux, "Add an example …" fills in a finished entry that you can change before saving: pending updates (needs `apt`), restart required, the status of a service or the uptime in hours.
 
 - The program is started directly, never through a shell, with a 10 second limit. Only entries you typed in this window are ever run; Home Assistant cannot add or change them.
+- On Windows, avoid `powershell.exe` as the program. hacd starts it without a window, and Microsoft Defender can take that for malware and stop the app.
 - The output is a plain number, text (up to 255 characters), or JSON `{"state": 21.5, "attributes": {"room": "office"}}`. If a run fails, the last value stays.
 - Entries are checked once per sensor round, so the interval is at least the sensor interval.
 - The HA entity is `script_<id>`. The id is fixed when you add the entry, and removing an entry leaves its entity in HA (delete it there).
@@ -43,7 +45,7 @@ The **active window** sensor sends the title of the focused window (cut at 255 c
 
 Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside. The diagnostic sensor "hacd commands" also carries the MAC address of that adapter, which the [integration](INTEGRATION.md) needs for Wake-on-LAN. Under "Advanced" the update interval (normal 10 to 3600 s, fast 2 to 60 s for camera, microphone, now playing and audio) can be changed; shorter intervals mean more data and CPU.
 
-"More drives, adapters and programs" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs). A drive or adapter that is unplugged is shown as unavailable.
+"More drives, adapters, programs and services" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs), a Windows service `service_<name>` (on while it runs). Enter the "Service name" from the service's properties in `services.msc`, for example `Spooler`, which can differ from the display name. An unplugged drive or adapter and an unknown service are shown as unavailable.
 
 The **monitor on** sensor (off by default) is off when every screen is off; a dimmed screen counts as on. Windows reports the display state itself, Linux reads it from `/sys/class/drm`.
 

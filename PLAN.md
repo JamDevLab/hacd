@@ -63,13 +63,13 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 
 - **Monitor:** wake command (Windows), monitor state as a sensor.
-- **Sensors:** more drives, network adapters and running programs; GPU load for AMD and Intel on Windows; ready-made script examples (Windows updates, services, printers).
+- **Sensors:** more drives, network adapters and running programs; GPU load for AMD and Intel on Windows; pending updates, required restart, print jobs and services on Windows through its APIs (a hidden PowerShell made Defender stop the app: `Bearfoos.A!ml`); ready-made script examples on Linux.
 - **Commands:** default microphone, volume of a single program.
 - **Quick panel:** card that starts an own program without Home Assistant.
 - **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, update/restart/print/service sensors with Defender on, Wake-on-LAN). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
 
 The background service (see Open) is large and gets its own design first.
 

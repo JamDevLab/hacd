@@ -5,13 +5,14 @@ use super::desktop::{
     active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
     volume_sensors,
 };
-use super::extra::{ExtraSensors, disk_sensors, interface_sensors, process_sensor};
+use super::extra::{ExtraSensors, disk_sensors, interface_sensors, process_sensor, service_sensor};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
 use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
 use super::power::battery_sensors;
 use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
 use super::system::{disk_sensor, system_sensors};
+use super::upkeep::{print_jobs_sensor, restart_sensor, updates_sensor};
 use super::wifi::wifi_sensors;
 use crate::ha::webhook::Sensor;
 use crate::os::audio::{Audio, SystemAudio};
@@ -27,6 +28,7 @@ use crate::os::network::{NetworkInfo, SysinfoNetwork};
 use crate::os::presence::{Presence, SystemPresence};
 use crate::os::process::{Processes, SystemProcesses};
 use crate::os::session::{Session, SystemSession};
+use crate::os::upkeep::{SystemUpkeep, Upkeep};
 use crate::os::wifi::{SystemWifi, WifiInfo};
 use crate::os::window::{ActiveWindow, SystemWindow};
 use crate::os::{OsError, SysinfoSystem, SystemInfo};
@@ -49,6 +51,7 @@ pub struct Sources {
     pub audio: Box<dyn Audio>,
     pub media: Box<dyn NowPlaying>,
     pub processes: Box<dyn Processes>,
+    pub upkeep: Box<dyn Upkeep>,
     pub extra: ExtraSensors,
 }
 
@@ -71,6 +74,7 @@ impl Sources {
             audio: Box::new(SystemAudio),
             media: Box::new(SystemMedia),
             processes: Box::new(SystemProcesses),
+            upkeep: Box::new(SystemUpkeep),
             extra: ExtraSensors::default(),
         })
     }
@@ -126,6 +130,22 @@ impl Sources {
                 let running = self.processes.names();
                 let programs = self.extra.processes.iter();
                 extras.extend(programs.map(|p| process_sensor(p, &running)));
+            }
+            for name in &self.extra.services {
+                extras.push(service_sensor(name, self.upkeep.service_running(name)));
+            }
+            if wants(&["pending_updates"]) {
+                out.extend(self.upkeep.pending_updates().map(updates_sensor));
+            }
+            if wants(&["restart_required"])
+                && let Ok(v) = self.upkeep.restart_required()
+            {
+                out.push(restart_sensor(v));
+            }
+            if wants(&["print_jobs"])
+                && let Ok(n) = self.upkeep.print_jobs()
+            {
+                out.push(print_jobs_sensor(n));
             }
             if wants(&["vpn_active"]) {
                 out.push(vpn_sensor(self.network.vpn_active()));
@@ -193,11 +213,15 @@ impl Sources {
 
     /// Ids this system can report, independent of what is switched on (for the sensor list).
     pub fn available_ids(&mut self) -> Vec<&'static str> {
+        let mut on = SensorToggles::all_on();
+        // Opening the page must not start an update search.
+        on.set("pending_updates", false);
         let mut ids: Vec<_> = self
-            .collect(&SensorToggles::all_on(), true)
+            .collect(&on, true)
             .iter()
             .map(|s| s.unique_id)
             .collect();
+        ids.extend(self.upkeep.counts_updates().then_some("pending_updates"));
         ids.extend(super::NETWORK_PROBES);
         ids
     }
@@ -220,6 +244,7 @@ mod tests {
     use crate::os::presence::MockPresence;
     use crate::os::process::MockProcesses;
     use crate::os::session::MockSession;
+    use crate::os::upkeep::MockUpkeep;
     use crate::os::wifi::{MockWifi, WifiReading};
     use crate::os::window::{MockWindow, WindowInfo};
 
@@ -280,6 +305,12 @@ mod tests {
             }))),
             media: Box::new(MockMedia(Some(None))),
             processes: Box::new(MockProcesses(vec!["steam.exe"])),
+            upkeep: Box::new(MockUpkeep {
+                updates: Some(3),
+                restart: Some(false),
+                jobs: Some(0),
+                running_service: "Spooler",
+            }),
             extra: ExtraSensors::default(),
         }
     }
@@ -311,6 +342,7 @@ mod tests {
             disks: vec!["D:\\".into()],
             interfaces: vec!["eth0".into()],
             processes: vec!["Steam".into(), "obs64".into()],
+            services: vec!["Spooler".into()],
         };
         let mut t = SensorToggles::default();
         for id in ["cpu_usage", "memory_usage", "last_boot"] {
@@ -324,7 +356,8 @@ mod tests {
                 "network_sent_eth0",
                 "disk_usage_d",
                 "process_steam",
-                "process_obs64"
+                "process_obs64",
+                "service_spooler"
             ]
         );
         assert_eq!(v[3].state, serde_json::json!(true));
@@ -368,6 +401,12 @@ mod tests {
         s.window = Box::new(MockWindow(None));
         s.audio = Box::new(MockAudio(None));
         s.media = Box::new(MockMedia(None));
+        s.upkeep = Box::new(MockUpkeep {
+            updates: None,
+            restart: None,
+            jobs: None,
+            running_service: "",
+        });
         let got = s.available_ids();
         for id in [
             "session_locked",
@@ -386,6 +425,9 @@ mod tests {
             "gpu_load",
             "camera_in_use",
             "microphone_in_use",
+            "pending_updates",
+            "restart_required",
+            "print_jobs",
         ] {
             assert!(!got.contains(&id), "{id}");
         }

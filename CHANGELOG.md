@@ -9,12 +9,13 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - PC command `command_monitor_on` wakes the screens (Windows), and the sensor "Monitor on" shows whether a screen is on. The sensor is off by default.
-- Sensors for more drives, network adapters and running programs, up to 10 of each kind.
+- Sensors for more drives, network adapters and running programs and Windows services, up to 10 of each kind.
+- Windows sensors for pending updates, a required restart and print jobs. Off by default.
 - PC commands `command_audio_input` (default microphone) and `command_app_volume` (volume of a single program). With the integration the microphone is a select entity.
 - Quick panel card "PC command": starts one of your own programs on this PC without Home Assistant.
 - GPU load for AMD and Intel on Windows (experimental, no temperature).
 - Integration: button that turns the PC on over the network (Wake-on-LAN). For this the app reports the PC's MAC address to Home Assistant.
-- Ready-made examples for script sensors, for instance pending updates or the status of a service.
+- Ready-made examples for script sensors on Linux, for instance pending updates or the status of a service.
 - The setup on first start asks which functions you want to use.
 
 ### Changed

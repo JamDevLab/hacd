@@ -1,5 +1,5 @@
 <script lang="ts">
-  // More drives, more network adapters and "is this program running" sensors. Rust validates and saves.
+  // More drives, more network adapters and "is this program or service running" sensors. Rust validates and saves.
   import { invoke } from "@tauri-apps/api/core";
   import { mdiPlaylistPlus } from "@mdi/js";
   import { onMount } from "svelte";
@@ -9,7 +9,7 @@
 
   let { active = $bindable(false) }: { active: boolean } = $props();
   let config = $state<ExtraConfig | null>(null);
-  let program = $state("");
+  let drafts = $state({ processes: "", services: "" });
   let error = $state("");
 
   // An unplugged drive is not in the system list any more but must stay visible to be removable.
@@ -24,7 +24,7 @@
   );
 
   function count(c: ExtraSensors) {
-    active = c.disks.length + c.interfaces.length + c.processes.length > 0;
+    active = c.disks.length + c.interfaces.length + c.processes.length + c.services.length > 0;
   }
 
   async function save(chosen: ExtraSensors) {
@@ -45,9 +45,9 @@
     return save({ ...config!.chosen, [key]: on ? [...rest, name] : rest });
   }
 
-  async function add() {
-    const name = program.trim();
-    if (name && (await save({ ...config!.chosen, processes: [...config!.chosen.processes, name] }))) program = "";
+  async function add(key: "processes" | "services") {
+    const name = drafts[key].trim();
+    if (name && (await save({ ...config!.chosen, [key]: [...config!.chosen[key], name] }))) drafts[key] = "";
   }
 
   onMount(() => {
@@ -60,6 +60,33 @@
     );
   });
 </script>
+
+{#snippet named(key: "processes" | "services", label: string, placeholder: string)}
+  <fieldset>
+    <legend>{label}</legend>
+    {#each config!.chosen[key] as name (name)}
+      <div class="program">
+        <span>{name}</span>
+        <button
+          type="button"
+          class="secondary"
+          aria-label={`${t.scriptRemove}: ${name}`}
+          onclick={() => save({ ...config!.chosen, [key]: config!.chosen[key].filter((n) => n !== name) })}
+        >{t.scriptRemove}</button>
+      </div>
+    {/each}
+    <form
+      class="program"
+      onsubmit={(e) => {
+        e.preventDefault();
+        add(key);
+      }}
+    >
+      <input type="text" list={key === "processes" ? "running-programs" : undefined} bind:value={drafts[key]} aria-label={label} {placeholder} autocomplete="off" />
+      <button type="submit" disabled={!drafts[key].trim()}>{t.extraAdd}</button>
+    </form>
+  </fieldset>
+{/snippet}
 
 <section class="card">
   <h3><Icon path={mdiPlaylistPlus} /> {t.extraSensors}</h3>
@@ -83,33 +110,11 @@
         {/each}
       </fieldset>
     {/each}
-    <fieldset>
-      <legend>{t.extraPrograms}</legend>
-      {#each config.chosen.processes as name (name)}
-        <div class="program">
-          <span>{name}</span>
-          <button
-            type="button"
-            class="secondary"
-            aria-label={`${t.scriptRemove}: ${name}`}
-            onclick={() => save({ ...config!.chosen, processes: config!.chosen.processes.filter((n) => n !== name) })}
-          >{t.scriptRemove}</button>
-        </div>
-      {/each}
-      <form
-        class="program"
-        onsubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <input type="text" list="running-programs" bind:value={program} aria-label={t.extraPrograms} placeholder={t.extraProgramPlaceholder} autocomplete="off" />
-        <button type="submit" disabled={!program.trim()}>{t.extraAdd}</button>
-      </form>
-      <datalist id="running-programs">
-        {#each config.programs as p}<option value={p}></option>{/each}
-      </datalist>
-    </fieldset>
+    {@render named("processes", t.extraPrograms, t.extraProgramPlaceholder)}
+    {#if config.has_services}{@render named("services", t.extraServices, t.extraServicePlaceholder)}{/if}
+    <datalist id="running-programs">
+      {#each config.programs as p}<option value={p}></option>{/each}
+    </datalist>
   {/if}
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>

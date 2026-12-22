@@ -42,8 +42,8 @@ export type SensorEntry = { id: string; group: string; enabled: boolean; availab
 // Mirrors `SensorTargets` (app/sensor_config.rs); empty selection = default.
 export type SensorTargets = { mounts: string[]; interfaces: string[]; disk_mount: string; network_interface: string };
 // Mirrors `ExtraSensors` (sensors/extra.rs) and `ExtraConfig` (app/script_sensors.rs).
-export type ExtraSensors = { disks: string[]; interfaces: string[]; processes: string[] };
-export type ExtraConfig = { chosen: ExtraSensors; mounts: string[]; interfaces: string[]; programs: string[] };
+export type ExtraSensors = { disks: string[]; interfaces: string[]; processes: string[]; services: string[] };
+export type ExtraConfig = { chosen: ExtraSensors; mounts: string[]; interfaces: string[]; programs: string[]; has_services: boolean };
 export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
 export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "quickpanel" | "tray" | "dashboard" | "search" | "general" | "info";
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.

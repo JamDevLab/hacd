@@ -1,4 +1,4 @@
-//! Sensors the user adds by picking a target: more drives, more network interfaces, programs.
+//! Sensors the user adds by picking a target: more drives, more network interfaces, programs, services.
 //! Their `unique_id` contains the target's name, so it stays the same in every session.
 
 use super::network::rate_sensors;
@@ -14,11 +14,12 @@ use std::collections::{BTreeSet, HashSet};
 
 const MAX_PER_KIND: usize = 10;
 const MAX_NAME_CHARS: usize = 100;
-const PREFIXES: [&str; 4] = [
+const PREFIXES: [&str; 5] = [
     "disk_usage_",
     "network_received_",
     "network_sent_",
     "process_",
+    "service_",
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -29,6 +30,8 @@ pub struct ExtraSensors {
     pub interfaces: Vec<String>,
     /// Program names (`steam.exe`).
     pub processes: Vec<String>,
+    /// Windows service names (`Spooler`).
+    pub services: Vec<String>,
 }
 
 /// `D:\` → `d`, `/mnt/data` → `mnt_data`, `/` → `root`. Other letters keep their code point so
@@ -51,7 +54,12 @@ fn slug(name: &str) -> String {
 
 impl ExtraSensors {
     pub fn check(&self) -> Result<(), String> {
-        for list in [&self.disks, &self.interfaces, &self.processes] {
+        for list in [
+            &self.disks,
+            &self.interfaces,
+            &self.processes,
+            &self.services,
+        ] {
             if list.len() > MAX_PER_KIND {
                 return Err(format!(
                     "At most {MAX_PER_KIND} additional sensors per kind."
@@ -82,6 +90,7 @@ impl ExtraSensors {
             .chain(with(PREFIXES[1], &self.interfaces))
             .chain(with(PREFIXES[2], &self.interfaces))
             .chain(with(PREFIXES[3], &self.processes))
+            .chain(with(PREFIXES[4], &self.services))
     }
 
     /// `id` belongs to this module but the user removed its target.
@@ -100,7 +109,7 @@ fn renamed(s: Sensor, target: &str) -> Sensor {
     }
 }
 
-/// `None`: the drive or adapter is not there right now (unplugged).
+/// `false`: the drive, adapter or service is not there right now.
 fn or_unavailable(s: Sensor, there: bool) -> Sensor {
     if there {
         s
@@ -140,6 +149,19 @@ pub fn process_sensor(program: &str, running: &BTreeSet<String>) -> Sensor {
         json!(is_running(program, running)),
     )
     .device_class("running")
+}
+
+/// `running` is `None` when Windows knows no such service.
+pub fn service_sensor(name: &str, running: Option<bool>) -> Sensor {
+    let s = Sensor::new(
+        SensorType::BinarySensor,
+        intern(&format!("service_{}", slug(name))),
+        intern(&format!("Service {name}")),
+        "mdi:cog-play",
+        json!(running.unwrap_or(false)),
+    )
+    .device_class("running");
+    or_unavailable(s, running.is_some())
 }
 
 #[cfg(test)]
@@ -183,6 +205,13 @@ mod tests {
         for other in ["disk_usage", "network_sent", "script_x", "cpu_usage"] {
             assert!(!e.is_removed(other), "{other}");
         }
+    }
+
+    #[test]
+    fn unknown_service_is_unavailable() {
+        let s = service_sensor("Spooler", Some(true));
+        assert_eq!((s.unique_id, s.state), ("service_spooler", json!(true)));
+        assert_eq!(service_sensor("Spoler", None).state, json!("unavailable"));
     }
 
     #[test]

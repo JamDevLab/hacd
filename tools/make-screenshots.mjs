@@ -66,7 +66,7 @@ const DEMO = {
   get_sensor_intervals: [60, 10],
   get_location_config: [false, []],
   get_script_sensors: [],
-  get_extra_sensors: { chosen: { disks: ['/data'], interfaces: [], processes: ['steam'] }, mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], programs: ['firefox', 'steam'] },
+  get_extra_sensors: { chosen: { disks: ['/data'], interfaces: [], processes: ['steam'], services: [] }, mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], programs: ['firefox', 'steam'], has_services: false },
   get_search_filter: { mode: 'hide', entities: ['sensor.*_battery', 'update.*'] },
   get_sound_names: ['Default', 'Bell', 'Chime', 'Pop'],
   get_overlay_hotkeys: ['Ctrl+Alt+H', ''], get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
