@@ -69,17 +69,17 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN).
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN, microphone in use during a call).
 
 The background service (see Open) is large and gets its own design first.
 
 ## Known gaps
 
-- Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
+- Windows-only code (idle time, battery, camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
 - On Linux, global hotkeys work on X11 only. Tray and notification behavior varies by desktop.
 - `device_tracker.<pc>`: "away" needs a Home Assistant that is reachable from outside; always-public addresses need the home Wi-Fi names.
 - 0.4.0 had a rough manual pass by the maintainer without open errors; there is no list of what was covered on which system.
-- Camera and microphone detection is the simplified version: Windows reads the registry consent store, Linux checks `/dev/video*` users and ALSA status. Media Foundation, Core Audio and PipeWire would be more reliable.
+- Camera and microphone detection is the simplified version: Windows reads Core Audio sessions for the microphone and the registry consent store for the camera, Linux checks `/dev/video*` users and ALSA status. Media Foundation and PipeWire would be more reliable.
 
 ## Open
 

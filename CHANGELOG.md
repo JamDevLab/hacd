@@ -17,6 +17,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Ready-made examples for script sensors, for instance pending updates or the status of a service.
 - The setup on first start asks which functions you want to use.
 
+### Fixed
+
+- Windows: "Microphone in use" could stay off during a call, for example in Discord. The app now asks the Windows audio system whether an input device is recording. Camera detection also copes with the changed registry values of newer Windows 11 builds.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

@@ -22,7 +22,7 @@ Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die
 
 Woher die Werte kommen:
 
-- Kamera und Mikrofon: Unter Linux gilt die Kamera als benutzt, wenn ein Prozess deines Benutzers `/dev/video*` geöffnet hat, das Mikrofon, wenn ein ALSA-Aufnahmestrom läuft. Windows nutzt die Nutzungsliste der Datenschutzeinstellungen in der Registry, die unter manchen Windows-11-Versionen unzuverlässig sein kann.
+- Kamera und Mikrofon: Unter Linux gilt die Kamera als benutzt, wenn ein Prozess deines Benutzers `/dev/video*` geöffnet hat, das Mikrofon, wenn ein ALSA-Aufnahmestrom läuft. Unter Windows gilt das Mikrofon als benutzt, solange ein Programm von einem Eingabegerät aufnimmt, auch wenn du dort stummgeschaltet bist. Die Kamera nutzt die Nutzungsliste der Datenschutzeinstellungen in der Registry, die unter manchen Windows-11-Versionen unzuverlässig sein kann.
 - Sitzung gesperrt: Windows prüft den Eingabedesktop, Linux fragt logind (`loginctl`).
 - Vollbild-App: nur Windows (`SHQueryUserNotificationState`: eine Vollbild-App, ein Direct3D-Spiel oder eine Präsentation ist vorn). Unter Linux wird der Sensor nicht gemeldet.
 - Leerlaufzeit: funktioniert unter Linux nur mit GNOME (Mutter über D-Bus).

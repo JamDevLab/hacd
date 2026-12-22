@@ -9,13 +9,12 @@ pub trait Presence: Send {
 
 pub struct SystemPresence;
 
-/// A Windows consent-store entry counts as "in use" while it was started and not stopped yet.
-// shortcut: registry only. Some Win11 builds keep a stale Stop value while capturing, which this misses
-// (features.md, deskmate #4). Upgrade: Media Foundation sensor activity (camera) and Core Audio
-// capture sessions (microphone).
+/// A Windows consent-store entry counts as "in use" while its last start is newer than its last
+/// stop. Older builds write 0 as stop while capturing, some Win11 builds keep the previous one.
+// shortcut: the camera relies on the registry alone, use Media Foundation sensor activity if that proves unreliable.
 #[cfg(any(windows, test))]
 fn consent_in_use(last_used_start: u64, last_used_stop: u64) -> bool {
-    last_used_start != 0 && last_used_stop == 0
+    last_used_start > last_used_stop
 }
 
 /// Windows: `HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\<kind>`,
@@ -55,8 +54,54 @@ impl Presence for SystemPresence {
     }
 
     fn microphone_in_use(&mut self) -> Result<bool, OsError> {
-        consent_store_in_use("microphone")
+        capture_session_active().or_else(|_| consent_store_in_use("microphone"))
     }
+}
+
+/// Whether any program records from an active input device (Core Audio sessions).
+#[cfg(windows)]
+fn capture_session_active() -> Result<bool, OsError> {
+    use windows::Win32::Media::Audio::{
+        AudioSessionStateActive, DEVICE_STATE_ACTIVE, IAudioSessionManager2, IMMDevice,
+        IMMDeviceEnumerator, MMDeviceEnumerator, eCapture,
+    };
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
+    };
+
+    fn recording(device: &IMMDevice) -> windows::core::Result<bool> {
+        unsafe {
+            let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+            let sessions = manager.GetSessionEnumerator()?;
+            for i in 0..sessions.GetCount()? {
+                if sessions.GetSession(i)?.GetState()? == AudioSessionStateActive {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    let err = |e: windows::core::Error| OsError::Command(format!("capture sessions: {e}"));
+    // Same reasoning as in `volume.rs` for ignoring the result.
+    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let mut result = Ok(false);
+    unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).map_err(err)?;
+        let devices = enumerator
+            .EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)
+            .map_err(err)?;
+        for d in 0..devices.GetCount().map_err(err)? {
+            // One unreadable device must not hide a recording on another one.
+            match devices.Item(d).and_then(|device| recording(&device)) {
+                Ok(true) => return Ok(true),
+                Ok(false) => {}
+                Err(e) => result = Err(err(e)),
+            }
+        }
+    }
+    result
 }
 
 /// A `/proc/<pid>/fd/*` link target of a video capture device.
@@ -161,8 +206,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn consent_needs_start_without_stop() {
+    fn consent_needs_a_start_newer_than_the_stop() {
         assert!(consent_in_use(133_000_000_000, 0));
+        assert!(consent_in_use(133_000_000_000, 132_000_000_000)); // Win11: stop of the previous use
         assert!(!consent_in_use(133_000_000_000, 133_000_000_500));
         assert!(!consent_in_use(0, 0));
     }
