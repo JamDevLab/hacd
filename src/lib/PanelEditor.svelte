@@ -8,6 +8,7 @@
   import EntityPicker from "./EntityPicker.svelte";
   import { domainOf } from "./domainIcons";
   import { t } from "./i18n";
+  import { guardUnsaved } from "./unsaved.svelte";
   import type { Card, CardType, Entity, PanelLayout } from "./types";
 
   let { entities, first = "", onsaved, oncancel }: { entities: Entity[]; /** Card to select at the start. */ first?: string; onsaved: () => void; oncancel: () => void } = $props();
@@ -118,13 +119,10 @@
     }
   }
 
-  // Unsaved changes: compare with the text form of what was loaded.
-  const snapshot = () => JSON.stringify([draft, draft.cards.map((c) => c.type === "custom" && dataText[c.id])]);
-  let loaded = $state("");
-  const dirty = $derived(loaded !== "" && snapshot() !== loaded);
+  const guard = guardUnsaved(() => [draft, draft.cards.map((c) => c.type === "custom" && dataText[c.id])], save);
   let confirming = $state(false);
   function cancel() {
-    if (dirty && !confirming) confirming = true;
+    if (guard.dirty && !confirming) confirming = true;
     else oncancel();
   }
 
@@ -163,14 +161,16 @@
       }
     } catch {
       error = t.invalidData;
-      return;
+      return false;
     }
     try {
       await invoke("set_panel_layout", { layout: draft });
       error = "";
       onsaved();
+      return true;
     } catch (e) {
       error = String(e);
+      return false;
     }
   }
 
@@ -178,7 +178,7 @@
     invoke<PanelLayout>("get_panel_layout").then((l) => {
       draft = l;
       l.cards.forEach(remember);
-      loaded = snapshot();
+      guard.mark();
       selected = first;
     });
   });
@@ -229,9 +229,9 @@
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>
   <button type="button" class="secondary" disabled={history.length === 0} onclick={undo}>{t.undo}</button>
-  <button type="button" class="secondary" onclick={cancel}>{confirming && dirty ? t.discard : t.cancel}</button>
+  <button type="button" class="secondary" onclick={cancel}>{confirming && guard.dirty ? t.discard : t.cancel}</button>
 </div>
-{#if dirty}<p class="hint" role="status">{confirming ? t.discardHint : t.unsaved}</p>{/if}
+{#if guard.dirty}<p class="hint" role="status">{confirming ? t.discardHint : t.unsaved}</p>{/if}
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 
 <style>

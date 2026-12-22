@@ -20,6 +20,7 @@
   import SearchPage from "#lib/SearchPage.svelte";
   import SensorsPage from "#lib/SensorsPage.svelte";
   import TrayPage from "#lib/TrayPage.svelte";
+  import UnsavedDialog from "#lib/UnsavedDialog.svelte";
   import type { Info, NotificationEntry, PageId, Sensors, Status } from "#lib/types.ts";
 
   let info = $state<Info | null>(null);
@@ -49,6 +50,10 @@
   // Pages read `info` once when they open, so refresh it first or a page shows what it showed before the last change.
   const go = (p: PageId) => loadInfo().finally(() => (page = p));
 
+  let unsaved: UnsavedDialog;
+  /** Page change by the user: asks first if the current page has unsaved changes. */
+  const select = (p: PageId) => (p === page ? void go(p) : unsaved.leave(() => void go(p)));
+
   onMount(() => {
     loadInfo().then((i) => {
       page = i.configured ? "overview" : "connection";
@@ -65,14 +70,15 @@
   });
 </script>
 
+<UnsavedDialog bind:this={unsaved} />
 {#if info && onboarding}
   <Onboarding {info} onconnected={loadInfo} onfinish={finishOnboarding} />
 {:else if info}
   <div class="shell">
-    <Nav {page} onselect={go} />
+    <Nav {page} onselect={select} />
     <main>
       {#if page === "overview"}
-        <Overview {info} {sensors} {notifications} onselect={go} />
+        <Overview {info} {sensors} {notifications} onselect={select} />
       {:else if page === "notifications"}
         <NotificationsPage {notifications} style={info.notification_style} allowExternalImages={info.allow_external_images} sound={info.notification_sound} />
       {:else if page === "sensors"}

@@ -29,6 +29,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- Settings: changes on a page with a Save button (hotkeys, custom programs, script sensors, dashboard, quick panel editor) no longer get lost silently. Changing the page or closing the window asks whether to save or discard them.
 - With the light quick panel, a second click on the tray icon did not open the dashboard.
 - In the quick panel editor only the upper part of a card reacted to clicks and dragging.
 - The notice about a switched-off command ignored the choice "system notifications" and always used the app's own window.

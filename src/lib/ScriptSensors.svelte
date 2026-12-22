@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import { joinArgs, parseArgs } from "./args";
   import { t } from "./i18n";
+  import { guardUnsaved } from "./unsaved.svelte";
 
   type Script = { id: string; name: string; program: string; args: string[]; interval_secs: number; unit: string; enabled: boolean };
   type Row = Script & { argLine: string; fresh: boolean };
@@ -16,10 +17,13 @@
   });
   let error = $state("");
   let saved = $state(false);
+  let open = $state(false);
+  const guard = guardUnsaved(() => rows, save);
 
   onMount(async () => {
     const list = await invoke<Script[]>("get_script_sensors");
     rows = list.map((s) => ({ ...s, argLine: joinArgs(s.args), fresh: false }));
+    guard.mark();
   });
 
   const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32) || "script";
@@ -38,14 +42,18 @@
     const list = rows.map(({ argLine, fresh, ...r }) => ({ ...r, args: parseArgs(argLine) }));
     try {
       await invoke("set_script_sensors", { list });
+      guard.mark();
       saved = true;
+      return true;
     } catch (e) {
       error = String(e);
+      open = true;
+      return false;
     }
   }
 </script>
 
-<details class="card">
+<details class="card" bind:open>
   <summary>{t.scriptSensors}</summary>
   <p class="hint">{t.scriptSensorsHint}</p>
   {#each rows as r, i}

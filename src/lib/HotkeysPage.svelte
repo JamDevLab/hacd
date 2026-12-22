@@ -6,6 +6,7 @@
   import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
+  import { guardUnsaved } from "./unsaved.svelte";
   import type { Entity } from "./types";
 
   // Mirrors `Hotkey` (app/settings.rs). Rust only lists supported domains.
@@ -56,20 +57,28 @@
     });
   }
 
+  const guard = guardUnsaved(() => [rows, popupKeys], save);
+
   async function save() {
     error = "";
     saved = false;
     try {
       await invoke("set_hotkeys", { hotkeys: rows, overlayHotkey: popupKeys[0], assistHotkey: popupKeys[1] });
+      guard.mark();
       saved = true;
+      return true;
     } catch (e) {
       error = String(e);
+      return false;
     }
   }
 
   onMount(() => {
-    invoke<Row[]>("get_hotkeys").then((h) => (rows = h));
-    invoke<string[]>("get_overlay_hotkeys").then((k) => (popupKeys = k));
+    Promise.all([invoke<Row[]>("get_hotkeys"), invoke<string[]>("get_overlay_hotkeys")]).then(([h, k]) => {
+      rows = h;
+      popupKeys = k;
+      guard.mark();
+    });
     loadEntities();
     const unlisten = listen("entities-changed", loadEntities);
     return () => {

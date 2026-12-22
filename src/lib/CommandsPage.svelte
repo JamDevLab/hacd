@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { joinArgs, parseArgs } from "./args";
   import { t } from "./i18n";
+  import { guardUnsaved } from "./unsaved.svelte";
   import { slug } from "./slug";
   import CommandExample from "./CommandExample.svelte";
   import FilterBox from "./FilterBox.svelte";
@@ -56,6 +57,8 @@
     }
   }
 
+  const guard = guardUnsaved(() => custom, saveCommands);
+
   async function saveCommands() {
     commandsError = "";
     commandsSaved = false;
@@ -70,9 +73,12 @@
           })),
         },
       });
+      guard.mark();
       commandsSaved = true;
+      return true;
     } catch (e) {
       commandsError = String(e);
+      return false;
     }
   }
 
@@ -82,6 +88,7 @@
     ).then((c) => {
       enabled = c.enabled;
       custom = c.custom.map((x) => ({ ...x, args: joinArgs(x.args) }));
+      guard.mark();
     });
   });
 </script>

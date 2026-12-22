@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import PopupStyleCard from "./PopupStyleCard.svelte";
   import { t } from "./i18n";
+  import { guardUnsaved } from "./unsaved.svelte";
   import type { Info } from "./types";
 
   let { info }: { info: Info } = $props();
@@ -23,17 +24,24 @@
   let error = $state("");
   let saved = $state(false);
 
-  const load = () => invoke<Config>("get_dashboard_config").then((c) => (cfg = c));
+  const load = () => invoke<Config>("get_dashboard_config").then((c) => {
+      cfg = c;
+      guard.mark();
+    });
+  const guard = guardUnsaved(() => cfg, save);
 
-  async function save(event: Event) {
-    event.preventDefault();
+  async function save(event?: Event) {
+    event?.preventDefault();
     error = "";
     saved = false;
     try {
       await invoke("set_dashboard_config", { config: cfg });
+      guard.mark();
       saved = true;
+      return true;
     } catch (e) {
       error = t.dashboardErrors[String(e)] ?? String(e);
+      return false;
     }
   }
 

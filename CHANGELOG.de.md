@@ -29,6 +29,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Behoben
 
+- Einstellungen: Änderungen auf Seiten mit Speichern-Knopf (Hotkeys, eigene Programme, Skript-Sensoren, Dashboard, Editor des Schnellzugriffs) gehen nicht mehr stillschweigend verloren. Beim Seitenwechsel und beim Schließen des Fensters wird gefragt, ob sie gespeichert oder verworfen werden sollen.
 - Beim leichten Schnellzugriff öffnete ein zweiter Klick auf das Tray-Symbol das Dashboard nicht.
 - Im Editor des Schnellzugriffs reagierte nur der obere Teil einer Karte auf Klicks und Ziehen.
 - Der Hinweis auf einen ausgeschalteten Befehl kam immer im eigenen Fenster der App, auch wenn Systembenachrichtigungen gewählt waren.
