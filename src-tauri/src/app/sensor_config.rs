@@ -135,6 +135,33 @@ pub async fn set_sensor_target(
     Ok(())
 }
 
+#[tauri::command]
+pub fn get_location_config(state: State<'_, AppState>) -> (bool, Vec<String>) {
+    let s = lock(&state.settings);
+    (s.report_location, s.home_wifi.clone())
+}
+
+#[tauri::command]
+pub fn set_location_config(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+    enabled: bool,
+    home_wifi: Vec<String>,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.report_location = enabled;
+    s.home_wifi = home_wifi
+        .iter()
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+        .collect();
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))?;
+    state.sensor_wake.notify_one();
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

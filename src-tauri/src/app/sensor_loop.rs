@@ -5,10 +5,14 @@ use super::util::lock;
 use super::{AppState, EVENT_SENSORS, SensorsView, unix_now, windows};
 use crate::ha::HaError;
 use crate::ha::client::HaClient;
-use crate::ha::webhook::{not_registered_ids, register_sensor_body, update_sensor_states_body};
+use crate::ha::webhook::{
+    not_registered_ids, register_sensor_body, update_location_body, update_sensor_states_body,
+};
 use crate::ha::ws::resumed_from_sleep;
 use crate::os;
+use crate::os::wifi::{SystemWifi, WifiInfo};
 use crate::sensors::capabilities::capabilities_sensor;
+use crate::sensors::home;
 use crate::sensors::probes;
 use crate::sensors::script_runner::ScriptRunner;
 use crate::sensors::{ChangeTracker, Registrations, SensorToggles, Sources};
@@ -32,8 +36,10 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
     let mut outputs: Vec<String> = Vec::new();
+    let mut sent_home: Option<bool> = None;
+    let mut last_location = None;
     loop {
-        let (on, pick, slow_every, fast_every, script_defs, commands) = {
+        let (on, pick, slow_every, fast_every, script_defs, commands, location) = {
             let state = app.state::<AppState>();
             let s = lock(&state.settings);
             (
@@ -43,11 +49,13 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                 Duration::from_secs(u64::from(s.sensor_fast_interval_secs)),
                 s.script_sensors.clone(),
                 s.commands,
+                s.report_location.then(|| s.home_wifi.clone()),
             )
         };
         let slow = last_slow.is_none_or(|t| t.elapsed() >= slow_every)
             || on != last_toggles
-            || pick != last_pick;
+            || pick != last_pick
+            || location != last_location;
         let mut src = match sources.take() {
             Some(s) => s,
             // The previous round panicked and took its readers with it.
@@ -96,11 +104,16 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                 .unwrap_or_default();
         }
         built.push(capabilities_sensor(&commands, &outputs));
+        let at_home = match &location {
+            Some(home_wifi) if slow => read_home(&client, home_wifi).await,
+            _ => None,
+        };
         if slow {
             last_slow = Some(Instant::now());
         }
         last_toggles = on.clone();
         last_pick = pick;
+        last_location = location;
 
         let result = async {
             for s in regs.plan(&built, &on) {
@@ -108,6 +121,14 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                     .webhook(&webhook_id, &register_sensor_body(&s))
                     .await?;
                 regs.confirm(&s);
+            }
+            if let Some(home) = at_home
+                && sent_home != Some(home)
+            {
+                client
+                    .webhook(&webhook_id, &update_location_body(home))
+                    .await?;
+                sent_home = Some(home);
             }
             let changed = tracker.changed(built);
             if changed.is_empty() {
@@ -125,6 +146,9 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         }
         .await;
 
+        if result.is_err() {
+            sent_home = None;
+        }
         match result {
             Ok(()) => {
                 if !last_ok {
@@ -186,11 +210,27 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         {
             tracker.reset();
             last_slow = None;
+            sent_home = None;
         }
         if resumed_from_sleep(before, SystemTime::now(), tick) {
             log::info!("sensors: resumed from sleep, resending all values");
             tracker.reset();
             last_slow = None;
+            sent_home = None;
         }
     }
+}
+
+async fn read_home(client: &HaClient, home_wifi: &[String]) -> Option<bool> {
+    let wifi = tauri::async_runtime::spawn_blocking(|| SystemWifi.read())
+        .await
+        .ok()?
+        .ok()
+        .flatten();
+    let addresses = home::ha_addresses(client.base_url()).await;
+    home::is_home(
+        wifi.as_ref().map(|w| w.ssid.as_str()),
+        home_wifi,
+        &addresses,
+    )
 }

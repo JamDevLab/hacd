@@ -4,6 +4,7 @@ pub mod capabilities;
 mod collect;
 mod desktop;
 mod hardware;
+pub mod home;
 mod media;
 mod network;
 mod power;

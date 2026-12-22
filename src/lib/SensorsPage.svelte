@@ -3,6 +3,7 @@
   import { mdiAccountClock, mdiBattery, mdiChip, mdiLanConnect } from "@mdi/js";
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
+  import LocationCard from "./LocationCard.svelte";
   import ScriptSensors from "./ScriptSensors.svelte";
   import MediaPlayerYaml from "./MediaPlayerYaml.svelte";
   import { t } from "./i18n";
@@ -115,6 +116,7 @@
     {/each}
   </section>
 {/each}
+<LocationCard />
 <ScriptSensors />
 <details class="card">
   <summary>{t.advanced}</summary>

@@ -108,6 +108,12 @@ pub fn update_sensor_states_body(sensors: &[Sensor]) -> Value {
     json!({ "type": "update_sensor_states", "data": data })
 }
 
+/// Feeds the device_tracker that HA creates for every registered device.
+pub fn update_location_body(home: bool) -> Value {
+    let name = if home { "home" } else { "not_home" };
+    json!({ "type": "update_location", "data": { "location_name": name } })
+}
+
 /// Button press on a notification, as the official apps report it, so automations can
 /// trigger on `event_type: mobile_app_notification_action` with `event_data.action`.
 pub fn notification_action_body(
@@ -235,6 +241,18 @@ mod tests {
         let no_tag = notification_action_body("X", None, Some("on my way"), "dev-1");
         assert!(no_tag["data"]["event_data"].get("tag").is_none());
         assert_eq!(no_tag["data"]["event_data"]["reply_text"], "on my way");
+    }
+
+    #[test]
+    fn location_uses_the_state_names_of_device_trackers() {
+        assert_eq!(
+            update_location_body(true),
+            json!({"type": "update_location", "data": {"location_name": "home"}})
+        );
+        assert_eq!(
+            update_location_body(false)["data"]["location_name"],
+            "not_home"
+        );
     }
 
     #[test]

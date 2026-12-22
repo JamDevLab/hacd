@@ -4,6 +4,7 @@ use super::HaError;
 use super::registration::{RegistrationRequest, RegistrationResponse, valid_webhook_id};
 use super::webhook::parse_webhook_response;
 use serde_json::Value;
+use std::net::IpAddr;
 use std::time::Duration;
 use url::Url;
 
@@ -101,16 +102,23 @@ pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
 fn is_internal_host(url: &Url) -> bool {
     match url.host() {
         Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
-        Some(url::Host::Ipv4(ip)) => {
+        Some(url::Host::Ipv4(ip)) => is_local_ip(ip.into()),
+        Some(url::Host::Ipv6(ip)) => is_local_ip(ip.into()),
+        None => true,
+    }
+}
+
+pub(crate) fn is_local_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(ip) => {
             ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
         }
-        Some(url::Host::Ipv6(ip)) => {
+        IpAddr::V6(ip) => {
             ip.is_loopback()
                 || ip.is_unspecified()
                 || (ip.segments()[0] & 0xfe00) == 0xfc00
                 || (ip.segments()[0] & 0xffc0) == 0xfe80
         }
-        None => true,
     }
 }
 

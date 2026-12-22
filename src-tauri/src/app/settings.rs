@@ -185,6 +185,12 @@ pub struct Settings {
     /// Seconds between rounds while a fast sensor (camera, microphone, now playing, audio) is on.
     #[serde(default = "default_fast_interval")]
     pub sensor_fast_interval_secs: u32,
+    /// Report home/away to the device_tracker of this PC; see `sensors::home`.
+    #[serde(default)]
+    pub report_location: bool,
+    /// Wi-Fi names that count as home; empty = only the address of HA decides.
+    #[serde(default)]
+    pub home_wifi: Vec<String>,
 }
 
 pub const SENSOR_INTERVAL_RANGE: std::ops::RangeInclusive<u32> = 10..=3600;
@@ -386,6 +392,8 @@ mod tests {
             sensor_interval_secs: 60,
             script_sensors: vec![],
             sensor_fast_interval_secs: 10,
+            report_location: true,
+            home_wifi: vec!["Home".into()],
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);

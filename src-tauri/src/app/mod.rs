@@ -134,6 +134,8 @@ pub fn run() {
             sensor_config::set_sensor_enabled,
             sensor_config::get_sensor_targets,
             sensor_config::set_sensor_target,
+            sensor_config::get_location_config,
+            sensor_config::set_location_config,
             sensor_config::get_sensor_intervals,
             sensor_config::set_sensor_intervals,
             connect::connect,
