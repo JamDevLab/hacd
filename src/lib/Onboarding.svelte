@@ -1,10 +1,11 @@
 <script lang="ts">
-  // First start: three steps with a live example of the quick panel next to them.
+  // First start: four steps with a live example of the quick panel next to them.
   import { invoke } from "@tauri-apps/api/core";
   import icon from "../../docs/icon.svg";
   import trayWhite from "../../docs/tray-icon.svg";
   import ConnectionPage from "./ConnectionPage.svelte";
   import { t } from "./i18n";
+  import OnboardingFeatures from "./OnboardingFeatures.svelte";
   import OnboardingPreview from "./OnboardingPreview.svelte";
   import type { Info, PageId, TrayIconStyle } from "./types";
 
@@ -31,8 +32,8 @@
   <main>
     <header>
       <img src={icon} alt="" width="40" height="40" />
-      <small>{t.onboardingStep(step + 1, 3)}</small>
-      {#if step < 2}<button type="button" class="secondary" onclick={() => onfinish("connection")}>{t.onboardingSkip}</button>{/if}
+      <small>{t.onboardingStep(step + 1, 4)}</small>
+      {#if step < 3}<button type="button" class="secondary" onclick={() => onfinish(step < 2 ? "connection" : "overview")}>{t.onboardingSkip}</button>{/if}
     </header>
 
     {#if step === 0}
@@ -45,9 +46,11 @@
     {:else if step === 1}
       <ConnectionPage {info} onconnected={connected} />
       <button type="button" class="secondary" onclick={() => (step = 0)}>{t.onboardingBack}</button>
+    {:else if step === 2}
+      <p role="status">{t.connectedOk}</p>
+      <OnboardingFeatures {info} ondone={() => (step = 3)} />
     {:else}
       <h1>{t.onboardingReady}</h1>
-      <p role="status">{t.connectedOk}</p>
       <section class="card">
         <label class="check"><input type="checkbox" bind:checked={autostart} onchange={() => save("set_autostart", { enabled: autostart })} />{t.startWithSystem}</label>
         <label>
