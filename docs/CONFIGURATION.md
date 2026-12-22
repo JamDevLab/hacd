@@ -30,9 +30,9 @@ When the app quits or the PC shuts down, the app sets its sensors to "unavailabl
 
 ### Home or away
 
-Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills `device_tracker.<pc>` with `home` or `not_home`. The app sends no coordinates. "Home" means that the address of Home Assistant leads into your local network.
+Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills `device_tracker.<pc>` with `home` or `not_home`. The app sends no coordinates. "Home" means that the address of Home Assistant leads into your local network. This works with a network cable (LAN) and with Wi-Fi.
 
-- If your address is always public (for example Nabu Casa) or you use a VPN, enter the names of your home Wi-Fi. While the PC is on Wi-Fi, only these names count as home.
+- If your address is always public (for example Nabu Casa) or you use a VPN, enter the names of your home Wi-Fi. While the PC is on Wi-Fi, only these names count as home. With a cable the address still decides.
 - "Away" can only be reported if Home Assistant is reachable from outside. Otherwise the last state stays.
 
 ## Notifications

@@ -30,9 +30,9 @@ Beim Beenden der App und beim Herunterfahren des PCs setzt die App ihre Sensoren
 
 ### Zuhause oder abwesend
 
-Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardmäßig aus) füllt `device_tracker.<pc>` mit `home` oder `not_home`. Die App sendet keine Koordinaten. „Zuhause“ heißt: Die Adresse von Home Assistant führt in dein lokales Netz.
+Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardmäßig aus) füllt `device_tracker.<pc>` mit `home` oder `not_home`. Die App sendet keine Koordinaten. „Zuhause“ heißt: Die Adresse von Home Assistant führt in dein lokales Netz. Das funktioniert mit Netzwerkkabel (LAN) und WLAN.
 
-- Ist deine Adresse immer öffentlich (z. B. Nabu Casa) oder nutzt du ein VPN, trag die Namen deiner WLANs zuhause ein. Ist der PC im WLAN, zählen nur diese Namen als zuhause.
+- Ist deine Adresse immer öffentlich (z. B. Nabu Casa) oder nutzt du ein VPN, trag die Namen deiner WLANs zuhause ein. Ist der PC im WLAN, zählen nur diese Namen als zuhause. Am Kabel entscheidet weiterhin die Adresse.
 - „Abwesend“ kann nur gemeldet werden, wenn Home Assistant von außen erreichbar ist. Sonst bleibt der letzte Zustand stehen.
 
 ## Benachrichtigungen
