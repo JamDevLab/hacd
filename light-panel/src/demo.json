@@ -1,0 +1,9 @@
+{"columns":3,"status":"ok","status_text":"verbunden","settings_label":"Einstellungen","cards":[
+{"id":"c1","title":"Schreibtischlampe","icon":"lightbulb-outline","state":"an · 60 %","on":true,"w":2,"color":"blue","tap":"toggle","control":{"stepper":false,"action":"brightness","value":60,"min":1,"max":100,"step":1}},
+{"id":"c2","title":"Ventilator","icon":"fan","state":"aus","tap":"toggle"},
+{"id":"c3","title":"Heizung","icon":"thermostat","state":"Heizen · 20.5 °","on":true,"tap":"off","control":{"stepper":true,"action":"temperature","value":21,"min":5,"max":30,"step":0.5}},
+{"id":"c4","title":"Rollladen Küche","icon":"window-shutter","state":"offen · 40 %","w":2,"on":true,"tap":"toggle","buttons":[{"action":"open","icon":"arrow-up","label":"Öffnen"},{"action":"stop","icon":"stop","label":"Stopp"},{"action":"close","icon":"arrow-down","label":"Schließen"}]},
+{"id":"c5","title":"Wohnzimmer","icon":"play-pause","state":"Ein ziemlich langer Songtitel · Eine Band mit langem Namen","w":3,"h":2,"tap":"play_pause","control":{"stepper":false,"action":"volume","value":35,"min":0,"max":100,"step":1},"buttons":[{"action":"previous","icon":"skip-previous","label":"Zurück"},{"action":"play_pause","icon":"pause","label":"Pause"},{"action":"next","icon":"skip-next","label":"Weiter"}]},
+{"id":"c6","title":"Haustür","icon":"lock","state":"verriegelt","tap":"unlock","confirm":"Nochmal klicken: entriegeln"},
+{"id":"c7","title":"Büro","icon":"thermometer","state":"21.5 °C"},
+{"id":"c8","title":"Alarm","icon":"shield-home-outline","state":"ausgelöst","warn":true}]}

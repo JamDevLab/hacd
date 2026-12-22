@@ -1,5 +1,7 @@
-//! Card state for the light native panel (`light-panel/`): plain text per card, no icons or popups.
+//! Card state for the light native panel (`light-panel/`): ready-made texts and actions per card.
 
+use super::labels::state_label;
+use super::light_controls::{buttons, control, tap};
 use super::{Card, CardType, PanelLayout};
 use crate::ha::entities::Entity;
 use serde::Serialize;
@@ -8,6 +10,9 @@ use serde::Serialize;
 pub struct LightState {
     pub columns: u8,
     pub cards: Vec<LightCard>,
+    /// Shown instead of the grid when there are no cards.
+    pub empty: &'static str,
+    pub settings_label: &'static str,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -16,17 +21,23 @@ pub struct LightCard {
     pub title: String,
     pub state: String,
     pub on: bool,
+    /// Needs attention (alarm triggered, lock jammed).
+    pub warn: bool,
     pub spacer: bool,
     pub w: u8,
     pub h: u8,
     pub color: String,
     pub icon: String,
-    pub control: Option<Control>,
+    pub tap: Option<&'static str>,
+    /// Question shown after the first click; only the second one sends `tap`.
+    pub confirm: Option<&'static str>,
+    pub control: Option<LightControl>,
+    pub buttons: Vec<LightButton>,
 }
 
 /// A slider or a -/+ stepper under the title; the panel sends `action` with the new value back.
 #[derive(Debug, Serialize, PartialEq)]
-pub struct Control {
+pub struct LightControl {
     pub stepper: bool,
     pub action: &'static str,
     pub value: f64,
@@ -35,60 +46,80 @@ pub struct Control {
     pub step: f64,
 }
 
-fn num(entity: Option<&Entity>, key: &str) -> Option<f64> {
-    entity?.attrs.get(key)?.as_f64()
+#[derive(Debug, Serialize, PartialEq)]
+pub struct LightButton {
+    pub action: &'static str,
+    pub icon: &'static str,
+    pub label: &'static str,
 }
 
-fn control(card: &Card, entity: Option<&Entity>, on: bool) -> Option<Control> {
-    let slider = |action, value, min, max| Control {
-        stepper: false,
-        action,
-        value,
-        min,
-        max,
-        step: 1.0,
-    };
-    match card.kind {
-        CardType::Light if card.w >= 2 => {
-            let pct = num(entity, "brightness").map_or(0.0, |b| (b * 100.0 / 255.0).round());
-            Some(slider(
-                "brightness",
-                if on { pct.max(1.0) } else { 0.0 },
-                1.0,
-                100.0,
-            ))
-        }
-        CardType::Cover if card.w >= 2 => {
-            let pos = num(entity, "current_position")?;
-            Some(slider("position", pos, 0.0, 100.0))
-        }
-        CardType::Climate => Some(Control {
-            stepper: true,
-            action: "temperature",
-            value: num(entity, "temperature")?,
-            min: num(entity, "min_temp").unwrap_or(5.0),
-            max: num(entity, "max_temp").unwrap_or(35.0),
-            step: num(entity, "target_temp_step").unwrap_or(0.5),
-        }),
-        _ => None,
-    }
+pub fn num(entity: &Entity, key: &str) -> Option<f64> {
+    entity.attrs.get(key)?.as_f64()
 }
 
-const ON_STATES: [&str; 5] = ["on", "open", "unlocked", "home", "playing"];
+fn text<'a>(entity: &'a Entity, key: &str) -> Option<&'a str> {
+    entity.attrs.get(key)?.as_str().filter(|s| !s.is_empty())
+}
 
-pub fn state(layout: &PanelLayout, entities: &[Entity]) -> LightState {
-    let cards = layout
-        .cards
-        .iter()
-        .map(|c| light_card(c, entities))
-        .collect();
+pub fn state(layout: &PanelLayout, entities: &[Entity], de: bool) -> LightState {
+    let cards = layout.cards.iter();
     LightState {
         columns: layout.columns,
-        cards,
+        cards: cards.map(|c| light_card(c, entities, de)).collect(),
+        empty: if de {
+            "Noch keine Kacheln. Wähle sie in den Einstellungen unter „Schnellzugriff“."
+        } else {
+            "No tiles yet. Choose them in the settings under \"Quick panel\"."
+        },
+        settings_label: if de { "Einstellungen" } else { "Settings" },
     }
 }
 
-fn light_card(card: &Card, entities: &[Entity]) -> LightCard {
+fn is_on(card: &Card, state: &str) -> bool {
+    match card.kind {
+        CardType::Climate => !["off", "unavailable", "unknown"].contains(&state),
+        CardType::Alarm => state.starts_with("armed"),
+        _ => ["on", "open", "unlocked", "home", "playing", "cleaning"].contains(&state),
+    }
+}
+
+/// Second line of a card: the state plus the one value that matters for its type.
+fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
+    let label = state_label(&entity.state, de);
+    let with = |extra: Option<String>| match extra {
+        Some(e) => format!("{label} · {e}"),
+        None => label.clone(),
+    };
+    let percent = |key| num(entity, key).map(|n| format!("{n:.0} %"));
+    let degrees = |key| num(entity, key).map(|n| format!("{n} °"));
+    match card.kind {
+        // Their state is the time of the last press.
+        CardType::Button | CardType::Custom => String::new(),
+        CardType::Light if on => {
+            with(num(entity, "brightness").map(|b| format!("{:.0} %", b * 100.0 / 255.0)))
+        }
+        CardType::Cover => with(percent("current_position")),
+        CardType::Climate => with(degrees("current_temperature")),
+        CardType::Humidifier => with(percent("humidity")),
+        CardType::Weather => with(degrees("temperature")),
+        CardType::Vacuum => with(percent("battery_level")),
+        CardType::MediaPlayer if ["playing", "paused"].contains(&entity.state.as_str()) => {
+            let parts = [text(entity, "media_title"), text(entity, "media_artist")];
+            let playing: Vec<_> = parts.into_iter().flatten().collect();
+            if playing.is_empty() {
+                label
+            } else {
+                playing.join(" · ")
+            }
+        }
+        _ => {
+            let unit = text(entity, "unit_of_measurement").unwrap_or("");
+            format!("{label} {unit}").trim().into()
+        }
+    }
+}
+
+fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
     let entity = entities.iter().find(|e| e.entity_id == card.entity);
     let title = if card.label.is_empty() {
         entity.map_or(card.entity.as_str(), |e| e.name.as_str())
@@ -96,21 +127,24 @@ fn light_card(card: &Card, entities: &[Entity]) -> LightCard {
         card.label.as_str()
     };
     let raw = entity.map_or("unavailable", |e| e.state.as_str());
-    let unit = entity
-        .and_then(|e| e.attrs.get("unit_of_measurement")?.as_str())
-        .unwrap_or("");
-    let on = ON_STATES.contains(&raw);
+    let on = is_on(card, raw);
+    let control = entity.and_then(|e| control(card, e, on));
+    let (tap, confirm) = tap(card, raw, de).unzip();
     LightCard {
         id: card.id.clone(),
         title: title.into(),
-        state: format!("{raw} {unit}").trim().into(),
+        state: entity.map_or_else(|| state_label(raw, de), |e| state_text(card, e, on, de)),
         on,
+        warn: ["triggered", "jammed"].contains(&raw),
         spacer: card.kind == CardType::Spacer,
         w: card.w,
         h: card.h,
         color: card.color.clone(),
         icon: super::icons::name(card, entity.and_then(|e| e.icon.as_deref())),
-        control: control(card, entity, on),
+        tap,
+        confirm: confirm.flatten(),
+        buttons: buttons(card, raw, control.is_some(), de),
+        control,
     }
 }
 
@@ -141,7 +175,11 @@ mod tests {
 
     #[test]
     fn shows_entity_name_and_on_state() {
-        let s = state(&layout(""), &[entity("light.desk", "on", Map::new())]);
+        let s = state(
+            &layout(""),
+            &[entity("light.desk", "on", Map::new())],
+            false,
+        );
         assert_eq!(s.cards[0].title, "Desk lamp");
         assert!(s.cards[0].on);
     }
@@ -152,7 +190,11 @@ mod tests {
             .as_object()
             .unwrap()
             .clone();
-        let s = state(&layout("Mine"), &[entity("light.desk", "21.5", attrs)]);
+        let s = state(
+            &layout("Mine"),
+            &[entity("light.desk", "21.5", attrs)],
+            false,
+        );
         assert_eq!(s.cards[0].title, "Mine");
         assert_eq!(s.cards[0].state, "21.5 °C");
         assert!(!s.cards[0].on);
@@ -169,7 +211,7 @@ mod tests {
             entity("climate.a", "heat", attrs(json!({"temperature": 21.0}))),
             entity("light.desk", "on", attrs(json!({"brightness": 128}))),
         ];
-        let s = state(&climate, &e);
+        let s = state(&climate, &e, true);
         let c = s.cards[0].control.as_ref().unwrap();
         assert!(c.stepper && c.value == 21.0 && c.step == 0.5);
         assert_eq!(s.cards[1].control.as_ref().unwrap().value, 50.0);
@@ -177,8 +219,77 @@ mod tests {
 
     #[test]
     fn missing_entity_is_unavailable() {
-        let s = state(&layout(""), &[]);
+        let s = state(&layout(""), &[], true);
         assert_eq!(s.cards[0].title, "light.desk");
-        assert_eq!(s.cards[0].state, "unavailable");
+        assert_eq!(s.cards[0].state, "nicht verfügbar");
+    }
+
+    fn one(card: serde_json::Value, state_: &str, attrs: serde_json::Value) -> LightCard {
+        let id = card["entity"].as_str().unwrap().to_string();
+        let l = serde_json::from_value(json!({"columns": 3, "cards": [card]})).unwrap();
+        let e = entity(&id, state_, attrs.as_object().unwrap().clone());
+        state(&l, &[e], true).cards.remove(0)
+    }
+
+    #[test]
+    fn unlocking_needs_a_second_click_and_locking_does_not() {
+        let lock = json!({"id": "c1", "type": "lock", "entity": "lock.door"});
+        let locked = one(lock.clone(), "locked", json!({}));
+        assert_eq!(
+            (locked.tap, locked.confirm.is_some()),
+            (Some("unlock"), true)
+        );
+        let open = one(lock, "unlocked", json!({}));
+        assert_eq!((open.tap, open.confirm), (Some("lock"), None));
+        assert!(open.on);
+    }
+
+    #[test]
+    fn media_card_shows_the_title_and_gets_volume_only_with_two_rows() {
+        let card = |h| json!({"id": "c1", "type": "media_player", "entity": "media_player.a", "w": 2, "h": h});
+        let attrs = json!({"media_title": "Song", "media_artist": "Band", "volume_level": 0.4});
+        let flat = one(card(1), "playing", attrs.clone());
+        assert_eq!(flat.state, "Song · Band");
+        assert!(flat.control.is_none() && flat.buttons.len() == 3);
+        let tall = one(card(2), "playing", attrs);
+        assert_eq!(tall.control.unwrap().value, 40.0);
+        assert_eq!(tall.buttons[1].icon, "pause");
+    }
+
+    /// Every offered action must be one that `panel::request` accepts for that card.
+    #[test]
+    fn all_offered_actions_are_accepted() {
+        let kinds = [
+            ("light", "light.a", "on"),
+            ("cover", "cover.a", "open"),
+            ("climate", "climate.a", "heat"),
+            ("lock", "lock.a", "locked"),
+            ("vacuum", "vacuum.a", "docked"),
+            ("humidifier", "humidifier.a", "on"),
+            ("alarm", "alarm_control_panel.a", "disarmed"),
+            ("media_player", "media_player.a", "playing"),
+            ("button", "scene.a", "unknown"),
+        ];
+        let attrs = json!({"brightness": 128, "current_position": 40, "temperature": 21,
+            "humidity": 50, "volume_level": 0.5});
+        for (kind, id, st) in kinds {
+            let json = json!({"id": "c1", "type": kind, "entity": id, "w": 2, "h": 2});
+            let card: Card = serde_json::from_value(json.clone()).unwrap();
+            let light = one(json, st, attrs.clone());
+            let control = light.control.map(|c| (c.action, Some(json!(c.value))));
+            let buttons = light.buttons.iter().map(|b| (b.action, None));
+            for (action, value) in light
+                .tap
+                .map(|t| (t, None))
+                .into_iter()
+                .chain(control)
+                .chain(buttons)
+            {
+                assert!(
+                    crate::panel::request(&card, action, value.as_ref()).is_ok(),
+                    "{kind} {action}"
+                );
+            }
+        }
     }
 }

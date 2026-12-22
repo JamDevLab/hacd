@@ -1,22 +1,33 @@
-//! Light quick panel: reads panel state as JSON lines on stdin, shows a card grid,
-//! prints `{"toggle": id}` on stdout when a card is clicked. `--demo` shows sample cards.
+//! Light quick panel: reads panel state as JSON lines on stdin, shows a card grid, prints what
+//! the user did as JSON lines on stdout. `--demo` shows sample cards (`--light`: light theme).
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod fonts;
 mod icons;
 mod layout;
 mod protocol;
+mod theme;
+mod tile;
 
-use eframe::egui;
-use protocol::{Card, Event, State};
+use eframe::egui::{self, vec2};
+use protocol::{Event, State};
+use std::collections::HashMap;
 use std::io::{BufRead, Write};
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::time::{Duration, Instant};
+use theme::Palette;
+use tile::{Input, Local};
 
 const WIDTH: f32 = 340.0;
-const HEIGHT: f32 = 400.0;
+const DEFAULT_MAX_HEIGHT: f32 = 640.0;
 /// Height of one grid row (the web panel uses 76 px).
 const ROW: f32 = 76.0;
-const ICON_FONT: &str = "mdi";
+const GAP: f32 = 8.0;
+const MARGIN: f32 = 12.0;
+const HEADER: f32 = 34.0;
+/// Without a new value from HA the chosen one is dropped after this time.
+const HOLD: Duration = Duration::from_secs(4);
 
 /// Value of `--flag N` (logical pixels).
 fn arg(flag: &str) -> Option<f32> {
@@ -25,176 +36,164 @@ fn arg(flag: &str) -> Option<f32> {
     args.next()?.parse().ok()
 }
 
+fn grid_height(rows: usize) -> f32 {
+    rows as f32 * (ROW + GAP) - if rows > 0 { GAP } else { 0.0 }
+}
+
+/// Window height for the cards; more than `max` scrolls.
+fn window_height(state: &State, max: f32) -> f32 {
+    let rows = layout::rows(&place(state)).max(1);
+    (2.0 * MARGIN + HEADER + GAP + grid_height(rows)).min(max)
+}
+
+fn place(state: &State) -> Vec<(usize, usize, usize, usize)> {
+    let sizes: Vec<_> = state.cards.iter().map(|c| (c.w, c.h)).collect();
+    layout::place(protocol::columns(state), &sizes)
+}
+
 struct Panel {
     state: State,
-    rx: Receiver<State>,
+    /// `None` in the demo.
+    rx: Option<Receiver<State>>,
     seen_focus: bool,
+    /// Per card id: what the user did, and when. Dropped when the card changes or after `HOLD`.
+    local: HashMap<String, (Local, Instant)>,
+}
+
+impl Panel {
+    fn take(&mut self, new: State) {
+        for card in &new.cards {
+            if !self.state.cards.contains(card) {
+                self.local.remove(&card.id);
+            }
+        }
+        self.state = new;
+    }
+
+    fn header(&self, ui: &mut egui::Ui, p: &Palette) {
+        let (area, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), HEADER), egui::Sense::hover());
+        let paint = ui.painter();
+        let title = egui::FontId::proportional(14.5);
+        let left = egui::Align2::LEFT_TOP;
+        paint.text(area.min, left, "HA Companion Desktop", title, p.text);
+        let dot = match self.state.status.as_str() {
+            "ok" => p.ok,
+            "pending" => p.warn,
+            "error" => p.err,
+            _ => p.muted,
+        };
+        paint.circle_filled(area.min + vec2(4.0, 26.0), 3.5, dot);
+        let small = egui::FontId::proportional(11.5);
+        let at = area.min + vec2(13.0, 19.0);
+        let clip = egui::Rect::from_min_max(area.min, area.max - vec2(40.0, 0.0));
+        paint
+            .with_clip_rect(clip)
+            .text(at, left, &self.state.status_text, small, p.muted);
+        let size = vec2(30.0, 30.0);
+        let place = egui::Rect::from_min_size(egui::pos2(area.max.x - 30.0, area.min.y), size);
+        let gear = egui::RichText::new(icons::glyph("cog").unwrap_or('…')).font(fonts::icon(18.0));
+        let label = &self.state.settings_label;
+        let button = ui.put(place, egui::Button::new(gear));
+        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+        if button.on_hover_text(label).clicked() {
+            send(&Event::Settings);
+        }
+    }
+
+    fn grid(&mut self, ui: &mut egui::Ui, p: &Palette) {
+        let cols = protocol::columns(&self.state) as f32;
+        let side = (ui.available_width() - GAP * (cols - 1.0)) / cols;
+        let placed = place(&self.state);
+        let total = vec2(ui.available_width(), grid_height(layout::rows(&placed)));
+        let (area, _) = ui.allocate_exact_size(total, egui::Sense::hover());
+        for (card, &(c, r, w, h)) in self.state.cards.iter().zip(&placed) {
+            if card.spacer {
+                continue;
+            }
+            let (c, r, w, h) = (c as f32, r as f32, w as f32, h as f32);
+            let min = area.min + vec2(c * (side + GAP), r * (ROW + GAP));
+            let size = vec2(w * (side + GAP) - GAP, h * (ROW + GAP) - GAP);
+            let rect = egui::Rect::from_min_size(min, size);
+            let known = self.local.get(&card.id).filter(|(_, t)| t.elapsed() < HOLD);
+            let local = known.map(|(l, _)| *l).unwrap_or_default();
+            let Some(input) = tile::draw(ui, card, local, p, rect) else {
+                continue;
+            };
+            let (keep, action) = match input {
+                Input::Ask => (
+                    Local {
+                        asking: true,
+                        ..local
+                    },
+                    None,
+                ),
+                Input::Run(name) => (Local::default(), Some((name, None))),
+                Input::Drag(v) => (
+                    Local {
+                        value: Some(v),
+                        ..local
+                    },
+                    None,
+                ),
+                Input::Set(name, v) => (
+                    Local {
+                        value: Some(v),
+                        ..local
+                    },
+                    Some((name, Some(v))),
+                ),
+            };
+            self.local.insert(card.id.clone(), (keep, Instant::now()));
+            if let Some((name, value)) = action {
+                let id = card.id.clone();
+                send(&Event::Action { id, name, value });
+            }
+        }
+    }
 }
 
 impl eframe::App for Panel {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         // Polls the pipe; only runs while the panel is open.
-        ctx.request_repaint_after(std::time::Duration::from_millis(250));
-        while let Ok(s) = self.rx.try_recv() {
-            self.state = s;
+        ctx.request_repaint_after(Duration::from_millis(250));
+        let mut close = false;
+        while let Some(rx) = &self.rx {
+            match rx.try_recv() {
+                Ok(s) => self.take(s),
+                Err(TryRecvError::Empty) => break,
+                // The app is gone.
+                Err(TryRecvError::Disconnected) => {
+                    close = true;
+                    break;
+                }
+            }
         }
         // Closes like the web panel: Escape or focus loss (not before it had focus once).
         let focused = ctx.input(|i| i.focused);
         self.seen_focus |= focused;
-        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) || (self.seen_focus && !focused) {
+        close |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        if close || (self.seen_focus && !focused) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ui, |ui| {
-            let cols = protocol::columns(&self.state);
-            let gap = ui.spacing().item_spacing.x;
-            let side = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
-            let sizes: Vec<_> = self.state.cards.iter().map(|c| (c.w, c.h)).collect();
-            let placed = layout::place(cols, &sizes);
-            let total = egui::vec2(
-                ui.available_width(),
-                layout::rows(&placed) as f32 * (ROW + gap),
-            );
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                let (area, _) = ui.allocate_exact_size(total, egui::Sense::hover());
-                for (card, &(c, r, w, h)) in self.state.cards.iter().zip(&placed) {
-                    if card.spacer {
-                        continue;
-                    }
-                    let min =
-                        area.min + egui::vec2(c as f32 * (side + gap), r as f32 * (ROW + gap));
-                    let size = egui::vec2(
-                        w as f32 * side + (w - 1) as f32 * gap,
-                        h as f32 * ROW + (h - 1) as f32 * gap,
-                    );
-                    if let Some(event) = tile(ui, card, egui::Rect::from_min_size(min, size)) {
-                        send(&event);
-                    }
-                }
-            });
+        let p = theme::palette(ui.ctx());
+        let frame = egui::Frame::new()
+            .fill(p.bg)
+            .stroke(egui::Stroke::new(1.0, p.border))
+            .inner_margin(MARGIN - 1.0);
+        egui::CentralPanel::default().frame(frame).show(ui, |ui| {
+            ui.spacing_mut().item_spacing = vec2(GAP, GAP);
+            self.header(ui, p);
+            if self.state.cards.is_empty() {
+                ui.label(egui::RichText::new(&self.state.empty).color(p.muted));
+                return;
+            }
+            egui::ScrollArea::vertical().show(ui, |ui| self.grid(ui, p));
         });
     }
-}
-
-/// Fill and text colour of a card, like the web panel's `cardColors`.
-fn colors(ui: &egui::Ui, card: &Card) -> (egui::Color32, egui::Color32) {
-    let rgb = |r, g, b| egui::Color32::from_rgb(r, g, b);
-    let white = egui::Color32::WHITE;
-    let custom = match card.color.as_str() {
-        "red" => Some((rgb(0xe5, 0x48, 0x4d), white)),
-        "orange" => Some((rgb(0xf7, 0x6b, 0x15), white)),
-        "yellow" => Some((rgb(0xff, 0xc5, 0x3d), rgb(0x1a, 0x1a, 0x1a))),
-        "green" => Some((rgb(0x30, 0xa4, 0x6c), white)),
-        "teal" => Some((rgb(0x12, 0xa5, 0x94), white)),
-        "blue" => Some((rgb(0x3e, 0x63, 0xdd), white)),
-        "purple" => Some((rgb(0x8e, 0x4e, 0xc6), white)),
-        "pink" => Some((rgb(0xd6, 0x40, 0x9f), white)),
-        _ => None,
-    };
-    match (card.on, custom) {
-        (true, Some(c)) => c,
-        (true, None) => (rgb(0xf5, 0xc2, 0x42), egui::Color32::BLACK),
-        (false, _) => (
-            ui.visuals().widgets.inactive.bg_fill,
-            ui.visuals().text_color(),
-        ),
-    }
-}
-
-/// Draws one card in `rect`; returns the event of a click or of its control.
-fn tile(ui: &mut egui::Ui, card: &Card, rect: egui::Rect) -> Option<Event> {
-    let (fill, text) = colors(ui, card);
-    let action = |name: &str, value| Event::Action {
-        id: card.id.clone(),
-        name: name.into(),
-        value,
-    };
-    let mut event = None;
-    // The body is the click target; the control sits on top so its clicks do not toggle.
-    let body = ui.put(rect, egui::Button::new("").fill(fill));
-    let paint = ui.painter().with_clip_rect(rect.shrink(2.0));
-    let at = rect.min + egui::vec2(10.0, 8.0);
-    let mut y = 0.0;
-    if let Some(glyph) = card.glyph {
-        let font = egui::FontId::new(22.0, egui::FontFamily::Name(ICON_FONT.into()));
-        paint.text(at, egui::Align2::LEFT_TOP, glyph, font, text);
-        y = 26.0;
-    }
-    let title = egui::FontId::proportional(14.0);
-    paint.text(
-        at + egui::vec2(0.0, y),
-        egui::Align2::LEFT_TOP,
-        &card.title,
-        title,
-        text,
-    );
-    let small = egui::FontId::proportional(11.5);
-    paint.text(
-        at + egui::vec2(0.0, y + 17.0),
-        egui::Align2::LEFT_TOP,
-        &card.state,
-        small,
-        text.gamma_multiply(0.75),
-    );
-    if body.clicked() {
-        event = Some(action("toggle", None));
-    }
-    if let Some(c) = &card.control {
-        let strip = egui::Rect::from_min_max(
-            egui::pos2(rect.min.x + 6.0, rect.max.y - 26.0),
-            egui::pos2(rect.max.x - 6.0, rect.max.y - 4.0),
-        );
-        let mut value = c.value;
-        let changed = ui
-            .scope_builder(egui::UiBuilder::new().max_rect(strip), |ui| {
-                if c.stepper {
-                    stepper(ui, c, &mut value, text)
-                } else {
-                    let r = ui.add_sized(
-                        strip.size(),
-                        egui::Slider::new(&mut value, c.min..=c.max).show_value(false),
-                    );
-                    r.drag_stopped() || (r.changed() && !r.dragged())
-                }
-            })
-            .inner;
-        if changed {
-            event = Some(action(&c.action, Some(value)));
-        }
-    }
-    event
-}
-
-fn stepper(ui: &mut egui::Ui, c: &protocol::Control, value: &mut f64, text: egui::Color32) -> bool {
-    ui.horizontal(|ui| {
-        let minus = ui.small_button("−").clicked();
-        ui.label(egui::RichText::new(format!("{value:.1}°")).color(text));
-        let plus = ui.small_button("+").clicked();
-        if minus {
-            *value = (*value - c.step).max(c.min);
-        }
-        if plus {
-            *value = (*value + c.step).min(c.max);
-        }
-        minus || plus
-    })
-    .inner
-}
-
-/// The icon font is its own family, so normal text never falls back into it.
-fn install_icon_font(ctx: &egui::Context) {
-    let mut fonts = egui::FontDefinitions::default();
-    fonts.font_data.insert(
-        ICON_FONT.into(),
-        std::sync::Arc::new(egui::FontData::from_static(icons::FONT)),
-    );
-    fonts.families.insert(
-        egui::FontFamily::Name(ICON_FONT.into()),
-        vec![ICON_FONT.into()],
-    );
-    ctx.set_fonts(fonts);
 }
 
 fn send(event: &Event) {
@@ -203,52 +202,47 @@ fn send(event: &Event) {
     let _ = out.flush();
 }
 
-fn demo() -> State {
-    protocol::parse(
-        r#"{"columns":3,"cards":[
-            {"id":"c1","title":"Desk lamp","icon":"lightbulb-outline","state":"on","on":true,"w":2,"color":"blue",
-             "control":{"stepper":false,"action":"brightness","value":60,"min":1,"max":100,"step":1}},
-            {"id":"c2","title":"Fan","icon":"fan","state":"off"},
-            {"id":"c3","title":"Heating","icon":"thermostat","state":"heat","on":true,"h":2,
-             "control":{"stepper":true,"action":"temperature","value":21,"min":5,"max":30,"step":0.5}},
-            {"id":"c4","spacer":true,"title":""},
-            {"id":"c5","title":"Office","icon":"thermometer","state":"21.5 °C"}]}"#,
-    )
-    .expect("demo state is valid")
+/// The first state (it decides the window height) and the later ones. Bad lines are skipped.
+fn read_states() -> Option<(State, Receiver<State>)> {
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            if let Ok(s) = protocol::parse(&line) {
+                let _ = tx.send(s);
+            }
+        }
+    });
+    Some((rx.recv().ok()?, rx))
 }
 
 fn main() -> eframe::Result {
-    let (tx, rx) = channel();
-    let is_demo = std::env::args().any(|a| a == "--demo");
-    if !is_demo {
-        // Ends when the main app closes the pipe; bad lines are skipped, not fatal.
-        std::thread::spawn(move || {
-            for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-                if let Ok(s) = protocol::parse(&line) {
-                    let _ = tx.send(s);
-                }
-            }
-        });
-    }
-    let panel = Panel {
-        state: if is_demo {
-            demo()
-        } else {
-            State {
-                columns: 3,
-                cards: Vec::new(),
-            }
-        },
-        rx,
-        seen_focus: false,
+    let (state, rx) = if std::env::args().any(|a| a == "--demo") {
+        let demo = protocol::parse(include_str!("demo.json"));
+        (demo.expect("demo state is valid"), None)
+    } else {
+        let Some((state, rx)) = read_states() else {
+            return Ok(());
+        };
+        (state, Some(rx))
     };
+    let max = arg("--max-height").unwrap_or(DEFAULT_MAX_HEIGHT);
+    let height = window_height(&state, max);
     let mut viewport = egui::ViewportBuilder::default()
-        .with_inner_size([WIDTH, HEIGHT])
+        .with_inner_size([WIDTH, height])
         .with_decorations(false)
+        .with_resizable(false)
+        .with_taskbar(false)
         .with_always_on_top();
     if let (Some(x), Some(y)) = (arg("--x"), arg("--y")) {
-        viewport = viewport.with_position([x, y]);
+        let at_top = std::env::args().any(|a| a == "--at-top");
+        viewport = viewport.with_position([x, if at_top { y } else { y + max - height }]);
     }
+    let panel = Panel {
+        state,
+        rx,
+        seen_focus: false,
+        local: HashMap::new(),
+    };
     let options = eframe::NativeOptions {
         viewport,
         ..Default::default()
@@ -257,8 +251,56 @@ fn main() -> eframe::Result {
         "HA Companion Desktop",
         options,
         Box::new(|cc| {
-            install_icon_font(&cc.egui_ctx);
+            fonts::install(&cc.egui_ctx);
+            // Else the system decides; for screenshots.
+            if std::env::args().any(|a| a == "--light") {
+                cc.egui_ctx.set_theme(egui::Theme::Light);
+            }
             Ok(Box::new(panel))
         }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn demo() -> State {
+        protocol::parse(include_str!("demo.json")).unwrap()
+    }
+
+    #[test]
+    fn height_follows_the_rows_up_to_the_limit() {
+        let mut s = demo();
+        assert_eq!(window_height(&s, 300.0), 300.0);
+        let full = window_height(&s, 2000.0);
+        s.cards.pop();
+        s.cards.pop();
+        s.cards.pop();
+        assert_eq!(full - window_height(&s, 2000.0), ROW + GAP);
+        s.cards.clear();
+        assert!(window_height(&s, 2000.0) > ROW);
+    }
+
+    #[test]
+    fn chosen_value_is_kept_until_the_card_changes() {
+        let mut p = Panel {
+            state: demo(),
+            rx: None,
+            seen_focus: false,
+            local: HashMap::new(),
+        };
+        let chosen = Local {
+            value: Some(80.0),
+            asking: false,
+        };
+        p.local.insert("c1".into(), (chosen, Instant::now()));
+        let mut next = demo();
+        next.cards[1].on = true;
+        p.take(next.clone());
+        assert!(p.local.contains_key("c1"));
+        next.cards[0].state = "an · 80 %".into();
+        p.take(next);
+        assert!(!p.local.contains_key("c1"));
+    }
 }

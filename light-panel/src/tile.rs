@@ -1,0 +1,206 @@
+//! Draws one card and reports what the user did with it.
+
+use crate::fonts;
+use crate::protocol::{Card, Control};
+use crate::theme::{Palette, card_colors};
+use eframe::egui::{self, Align2, Color32, FontId, Rect, Stroke, StrokeKind, pos2, vec2};
+
+/// Height of the slider, stepper or button strip.
+const STRIP: f32 = 26.0;
+const PAD: f32 = 8.0;
+
+/// What the panel remembers about a card between two states of the app.
+#[derive(Default, Clone, Copy)]
+pub struct Local {
+    /// Value the user just chose; shown until HA reports a new one.
+    pub value: Option<f64>,
+    /// The first of two clicks happened.
+    pub asking: bool,
+}
+
+pub enum Input {
+    /// A click on a card with a question; nothing is sent yet.
+    Ask,
+    Run(String),
+    /// A slider is being dragged: show the value, do not send it.
+    Drag(f64),
+    Set(String, f64),
+}
+
+pub fn draw(
+    ui: &mut egui::Ui,
+    card: &Card,
+    local: Local,
+    p: &Palette,
+    rect: Rect,
+) -> Option<Input> {
+    let (fill, text, muted) = card_colors(p, card);
+    let sense = if card.tap.is_some() {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    // The body is the click target; strips are added later, so they get their own clicks.
+    let body = ui.interact(rect, ui.scope_id().with(&card.id), sense);
+    body.widget_info(|| {
+        let label = format!("{}, {}", card.title, card.state);
+        egui::WidgetInfo::labeled(egui::Role::Button, card.tap.is_some(), label)
+    });
+    let active = card.tap.is_some() && (body.hovered() || body.has_focus());
+    let border = if active { p.accent } else { p.border };
+    let width = if body.has_focus() { 2.0 } else { 1.0 };
+    ui.painter().rect(
+        rect,
+        8,
+        fill,
+        Stroke::new(width, border),
+        StrokeKind::Inside,
+    );
+
+    let strips = usize::from(card.control.is_some()) + usize::from(!card.buttons.is_empty());
+    // Icon beside the text when the card is wide or its lower part is taken, else above it.
+    let beside = card.w > 1 || strips > 0;
+    let mut at = rect.min + vec2(PAD + 1.0, PAD);
+    if let Some(glyph) = card.glyph {
+        let size = 22.0;
+        let pos = if beside { at + vec2(0.0, 5.0) } else { at };
+        ui.painter()
+            .text(pos, Align2::LEFT_TOP, glyph, fonts::icon(size), text);
+        at += if beside {
+            vec2(size + 7.0, 0.0)
+        } else {
+            vec2(0.0, size + 3.0)
+        };
+    }
+    let room = rect.max.x - PAD - at.x;
+    let state = match (local, &card.confirm, &card.control) {
+        (Local { asking: true, .. }, Some(question), _) => question.clone(),
+        (Local { value: Some(v), .. }, _, Some(c)) if !c.stepper => format!("{v:.0} %"),
+        _ => card.state.clone(),
+    };
+    let cut = line(ui, at, room, &card.title, 13.5, text);
+    let cut = line(ui, at + vec2(0.0, 18.0), room, &state, 11.5, muted) || cut;
+    let hover = format!("{}\n{state}", card.title);
+    let body = if cut { body.on_hover_text(hover) } else { body };
+
+    let mut input = None;
+    if body.clicked() {
+        input = match (&card.confirm, &card.tap) {
+            (Some(_), _) if !local.asking => Some(Input::Ask),
+            (_, tap) => tap.clone().map(Input::Run),
+        };
+    }
+    let strip = |from_bottom: usize| {
+        let bottom = rect.max.y - 5.0 - from_bottom as f32 * (STRIP + 2.0);
+        Rect::from_min_max(
+            pos2(rect.min.x + PAD, bottom - STRIP),
+            pos2(rect.max.x - PAD, bottom),
+        )
+    };
+    if let Some(c) = &card.control {
+        let value = local.value.unwrap_or(c.value);
+        let on_strip = egui::UiBuilder::new().max_rect(strip(0));
+        let done = ui
+            .scope_builder(on_strip, |ui| {
+                tint(ui, fill, text);
+                if c.stepper {
+                    stepper(ui, c, value, text)
+                } else {
+                    slider(ui, c, value)
+                }
+            })
+            .inner;
+        input = done.or(input);
+    }
+    if !card.buttons.is_empty() {
+        let area = strip(strips - 1);
+        let step = area.width() / card.buttons.len() as f32;
+        for (i, b) in card.buttons.iter().enumerate() {
+            let min = area.min + vec2(i as f32 * step, 0.0);
+            let cell = Rect::from_min_size(min, vec2(step - 4.0, STRIP));
+            let on_cell = egui::UiBuilder::new().max_rect(cell);
+            let clicked = ui
+                .scope_builder(on_cell, |ui| {
+                    tint(ui, fill, text);
+                    icon_button(ui, cell.size(), b.glyph, &b.label)
+                })
+                .inner;
+            if clicked {
+                input = Some(Input::Run(b.action.clone()));
+            }
+        }
+    }
+    input
+}
+
+/// One line of text, cut with "…" when it does not fit; true if it was cut.
+fn line(ui: &egui::Ui, at: egui::Pos2, room: f32, text: &str, size: f32, color: Color32) -> bool {
+    let font = FontId::proportional(size);
+    let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(room);
+    let galley = ui.painter().layout_job(job);
+    let cut = galley.elided;
+    ui.painter().galley(at, galley, color);
+    cut
+}
+
+/// Controls take the card's own colours, so they stay readable on every card colour.
+fn tint(ui: &mut egui::Ui, fill: Color32, text: Color32) {
+    let v = ui.visuals_mut();
+    let mix = |t| fill.lerp_to_gamma(text, t);
+    v.selection.bg_fill = mix(0.75);
+    v.slider_trailing_fill = true;
+    let w = &mut v.widgets;
+    for (style, t) in [
+        (&mut w.inactive, 0.14),
+        (&mut w.hovered, 0.3),
+        (&mut w.active, 0.45),
+    ] {
+        style.bg_fill = mix(t);
+        style.weak_bg_fill = mix(t);
+        style.fg_stroke = Stroke::new(1.5, text);
+        style.corner_radius = 6.into();
+    }
+}
+
+fn icon_button(ui: &mut egui::Ui, size: egui::Vec2, glyph: Option<char>, label: &str) -> bool {
+    let icon = egui::RichText::new(glyph.unwrap_or('•')).font(fonts::icon(18.0));
+    let button = ui.add_sized(size, egui::Button::new(icon));
+    button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    button.on_hover_text(label).clicked()
+}
+
+fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
+    ui.spacing_mut().slider_width = ui.available_width();
+    let range = c.min..=c.max;
+    let slider = egui::Slider::new(&mut value, range)
+        .step_by(c.step)
+        .show_value(false);
+    let r = ui.add_sized(ui.available_size(), slider);
+    if r.drag_stopped() || (r.changed() && !r.dragged()) {
+        Some(Input::Set(c.action.clone(), value))
+    } else {
+        r.changed().then_some(Input::Drag(value))
+    }
+}
+
+fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Option<Input> {
+    let area = ui.max_rect();
+    let size = vec2(STRIP, area.height());
+    let button = |ui: &mut egui::Ui, min, label| {
+        ui.put(Rect::from_min_size(min, size), egui::Button::new(label))
+            .clicked()
+    };
+    let minus = button(ui, area.min, "−");
+    let plus = button(ui, pos2(area.max.x - STRIP, area.min.y), "+");
+    let font = FontId::proportional(14.0);
+    let label = format!("{value:.1}°");
+    ui.painter()
+        .text(area.center(), Align2::CENTER_CENTER, label, font, text);
+    let next = match (minus, plus) {
+        (true, _) => (value - c.step).max(c.min),
+        (_, true) => (value + c.step).min(c.max),
+        _ => return None,
+    };
+    Some(Input::Set(c.action.clone(), next))
+}

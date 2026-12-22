@@ -1,5 +1,5 @@
 //! JSON lines between the main app and the panel. The panel never sees the HA token:
-//! the app sends ready-made card state and receives only "toggle this id" back.
+//! the app sends ready-made card state and receives only "run this action of this card" back.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,6 +9,16 @@ pub struct State {
     #[serde(default = "default_columns")]
     pub columns: usize,
     pub cards: Vec<Card>,
+    /// "ok", "pending", "error" or "off".
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub status_text: String,
+    /// Shown instead of the grid when there are no cards.
+    #[serde(default)]
+    pub empty: String,
+    #[serde(default)]
+    pub settings_label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -33,7 +43,24 @@ pub struct Card {
     pub icon: String,
     #[serde(skip)]
     pub glyph: Option<char>,
+    /// Action of a click; none = display only.
+    pub tap: Option<String>,
+    /// Question after the first click; only the second one sends `tap`.
+    pub confirm: Option<String>,
+    #[serde(default)]
+    pub warn: bool,
     pub control: Option<Control>,
+    #[serde(default)]
+    pub buttons: Vec<Button>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Button {
+    pub action: String,
+    pub icon: String,
+    pub label: String,
+    #[serde(skip)]
+    pub glyph: Option<char>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -60,6 +87,8 @@ pub enum Event {
         name: String,
         value: Option<f64>,
     },
+    /// Open the settings window of the app.
+    Settings,
 }
 
 fn default_columns() -> usize {
@@ -75,6 +104,9 @@ pub fn parse(line: &str) -> Result<State, serde_json::Error> {
     let mut state: State = serde_json::from_str(line)?;
     for card in &mut state.cards {
         card.glyph = crate::icons::glyph(&card.icon);
+        for b in &mut card.buttons {
+            b.glyph = crate::icons::glyph(&b.icon);
+        }
     }
     Ok(state)
 }
@@ -117,5 +149,7 @@ mod tests {
             encode(&e),
             r#"{"action":{"id":"c1","name":"toggle","value":null}}"#
         );
+        // The app compares this one literally.
+        assert_eq!(encode(&Event::Settings), "\"settings\"");
     }
 }

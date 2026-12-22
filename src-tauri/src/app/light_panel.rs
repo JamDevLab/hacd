@@ -1,8 +1,8 @@
 //! The light quick panel: `hacd-light-panel` runs as a child process. We send it ready-made
-//! card state as JSON lines and run the toggles it reports; it never sees the HA token.
+//! card state as JSON lines and run the actions it reports; it never sees the HA token.
 
 use super::AppState;
-use super::flyout::place;
+use super::flyout::{GAP, place};
 use super::util::lock;
 use super::windows::{Area, monitor_at};
 use crate::panel;
@@ -19,8 +19,8 @@ const BINARY: &str = if cfg!(windows) {
 } else {
     "hacd-light-panel"
 };
-/// Logical size of the panel window (same constants as `light-panel/src/main.rs`).
-const SIZE: (f64, f64) = (340.0, 400.0);
+/// Logical width and largest height; the panel is only as high as its cards need.
+const MAX_SIZE: (f64, f64) = (340.0, 640.0);
 const PUSH_EVERY: Duration = Duration::from_millis(1000);
 
 /// A tray click first takes the focus (so the panel closes itself); that click must not reopen it.
@@ -76,9 +76,8 @@ fn spawn(
     path: &PathBuf,
     click: Option<(PhysicalPosition<f64>, Rect)>,
 ) -> std::io::Result<Child> {
-    let (x, y) = position(app, click);
     let mut child = Command::new(path)
-        .args(["--x", &x.to_string(), "--y", &y.to_string()])
+        .args(position(app, click))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -98,10 +97,11 @@ fn spawn(
     Ok(child)
 }
 
-/// Logical top-left corner next to the tray icon (bottom right without a click).
-fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> (i32, i32) {
+/// Arguments for the free area next to the tray icon (bottom right without a click), in logical
+/// pixels. The panel fits its height into it and sits at the edge near the icon.
+fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Vec<String> {
     let Some(monitor) = monitor_at(app, click.as_ref().map(|(p, _)| *p)) else {
-        return (100, 100);
+        return Vec::new();
     };
     let scale = monitor.scale_factor();
     let anchor = click.map(|(_, r)| {
@@ -116,9 +116,24 @@ fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> (i
             h: s.height,
         }
     });
-    let size = (SIZE.0 * scale, SIZE.1 * scale);
-    let (x, y) = place(anchor, size, Area::work_area(&monitor));
-    ((x / scale) as i32, (y / scale) as i32)
+    let work = Area::work_area(&monitor);
+    let size = (
+        MAX_SIZE.0 * scale,
+        (MAX_SIZE.1 * scale).min(work.h - 2.0 * GAP),
+    );
+    // A tray at the top opens the panel downwards.
+    let at_top = anchor
+        .as_ref()
+        .is_some_and(|a| a.y + a.h / 2.0 < work.y + work.h / 2.0);
+    let (x, y) = place(anchor, size, work);
+    let mut args = Vec::new();
+    for (flag, v) in [("--x", x), ("--y", y), ("--max-height", size.1)] {
+        args.extend([flag.to_string(), ((v / scale) as i32).to_string()]);
+    }
+    if at_top {
+        args.push("--at-top".into());
+    }
+    args
 }
 
 /// Sends the card state whenever it changes. A write only fails after a change, so `closed`
@@ -140,20 +155,41 @@ fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin, closed: &AtomicBo
     }
 }
 
+/// Card state plus the header line.
+#[derive(serde::Serialize)]
+struct PanelState {
+    status: &'static str,
+    status_text: String,
+    #[serde(flatten)]
+    light: panel::light::LightState,
+}
+
 fn current_state(app: &AppHandle) -> String {
     let state = app.state::<AppState>();
     let layout = lock(&state.settings)
         .panel_layout
         .clone()
         .unwrap_or_default();
-    let light = panel::light::state(&layout, &state.link.entities());
-    serde_json::to_string(&light).unwrap_or_default()
+    let (status, status_text) = lock(&state.status).summary();
+    let de = crate::os::locale::is_german();
+    serde_json::to_string(&PanelState {
+        status,
+        status_text,
+        light: panel::light::state(&layout, &state.link.entities(), de),
+    })
+    .unwrap_or_default()
 }
 
-/// `{"action": {id, name, value}}` lines: the card comes from the saved layout and the action is
+/// `"settings"` opens the settings window. `{"action": {id, name, value}}` lines: the card comes from the saved layout and the action is
 /// checked by `panel::request` like in the web panel, so the panel never supplies a service call.
 fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        if line == "\"settings\"" {
+            // Off this thread: building a window can wait for the main thread.
+            let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || super::windows::show_main(&app));
+            continue;
+        }
         let Some(a) = serde_json::from_str::<serde_json::Value>(&line)
             .ok()
             .and_then(|v| v.get("action").cloned())

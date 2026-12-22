@@ -3,7 +3,9 @@
 mod actions;
 mod card;
 pub mod icons;
+mod labels;
 pub mod light;
+mod light_controls;
 
 pub use actions::request;
 pub use card::{Card, CardType};

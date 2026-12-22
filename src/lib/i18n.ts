@@ -1,4 +1,5 @@
 // UI texts. The language comes from the OS/webview language (German if it starts with "de", else English).
+import states from "./states.json"; // also read by the light panel (src-tauri/src/panel/labels.rs)
 // shortcut: texts from Rust (status messages, tray menu, countdown) stay English; move them here or add a Rust-side catalog when needed.
 
 const en = {
@@ -32,7 +33,7 @@ const en = {
   soundStop: "Stop",
   flyoutEnabled: "Use the quick panel",
   flyoutLight: "Light quick panel (experimental)",
-  flyoutLightHint: "A small native window without a web view: text tiles with the same sizes and colours as the quick panel, a click switches, lights and covers get a slider and climate a -/+ control. Icons are drawn too; no camera, map or popups yet. Runs as its own small program (hacd-light-panel), which the installers include.",
+  flyoutLightHint: "A small native window without a web view: needs less memory and opens fast. Shows your cards with icons, sliders and buttons, in light or dark like the system. Not included: camera image, map, history graph, notifications and popups. Runs as its own small program (hacd-light-panel), which the installers include.",
   flyoutEnabledHint: "Off: a tray click opens the settings, and no quick panel is loaded.",
   openLog: "Open log folder",
   reportBug: "Report a bug",
@@ -354,7 +355,7 @@ const en = {
   overlayPlaceholder: "Search entities by name or id…",
   overlayHint: "↑↓ select · Enter switch · Esc close",
   noResults: "No matching entities.",
-  states: { home: "home", not_home: "away", on: "on", off: "off", open: "open", closed: "closed", playing: "playing", paused: "paused", idle: "idle", standby: "standby", opening: "opening", closing: "closing", unavailable: "unavailable", unknown: "unknown", locked: "locked", unlocked: "unlocked", locking: "locking", unlocking: "unlocking", jammed: "jammed", docked: "docked", cleaning: "cleaning", returning: "returning", error: "error", armed_home: "armed (home)", armed_away: "armed (away)", armed_night: "armed (night)", disarmed: "disarmed", triggered: "triggered", pending: "pending", arming: "arming", sunny: "sunny", "clear-night": "clear", partlycloudy: "partly cloudy", cloudy: "cloudy", rainy: "rainy", pouring: "pouring", snowy: "snowy", fog: "fog", lightning: "thunderstorm", windy: "windy", hail: "hail", buffering: "buffering" } as Record<string, string>,
+  states: states.en as Record<string, string>,
 };
 
 const de: typeof en = {
@@ -388,7 +389,7 @@ const de: typeof en = {
   soundStop: "Stopp",
   flyoutEnabled: "Schnellzugriff verwenden",
   flyoutLight: "Leichter Schnellzugriff (experimentell)",
-  flyoutLightHint: "Ein kleines natives Fenster ohne Web-View: Text-Kacheln mit denselben Größen und Farben wie der Schnellzugriff, ein Klick schaltet, Licht und Rollladen haben einen Regler, Klima ein -/+. Mit Symbolen, aber noch ohne Kamera, Karte und Popups. Läuft als eigenes kleines Programm (hacd-light-panel), das die Installer mitbringen.",
+  flyoutLightHint: "Ein kleines natives Fenster ohne Web-View: braucht weniger Speicher und öffnet schnell. Zeigt deine Karten mit Symbolen, Reglern und Knöpfen, hell oder dunkel wie das System. Nicht enthalten: Kamerabild, Karte, Verlaufsgrafik, Benachrichtigungen und Popups. Läuft als eigenes kleines Programm (hacd-light-panel), das die Installer mitbringen.",
   flyoutEnabledHint: "Aus: ein Klick auf das Tray-Symbol öffnet die Einstellungen, und es wird kein Schnellzugriff geladen.",
   openLog: "Log-Ordner öffnen",
   reportBug: "Fehler melden",
@@ -710,7 +711,7 @@ const de: typeof en = {
   overlayPlaceholder: "Entitäten nach Name oder ID suchen…",
   overlayHint: "↑↓ wählen · Enter schalten · Esc schließen",
   noResults: "Keine passenden Entitäten.",
-  states: { home: "zu Hause", not_home: "unterwegs", on: "an", off: "aus", open: "offen", closed: "geschlossen", playing: "läuft", paused: "pausiert", idle: "bereit", standby: "Standby", opening: "öffnet", closing: "schließt", unavailable: "nicht verfügbar", unknown: "unbekannt", locked: "verriegelt", unlocked: "entriegelt", locking: "verriegelt…", unlocking: "entriegelt…", jammed: "klemmt", docked: "in der Station", cleaning: "saugt", returning: "fährt zurück", error: "Fehler", armed_home: "scharf (zuhause)", armed_away: "scharf (abwesend)", armed_night: "scharf (Nacht)", disarmed: "aus", triggered: "ausgelöst", pending: "wartet", arming: "schaltet scharf", sunny: "sonnig", "clear-night": "klar", partlycloudy: "teils bewölkt", cloudy: "bewölkt", rainy: "Regen", pouring: "Starkregen", snowy: "Schnee", fog: "Nebel", lightning: "Gewitter", windy: "windig", hail: "Hagel", buffering: "lädt" } as Record<string, string>,
+  states: states.de as Record<string, string>,
 };
 
 // The choice from the settings page is mirrored into localStorage (shared by all app windows) so it is known synchronously.

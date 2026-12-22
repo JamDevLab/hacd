@@ -67,6 +67,22 @@ impl Status {
         )
     }
 
+    /// The worst part as a state key and a text, like the web panel's header.
+    pub(super) fn summary(&self) -> (&'static str, String) {
+        let parts = [&self.sensors, &self.push];
+        let find = |f: fn(&Part) -> bool| parts.into_iter().find(|p| f(p));
+        let worst = find(|p| matches!(p, Part::Error(_)))
+            .or_else(|| find(|p| matches!(p, Part::Pending(_))))
+            .or_else(|| find(|p| matches!(p, Part::Off)))
+            .unwrap_or(&Part::Ok);
+        match worst {
+            Part::Ok => ("ok", tr("connected", "verbunden").into()),
+            Part::Off => ("off", tr("not connected", "nicht verbunden").into()),
+            Part::Pending(m) => ("pending", m.clone()),
+            Part::Error(m) => ("error", m.clone()),
+        }
+    }
+
     fn menu_label(&self) -> String {
         let (sensors, push) = (self.sensors.short(), self.push.short());
         if crate::os::locale::is_german() {
@@ -133,6 +149,14 @@ fn notify_new_errors(app: &AppHandle, old: &Status, new: &Status) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn summary_reports_the_worst_part() {
+        let s = |sensors, push| Status { sensors, push }.summary().0;
+        assert_eq!(s(Part::Ok, Part::Ok), "ok");
+        assert_eq!(s(Part::Off, Part::Error("x".into())), "error");
+        assert_eq!(s(Part::Pending("x".into()), Part::Off), "pending");
+    }
 
     #[test]
     fn menu_label_never_contains_the_error_text() {

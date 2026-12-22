@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Rect, State, WebviewWindow};
 
-const GAP: f64 = 8.0;
+pub const GAP: f64 = 8.0;
 /// A tray click first blurs (and so closes) the flyout; that same click must not reopen it.
 const REOPEN_GUARD: Duration = Duration::from_millis(400);
 
