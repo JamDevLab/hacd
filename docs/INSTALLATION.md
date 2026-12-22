@@ -30,7 +30,7 @@ With the GitHub CLI you can also verify where the file was built: `gh attestatio
 - **Linux (Debian, Ubuntu):** `sudo apt install ./hacd-<version>-linux-x64.deb`
 - **Linux (other):** make `hacd-<version>-linux-x64.AppImage` executable and run it.
 
-On the first start a setup with three short steps opens: enter the Home Assistant URL, sign in with the browser or paste a token, and choose autostart and the tray icon. You can skip it and connect later on the "Connection" page of the settings window.
+On the first start a setup with four short steps opens. You connect to Home Assistant (URL, then browser sign-in or a token), choose which functions you want to use, and set autostart and the tray icon. You can skip it and connect later on the "Connection" page of the settings window.
 
 ## Updates
 

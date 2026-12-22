@@ -58,18 +58,17 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Assist** by hotkey, tray menu, search or card (typed, no voice). **Backup** of the settings.
 - **Light panel:** more card types with buttons, theme and language, height from the rows. **Editor:** duplicate, keyboard, unsaved changes notice.
 
-## Next (0.4.1)
+## Done, not released (0.4.1)
 
 From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 
-- Turn the monitor on by command, monitor state as a sensor.
-- More than one drive and network interface at the same time.
-- Sensor "program running" for programs the user picks.
-- Volume per app, choice of the audio input device.
-- Own programs (the "PC commands" entries) as a card in the quick panel, started on the PC without Home Assistant.
-- GPU values for AMD and Intel on Windows.
-- Ready-made examples for script sensors, to cover the Windows-specific sensors of HASS.Agent (Windows updates, services, printers, ...).
-- Onboarding asks which features the user wants.
+- **Monitor:** wake command (Windows), monitor state as a sensor.
+- **Sensors:** more drives, network adapters and running programs; GPU load for AMD and Intel on Windows; ready-made script examples (Windows updates, services, printers).
+- **Commands:** default microphone, volume of a single program.
+- **Quick panel:** card that starts an own program without Home Assistant.
+- **Onboarding:** asks which functions the user wants.
+
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples).
 
 The background service (see Open) is large and gets its own design first.
 

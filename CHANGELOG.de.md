@@ -6,6 +6,16 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- PC-Befehl `command_monitor_on` weckt die Bildschirme (Windows), und der Sensor „Monitor an“ zeigt, ob ein Bildschirm an ist. Der Sensor ist standardmäßig aus.
+- Sensoren für weitere Laufwerke, Netzwerkadapter und laufende Programme, bis zu 10 je Art.
+- PC-Befehle `command_audio_input` (Standard-Mikrofon) und `command_app_volume` (Lautstärke eines einzelnen Programms). Mit der Integration ist das Mikrofon eine Auswahl-Entität.
+- Schnellzugriff-Karte „PC-Befehl“: startet eines deiner eigenen Programme auf diesem PC, ohne Home Assistant.
+- GPU-Auslastung für AMD und Intel unter Windows (experimentell, ohne Temperatur).
+- Fertige Beispiele für Skript-Sensoren, etwa ausstehende Updates oder der Status eines Dienstes.
+- Die Einrichtung beim ersten Start fragt, welche Funktionen du nutzen willst.
+
 ## [0.4.0] - 2026-12-22
 
 ### Hinzugefügt

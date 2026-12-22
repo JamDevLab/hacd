@@ -2,7 +2,7 @@
 
 > **Experimental**, work in progress.
 
-The app works without it. Commands already work through `notify.mobile_app_<pc>`, see [Configuration](CONFIGURATION.md). The integration only gives you real entities for them: buttons, a volume slider, switches and an audio output picker, on the same device as the PC's sensors.
+The app works without it. Commands already work through `notify.mobile_app_<pc>`, see [Configuration](CONFIGURATION.md). The integration only gives you real entities for them: buttons, a volume slider, switches and pickers for the audio output and microphone, on the same device as the PC's sensors.
 
 It sends the same `command_*` messages. Nothing changes in the security model: the app runs a command only if you switched it on in **Commands**.
 
@@ -18,15 +18,15 @@ Only commands you switched on in the app get an entity. The app reports them in 
 
 | Entity | Command |
 |---|---|
-| Buttons: lock, sleep, hibernate, shut down, restart, sign out, turn off screens, media keys, stop sound | `command_lock`, `command_sleep`, ... |
+| Buttons: lock, sleep, hibernate, shut down, restart, sign out, turn screens off and on, media keys, stop sound | `command_lock`, `command_sleep`, ... |
 | Number: volume | `command_volume` |
 | Switch: mute, keep awake | `command_mute` / `command_unmute`, `command_keep_awake` / `command_allow_sleep` |
-| Select: audio output | `command_audio_output` |
+| Select: audio output, microphone | `command_audio_output`, `command_audio_input` |
 | Media player: play/pause, next, previous, stop, volume, mute, play a file | the media, volume and sound commands |
 
 The media player shows title, artist and state from the sensors "Now playing" (off by default, switch it on under Sensors), "Volume level" and "Volume muted". Without them it still sends the keys, but shows no state.
 
-Volume, mute, keep awake and the audio output are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
+Volume, mute, keep awake, the audio output and the microphone are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
 
 ### Online, and values of a PC that is gone
 

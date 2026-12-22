@@ -32,7 +32,7 @@ Woher die Werte kommen:
 - Latenz: wie lange eine TCP-Verbindung zu deinem HA-Rechner dauert.
 - Externe IP: wird höchstens alle 10 Minuten bei `api.ipify.org` erfragt. Dieser Dienst sieht deine IP-Adresse, wie bei jeder Anfrage, und sonst nichts. Lass den Sensor aus, wenn du das nicht willst.
 
-Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an.
+Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. „Beispiel hinzufügen …“ füllt einen fertigen Eintrag aus, den du vor dem Speichern ändern kannst: ausstehende Updates, Neustart nötig und den Status eines Dienstes auf beiden Systemen, Druckaufträge unter Windows, Laufzeit in Stunden unter Linux. Das Update-Beispiel für Linux braucht `apt`.
 
 - Das Programm wird direkt gestartet, nie über eine Shell, mit 10 Sekunden Limit. Es laufen nur Einträge, die du in diesem Fenster selbst angelegt hast; Home Assistant kann sie weder anlegen noch ändern.
 - Die Ausgabe ist eine Zahl, Text (bis 255 Zeichen) oder JSON `{"state": 21.5, "attributes": {"raum": "Büro"}}`. Schlägt ein Lauf fehl, bleibt der letzte Wert.
@@ -43,9 +43,13 @@ Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf
 
 Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht. Unter „Erweitert“ lässt sich das Aktualisierungsintervall ändern (normal 10 bis 3600 s, schnell 2 bis 60 s für Kamera, Mikrofon, Gerade läuft und Audio); kürzere Intervalle bedeuten mehr Daten und CPU.
 
+„Weitere Laufwerke, Adapter und Programme“ auf derselben Seite legt zusätzliche Sensoren an, bis zu 10 je Art. Ein Laufwerk ergibt `disk_usage_<laufwerk>`, ein Adapter `network_received_<adapter>` und `network_sent_<adapter>`, ein Programm `process_<name>` (an, solange ein Programm mit diesem Dateinamen läuft). Ein abgezogenes Laufwerk oder ein fehlender Adapter wird als nicht verfügbar angezeigt.
+
+Der Sensor **Monitor an** (standardmäßig aus) ist aus, wenn alle Bildschirme aus sind; ein gedimmter Bildschirm zählt als an. Windows meldet den Zustand selbst, unter Linux kommt er aus `/sys/class/drm`.
+
 Der Sensor **VPN aktiv** ist an, wenn eine Netzwerkschnittstelle am Namen wie ein VPN aussieht (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` oder mit `vpn` im Namen; Windows: VPN, TAP, TUN, WireGuard, OpenVPN oder Wintun im Adapternamen). Ob die Verbindung steht, sieht er nicht: Ein Adapter, der im getrennten Zustand installiert bleibt, zählt als aktiv.
 
-Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleibt nicht verfügbar, wenn nichts gefunden wird): Die CPU-Temperatur nutzt die Temperatursensoren des Betriebssystems (Linux hwmon, etwa k10temp oder coretemp; unter Windows braucht das oft Administratorrechte oder zeigt nichts). GPU-Temperatur und -Last nutzen sysfs bei AMD unter Linux und `nvidia-smi` bei NVIDIA unter Linux und Windows (wird nur gestartet, solange der Sensor an ist, und nach 5 Sekunden beendet). Es werden keine Treiber oder Dienste installiert. AMD- und Intel-GPUs unter Windows werden noch nicht unterstützt.
+Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleibt nicht verfügbar, wenn nichts gefunden wird): Die CPU-Temperatur nutzt die Temperatursensoren des Betriebssystems (Linux hwmon, etwa k10temp oder coretemp; unter Windows braucht das oft Administratorrechte oder zeigt nichts). GPU-Temperatur und -Last nutzen sysfs bei AMD unter Linux und `nvidia-smi` bei NVIDIA unter Linux und Windows (wird nur gestartet, solange der Sensor an ist, und nach 5 Sekunden beendet). Bei AMD und Intel unter Windows kommt die Last aus den Leistungsindikatoren von Windows (ab Windows 10 Version 1709), ohne Temperatur. Es werden keine Treiber oder Dienste installiert.
 
 Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attributen `media_title`, `media_artist`, `media_album`, `app` und `media_duration` (Sekunden). Windows: die Mediensitzung des Systems. Linux: jeder MPRIS-Player auf dem Session-Bus. Er wird alle paar Sekunden geprüft.
 
@@ -97,11 +101,14 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
 | `command_logoff` | | `loginctl terminate-session $XDG_SESSION_ID` | `shutdown.exe /l` |
 | `command_monitor_off` | | nicht unterstützt (unter Wayland gibt es keinen verlässlichen Weg) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` an alle Fenster gesendet |
+| `command_monitor_on` | | nicht unterstützt | eine winzige Mausbewegung weckt die Bildschirme und setzt dabei auch die Leerlaufzeit zurück; gleicher Schalter wie `command_monitor_off` |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
 | `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
 | `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (eines muss installiert sein) | von der App dekodiert, Standard-Audioausgabe |
 | `command_tts` | `text`, optional `engine` (z. B. `tts.piper`) und `language` (z. B. `de`) | Sprache kommt von HA, Wiedergabe wie bei einer Sounddatei | wie Linux |
 | `command_audio_output` | `name` (Gerätename oder ein Teil davon, Groß-/Kleinschreibung egal; ein genauer Name gewinnt) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core-Audio-Liste, Standard über das undokumentierte `IPolicyConfig` für alle drei Rollen |
+| `command_audio_input` | `name` (Mikrofon, gesucht wie bei der Audioausgabe) | `pactl set-default-source` | wie bei der Audioausgabe |
+| `command_app_volume` | `name` (Programm, z. B. `spotify.exe`), `level` 0-100 | `pactl set-sink-input-volume` | Lautstärkemixer; auf beiden Systemen wird ein Programm erst gefunden, wenn es einen Audiostream geöffnet hat |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (Leerlauf und Standby) | `SetThreadExecutionState` (System und Bildschirm bleiben an) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` eines eigenen Eintrags | dein Programm | dein Programm |
@@ -272,6 +279,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | Wetter | Nur Anzeige: Zustand, Temperatur, Feuchte, Wind. |
 | Assist | Öffnet das Fenster von [Assist](#assist). Hat keine Entität. Mit „Assist hinzufügen“ einfügen. |
 | Platzhalter | Leere Zelle ohne Entität, um Lücken im Raster zu lassen. Mit „Platzhalter hinzufügen“ einfügen. |
+| PC-Befehl | Startet eines deiner eigenen Programme von der Seite „PC-Befehle“ auf diesem PC, ohne Home Assistant. Hat keine Entität. Mit „PC-Befehl hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. Kein Videostream. |
@@ -281,7 +289,7 @@ Im Editor bekommt jede Karte auf Wunsch einen eigenen Namen, eines von 30 Symbol
 
 Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel schaltet, ein Eckknopf öffnet eine Ebene mit Helligkeit und Farbe (Regler für Farbton und Sättigung), Rollladen-Bedienung oder Zieltemperatur und Modi. Nach einem Klick zeigt die Karte sofort einen Spinner und den neuen Zustand; bestätigt HA nicht innerhalb von 6 Sekunden, wird der Klick zurückgenommen und ein Fehler angezeigt.
 
-Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
+Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Eine PC-Befehl-Karte startet nur das Programm, das auf diesem PC unter ihrer ID gespeichert ist. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
 „Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View). Die Kacheln haben dieselben Größen, Farben und Lücken wie im Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf.
 

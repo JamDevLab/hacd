@@ -1,6 +1,6 @@
 # HASS.Agent gap analysis
 
-As of 2026-12-22: hacd 0.4.0 against HASS.Agent 2.2.1.
+As of 2026-12-22: hacd `main` (0.4.0 plus the unreleased 0.4.1 changes) against HASS.Agent 2.2.1. The 0.4.1 parts are not tested on real Windows yet.
 
 Sources: the enums `SensorType.cs`, `CommandType.cs` and `HassDomain.cs` in the HASS.Agent source (tag 2.2.1), its README and [docs](https://www.hass-agent.io/2.2/), and for hacd the sensor catalog and command list in the code. HASS.Agent was not run. The issues in section 2 were fetched 2026-12 via `gh` (275 issues of hass-agent/HASS.Agent and the top issues of the archived LAB02-Research/HASS.Agent). The 2.3.0 betas are not covered.
 
@@ -14,19 +14,21 @@ Legend: have / partial / missing, seen from hacd. "Script sensor" means a sensor
 | HASS.Agent | hacd |
 |---|---|
 | CpuLoad, MemoryUsage, LastBoot, LastActive, Battery | have (idle time on Linux: GNOME only) |
-| Storage (all drives), Network (all cards) | partial: one selectable drive, one selectable interface or the sum |
+| Storage (all drives), Network (all cards) | have: up to 10 more drives and adapters picked by the user |
 | WebcamActive, MicrophoneActive | have |
 | WebcamProcess, MicrophoneProcess | missing on purpose (privacy) |
 | ActiveWindow | have, Windows only |
 | NamedWindow, NamedActiveWindow, WindowState | missing |
-| GpuLoad, GpuTemperature | partial: NVIDIA (`nvidia-smi`), AMD on Linux |
+| GpuLoad, GpuTemperature | load: have (Intel on Linux: missing); temperature: NVIDIA, AMD on Linux |
 | CurrentClockSpeed | missing (script sensor) |
-| CurrentVolume, Audio | partial: volume, muted, audio playing, output devices; no input devices or per-app data |
+| CurrentVolume, Audio | partial: volume, muted, audio playing, output and input devices; no per-app data |
 | SessionState | partial: locked or not |
 | LoggedUser, LoggedUsers, LastSystemStateChange | missing |
 | UserNotificationState | partial: full-screen app, Windows only |
-| MonitorPowerState, Display, Screenshot | missing |
-| WindowsUpdates, Printers, ProcessActive, ServiceState | missing (script sensor) |
+| MonitorPowerState | have |
+| Display, Screenshot | missing |
+| ProcessActive | have |
+| WindowsUpdates, Printers, ServiceState | script sensor with a ready-made example |
 | BluetoothDevices, BluetoothLeDevices | missing |
 | ActiveDesktop, AccentColor | missing |
 | GeoLocation | partial: home or away only, no coordinates |
@@ -42,12 +44,12 @@ Only in hacd: CPU temperature (experimental), VPN active, Wi-Fi name and signal 
 | Custom, CustomExecutor, Powershell | have, as fixed entries in the local allowlist (no shell text from HA) |
 | LaunchUrl | have |
 | SetVolume, MediaMute, MediaVolumeUp/Down | have (level instead of up/down) |
-| SetApplicationVolume | missing |
+| SetApplicationVolume | have |
 | SetAudioOutput | have |
-| SetAudioInput | missing |
+| SetAudioInput | have |
 | MediaPlayPause, MediaNext, MediaPrevious | have, plus stop |
 | MonitorSleep | have, Windows only |
-| MonitorWake | missing |
+| MonitorWake | have, Windows only |
 | Key, MultipleKeys | missing |
 | SendWindowToFront, SwitchDesktop, Radio | missing |
 | WebView, TrayWebView | missing as a command |
@@ -74,7 +76,7 @@ Only in hacd: play and stop a sound, `command_tts` without an integration, keep 
 | Quick actions window by hotkey or tray | have: quick panel with cards, entity search |
 | Hotkey per action | have (Linux: X11 only) |
 | Domains: automation, climate, cover, input boolean, light, media player, scene, script, switch, button, input button, fan | have, plus lock, vacuum, humidifier, alarm, weather, sensor graph, camera, person |
-| Run an own PC command from a quick action | missing |
+| Run an own PC command from a quick action | have (quick panel card) |
 
 ### Other
 | HASS.Agent | hacd |
@@ -101,10 +103,10 @@ Numbers refer to hass-agent/HASS.Agent unless noted. Reaction counts are low; "c
 3. [#310 Linux support](https://github.com/hass-agent/HASS.Agent/issues/310): our core advantage; mention in README. **hacd:** Have.
 4. [#309 Media is playing sensor](https://github.com/hass-agent/HASS.Agent/issues/309): binary_sensor, used for "PC is in use" automations. **hacd:** Have (`now_playing`, `audio_playing`).
 5. [#324 Media player support through MQTT](https://github.com/hass-agent/HASS.Agent/issues/324) and [#399 multiple media players](https://github.com/hass-agent/HASS.Agent/issues/399): now playing and control. **hacd:** Have: now playing and control, one player.
-6. [#349 Individual drives and networks selection](https://github.com/hass-agent/HASS.Agent/issues/349): per-drive/per-NIC picker. **hacd:** Partial: one drive and one interface.
+6. [#349 Individual drives and networks selection](https://github.com/hass-agent/HASS.Agent/issues/349): per-drive/per-NIC picker. **hacd:** Have.
 7. [#464 Detect VPN connected](https://github.com/hass-agent/HASS.Agent/issues/464): binary_sensor from interface names. **hacd:** Have (`vpn_active`).
-8. [#216 Choose audio devices other than default](https://github.com/hass-agent/HASS.Agent/issues/216) and #373 peak volume: audio-playing detection. **hacd:** Partial: audio playing on the default output, output can be switched.
-9. [#305 Monitor sleep commands](https://github.com/hass-agent/HASS.Agent/issues/305), #182 MonitorWake broken on 24H2: monitor on/off via notify command. **hacd:** Off: have on Windows. Wake: missing.
+8. [#216 Choose audio devices other than default](https://github.com/hass-agent/HASS.Agent/issues/216) and #373 peak volume: audio-playing detection. **hacd:** Partial: audio playing on the default output, output and microphone can be switched.
+9. [#305 Monitor sleep commands](https://github.com/hass-agent/HASS.Agent/issues/305), #182 MonitorWake broken on 24H2: monitor on/off via notify command. **hacd:** Have on Windows.
 10. [#271 User confirmation of notification popup on PC](https://github.com/hass-agent/HASS.Agent/issues/271): button/reply result back to HA (we have actions). **hacd:** Have (buttons and text reply).
 11. [#59 Don't send sensor state if value is null](https://github.com/hass-agent/HASS.Agent/issues/59): send `unavailable`/skip, avoid fake zeros. **hacd:** Have for a normal quit; after a crash only with the integration.
 12. [#53 Disable sensors without deleting them](https://github.com/hass-agent/HASS.Agent/issues/53): we have the switches; keep it. **hacd:** Have.
@@ -128,16 +130,12 @@ Numbers refer to hass-agent/HASS.Agent unless noted. Reaction counts are low; "c
 
 ## 3. What is still missing (ranked)
 
-The first shortlist (media, active window, Windows volume, temperatures, lock state, monitor off, VPN, resend) is done except for the leftovers below.
+The earlier shortlists are done. One larger item is left:
 
-| # | Feature | Fit | Effort |
-|---|---|---|---|
-| 1 | Monitor wake command and monitor state sensor | Medium (#305, #182) | S-M on Windows, desktop-specific on Linux |
-| 2 | More than one drive or network interface | Medium (#349) | S-M |
-| 3 | Process running sensor (user picks the program) | Medium, common for "gaming" automations | S |
-| 4 | Per-app volume, audio input device | Medium | M |
-| 5 | Run an own PC command from a quick panel card | Medium | S-M |
-| 6 | GPU values for AMD and Intel on Windows | Medium (#153) | M |
-| 7 | Service that works while nobody is logged in | High for some users, large risk | L, see PLAN.md |
+| Feature | Fit | Effort |
+|---|---|---|
+| Service that works while nobody is logged in | High for some users, large risk | L, see PLAN.md |
+
+Smaller leftovers: monitor wake on Linux, GPU temperature for AMD and Intel on Windows, multi-GPU (#153).
 
 Skip list: virtual desktop switching and accent colour (niche, Windows only), arbitrary key presses and shell text from HA (conflicts with the allowlist rule), names of programs that use camera or microphone (privacy).

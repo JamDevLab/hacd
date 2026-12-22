@@ -20,7 +20,7 @@ Cells are based on README plus code spot checks; "p" often means "off by default
 | CPU temp / fans | p W (GPU temp, perf counters) | Y (temp L/M, fan W?) | Y WL (Win needs helper, "PawnIO") | - | - | - | p WL (temp only, experimental) |
 | RAM | Y W | Y WLM | Y WL | Y WLM | - | - | Y WL |
 | Disk usage / IO | Y W | Y WLM | Y WL | Y WLM (usage + throughput) | - | - | p WL (usage of one drive) |
-| GPU load/temp | Y W | - | Y WL (AMD/Intel on L) | p WLM (nvidia-smi, AMD) | - | - | p WL (nvidia-smi; AMD on L) |
+| GPU load/temp | Y W | - | Y WL (AMD/Intel on L) | p WLM (nvidia-smi, AMD) | - | - | Y WL (nvidia-smi; AMD on L; load only for AMD/Intel on W) |
 | Battery | Y W | Y WLM | Y WL | Y WLM | - | - | Y WL |
 | Idle time / last active | Y W (LastActive, timestamp) | - | Y WL (idle, last activity opt-in) | - | - | Y W (idle bool + minutes) | p WL (L: GNOME only) |
 | Active window | Y W (+ named window) | Y WLM | p WL? (opt-in; Linux says no) | Y W | - | Y W (process name only) | p W |
@@ -32,7 +32,7 @@ Cells are based on README plus code spot checks; "p" often means "off by default
 | Media player entity | Y W (needs HA integration) | - | Y WL (MPRIS on L) | - | - | - | p WL (own integration) |
 | Network (throughput, Wi-Fi) | Y W | Y WLM (Wifi) | Y WL (Wi-Fi name W) | Y WLM (SSID/BSSID W) | - | - | p WL |
 | Uptime / boot time | Y W | Y WLM | Y WL | Y WLM | - | Y W (last_start) | Y WL |
-| Monitor / display on | Y W (MonitorPowerState) | Y WL (Monitor, dpms) | Y WL? | p W (count + resolution) | - | Y W (display_on) | - |
+| Monitor / display on | Y W (MonitorPowerState) | Y WL (Monitor, dpms) | Y WL? | p W (count + resolution) | - | Y W (display_on) | Y WL (`monitor_on`) |
 | Fullscreen / presenting (user state) | Y W (UserNotificationState) | - | Y W | - | - | Y W | p W |
 | Custom (PowerShell / WMI / process / service / window open) | Y W | Y (Terminal cmd) | Y W (custom sensors) | - | - | - | p WL (own programs) |
 | Bluetooth, printers, Windows updates, screenshot, device sensors (accel, light...) | Y W | - | - | - | - | - | - |
@@ -46,7 +46,7 @@ Cells are based on README plus code spot checks; "p" often means "off by default
 | Sleep / hibernate | Y W | Y WLM | Y WL | - | - | Y W (sleep) | p WL |
 | Lock | Y W | Y WLM (per DE on L) | Y WL | - | - | Y W | p WL |
 | Sign out | Y W | - | Y W | - | - | - | p WL |
-| Monitor off / on | Y W | Y WL | Y W (plus brightness) | - | - | p W (off only) | p W (off only) |
+| Monitor off / on | Y W | Y WL | Y W (plus brightness) | - | - | p W (off only) | Y W |
 | Launch URL | Y W | - | Y WL | - | - | - | p WL |
 | Launch / close app | Y W | - | Y W | - | - | Y W (whitelist, absolute .exe) | p WL (launch, own entries) |
 | Custom command / script | Y W (cmd, PowerShell) | Y (Terminal) | Y W (buttons, switches, sliders) | - | - | - | p WL (own entries, no shell) |

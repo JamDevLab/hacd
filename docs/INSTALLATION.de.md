@@ -30,7 +30,7 @@ Mit der GitHub-CLI prüfst du außerdem, wo die Datei gebaut wurde: `gh attestat
 - **Linux (Debian, Ubuntu):** `sudo apt install ./hacd-<version>-linux-x64.deb`
 - **Linux (andere):** Mache `hacd-<version>-linux-x64.AppImage` ausführbar und starte es.
 
-Beim ersten Start öffnet sich eine Einrichtung mit drei kurzen Schritten: Home-Assistant-URL eintragen, per Browser anmelden oder Token einfügen, Autostart und Tray-Symbol wählen. Du kannst sie überspringen und dich später auf der Seite „Verbindung“ im Einstellungsfenster verbinden.
+Beim ersten Start öffnet sich eine Einrichtung mit vier kurzen Schritten. Du verbindest dich mit Home Assistant (URL, dann Anmeldung per Browser oder Token), wählst die Funktionen, die du nutzen willst, und stellst Autostart und Tray-Symbol ein. Du kannst sie überspringen und dich später auf der Seite „Verbindung“ im Einstellungsfenster verbinden.
 
 ## Updates
 

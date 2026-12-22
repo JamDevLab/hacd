@@ -32,7 +32,7 @@ Where the values come from:
 - Latency: how long a TCP connection to your HA host takes.
 - External IP: asked from `api.ipify.org` at most every 10 minutes. That service sees your IP address, as with any request, and nothing else. Leave the sensor off if you do not want that.
 
-Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit.
+Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit. "Add an example …" fills in a finished entry that you can change before saving: pending updates, restart required and the status of a service on both systems, print jobs on Windows, uptime in hours on Linux. The Linux update example needs `apt`.
 
 - The program is started directly, never through a shell, with a 10 second limit. Only entries you typed in this window are ever run; Home Assistant cannot add or change them.
 - The output is a plain number, text (up to 255 characters), or JSON `{"state": 21.5, "attributes": {"room": "office"}}`. If a run fails, the last value stays.
@@ -43,9 +43,13 @@ The **active window** sensor sends the title of the focused window (cut at 255 c
 
 Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside. Under "Advanced" the update interval (normal 10 to 3600 s, fast 2 to 60 s for camera, microphone, now playing and audio) can be changed; shorter intervals mean more data and CPU.
 
+"More drives, adapters and programs" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs). A drive or adapter that is unplugged is shown as unavailable.
+
+The **monitor on** sensor (off by default) is off when every screen is off; a dimmed screen counts as on. Windows reports the display state itself, Linux reads it from `/sys/class/drm`.
+
 The **VPN active** sensor is on when a network interface looks like a VPN by its name (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` or containing `vpn`; Windows: VPN, TAP, TUN, WireGuard, OpenVPN or Wintun in the adapter name). It cannot see whether the link is up, so an adapter that stays installed while disconnected counts as active.
 
-Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on, and stopped after 5 seconds). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
+Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on, and stopped after 5 seconds). For AMD and Intel on Windows the load comes from the Windows performance counters (Windows 10 version 1709 or newer), without a temperature. No drivers or services are installed.
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
 
@@ -97,11 +101,14 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
 | `command_logoff` | | `loginctl terminate-session $XDG_SESSION_ID` | `shutdown.exe /l` |
 | `command_monitor_off` | | not supported (no reliable way on Wayland) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` posted to all windows |
+| `command_monitor_on` | | not supported | a tiny mouse movement wakes the screens, which also resets the idle time; same switch as `command_monitor_off` |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
 | `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | decoded by the app, default audio output |
 | `command_tts` | `text`, optional `engine` (e.g. `tts.piper`) and `language` (e.g. `en`) | speech made by HA, played like a sound file | same |
 | `command_audio_output` | `name` (the device name or a part of it, case ignored; an exact name wins) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core Audio list, default set through the undocumented `IPolicyConfig` for all three roles |
+| `command_audio_input` | `name` (microphone, matched like the audio output) | `pactl set-default-source` | like the audio output |
+| `command_app_volume` | `name` (program, e.g. `spotify.exe`), `level` 0-100 | `pactl set-sink-input-volume` | volume mixer; on both systems a program is found only after it has opened an audio stream |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (idle and sleep) | `SetThreadExecutionState` (system and display stay on) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
 | `command_run` | `id` of a custom entry | your program | your program |
@@ -272,6 +279,7 @@ The switchable entities of the cards come first in the search overlay. Settings 
 | Weather | Display only: condition, temperature, humidity, wind. |
 | Assist | Opens the [Assist](#assist) window. Has no entity. Add it with "Add Assist". |
 | Spacer | Empty cell without an entity, to leave gaps in the grid. Add it with "Add spacer". |
+| PC command | Starts one of your own programs from the "PC commands" page on this PC, without Home Assistant. Has no entity. Add it with "Add PC command". |
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
 | Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. Numeric states only. |
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. No video stream. |
@@ -281,7 +289,7 @@ In the editor every card can get its own name, one of 30 icons and a colour for 
 
 Light, cover and climate cards can be 1x1: a click on the tile switches, a corner button opens a layer with brightness and colour (hue and saturation sliders), cover controls or the climate target and modes. After a click a card shows a spinner and the new state at once; if HA does not confirm within 6 seconds the click is taken back and an error is shown.
 
-Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, lock, vacuum, humidifier, alarm_control_panel, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
+Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. A PC command card starts only the program saved under its id on this PC. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, lock, vacuum, humidifier, alarm_control_panel, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
 "Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view). The tiles have the same sizes, colours and gaps as in the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it.
 
