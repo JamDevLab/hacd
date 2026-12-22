@@ -59,12 +59,11 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 
 ## Open
 
-- Dashboard auto-login via `localStorage["hassTokens"]`, limited to the exact HA origin.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Light quick panel as an alternative: native (no web view, for example egui as in ntfy-desktop-native) with the basic card types, so an idle tray app stays near 50 MB and the panel opens at once. Settings window and dashboard stay web views, loaded only on demand. Mixed form; map, history graph and media popups would need a native rewrite.
 - macOS.
 - Next: light panel (`light-panel/`, wired in as an experimental option): camera/map/popups and more card types, window height from the rows, theme and language.
-- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), Assist by hotkey (type or speak a sentence, HA runs it; needs a look at HA's Assist WebSocket API first), audio output device switching and Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
+- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), Assist by hotkey (type or speak a sentence, HA runs it; needs a look at HA's Assist WebSocket API first), Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
 - Later: system service for the logon screen (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.
@@ -72,7 +71,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Person card map: open are accuracy details only.
 - Quick panel: custom cards with state display, slider and several actions; alarm panels that need a code.
 - Test on real Windows: popups, map, editor drag and drop, updater, the 0.3.0 features.
-- Optional HA custom integration (separate repo) for a real `media_player` with TTS and `play_media`, and commands as buttons.
+- HA integration (`custom_components/hacd`, built): `play_media` and TTS for the media player are still open.
 - Optional MQTT for real buttons and switches in HA, local automations, script plugins.
 - Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
 

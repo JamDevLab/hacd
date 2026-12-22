@@ -11,6 +11,18 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Optional Home Assistant integration (`custom_components/hacd`, installable with HACS): buttons, a media player, volume, mute, keep-awake and audio output as entities of the PC's device. It sends the same `command_*` messages as before; the app still only runs what you switched on. See [Integration](docs/INTEGRATION.md).
 - Diagnostic sensor `hacd_capabilities`: the enabled commands and the audio outputs, read by the integration.
 
+### Changed
+
+- The quick panel that is kept loaded is paused 10 seconds after it closes (Windows: WebView2 suspended), so it needs less memory and no CPU in the background.
+- The quick panel editor removes a card with a trash icon, and its buttons have tooltips.
+
+### Fixed
+
+- Notifications, commands and the quick panel stayed off after a Home Assistant restart until the app was restarted, when Home Assistant answered before its mobile app part was ready.
+- With a short sensor interval, slow readings were taken for a wake-up from standby and all values were sent again.
+- An unreadable settings file is kept as `.bak` before defaults are used, and settings are safely on disk before they replace the old file.
+- The light quick panel left a background thread behind each time it was opened.
+
 ## [0.3.5] - 2026-12-19
 
 ### Added

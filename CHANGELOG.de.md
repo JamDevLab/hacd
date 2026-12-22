@@ -11,6 +11,18 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Optionale Home-Assistant-Integration (`custom_components/hacd`, per HACS installierbar): Buttons, Mediaplayer, Lautstärke, Stumm, Wachhalten und Audioausgabe als Entitäten am Gerät des PCs. Sie sendet dieselben `command_*`-Nachrichten wie bisher; die App führt weiterhin nur aus, was du eingeschaltet hast. Siehe [Integration](docs/INTEGRATION.de.md).
 - Diagnose-Sensor `hacd_capabilities`: die eingeschalteten Befehle und die Audioausgänge, gelesen von der Integration.
 
+### Geändert
+
+- Der im Hintergrund geladene Schnellzugriff wird 10 Sekunden nach dem Schließen pausiert (Windows: WebView2 suspendiert) und braucht so weniger Speicher und keine CPU.
+- Der Editor des Schnellzugriffs entfernt eine Karte mit einem Mülltonnen-Symbol, und seine Knöpfe haben Tooltips.
+
+### Behoben
+
+- Nach einem Neustart von Home Assistant blieben Benachrichtigungen, Befehle und Schnellzugriff aus, bis die App neu gestartet wurde, wenn Home Assistant schon antwortete, bevor sein Mobile-App-Teil bereit war.
+- Bei kurzem Sensor-Intervall wurden langsame Messungen für ein Aufwachen aus dem Standby gehalten und alle Werte erneut gesendet.
+- Eine unlesbare Einstellungsdatei bleibt als `.bak` erhalten, bevor Standardwerte gelten, und Einstellungen liegen sicher auf der Platte, bevor sie die alte Datei ersetzen.
+- Der leichte Schnellzugriff ließ bei jedem Öffnen einen Hintergrund-Thread zurück.
+
 ## [0.3.5] - 2026-12-19
 
 ### Hinzugefügt
