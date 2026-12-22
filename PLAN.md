@@ -1,12 +1,12 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.0 is prepared, not yet released (it includes the changes planned as 0.3.5; 0.3.4 was the first public preview). Last updated 2026-12-22.
+Status: 0.4.0 is released (2026-12-22). 0.4.1 is in progress. Last updated 2026-12-22.
 
 ## Goal
 
 A small tray app for Windows and Linux (macOS later) that makes a PC a device in Home Assistant, over the `mobile_app` API and the WebSocket API, without MQTT. Setup is a URL and a token.
 
-Not a goal for now: full coverage of all HASS.Agent features, a satellite service, plugins, macOS.
+Not a goal for now: full coverage of all HASS.Agent features, plugins, macOS.
 
 ## Decisions
 
@@ -58,6 +58,21 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - **Assist** by hotkey, tray menu, search or card (typed, no voice). **Backup** of the settings.
 - **Light panel:** more card types with buttons, theme and language, height from the rows. **Editor:** duplicate, keyboard, unsaved changes notice.
 
+## Next (0.4.1)
+
+From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
+
+- Turn the monitor on by command, monitor state as a sensor.
+- More than one drive and network interface at the same time.
+- Sensor "program running" for programs the user picks.
+- Volume per app, choice of the audio input device.
+- Own programs (the "PC commands" entries) as a card in the quick panel, started on the PC without Home Assistant.
+- GPU values for AMD and Intel on Windows.
+- Ready-made examples for script sensors, to cover the Windows-specific sensors of HASS.Agent (Windows updates, services, printers, ...).
+- Onboarding asks which features the user wants.
+
+The background service (see Open) is large and gets its own design first.
+
 ## Known gaps
 
 - Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
@@ -71,16 +86,16 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Replace the web view quick panel with the light panel once it has camera, map, history graph, notifications and popups.
 - macOS.
-- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), voice input for Assist (push to talk through HA's `assist_pipeline/run`, planned next), Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`), a daemon/service that works at the lock screen (to cover all HASS.Agent features).
-- Later: system service for the logon screen (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
+- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), voice input for Assist (push to talk through HA's `assist_pipeline/run`, planned next), Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
+- Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.
 - Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).
 - Person card map: open are accuracy details only.
 - Quick panel: custom cards with state display, slider and several actions; alarm panels that need a code.
 - Test on real Windows: popups, map, editor drag and drop, updater, the 0.3.0 features.
-- Optional MQTT for real buttons and switches in HA, local automations, script plugins.
-- Wider HASS.Agent coverage, see [docs/research/features.md](docs/research/features.md).
+- Local automations, script plugins. (MQTT is not needed for buttons and switches in HA: the integration has them.)
+- Wider HASS.Agent coverage, see [docs/research/hass-agent-gaps.md](docs/research/hass-agent-gaps.md) and [docs/research/features.md](docs/research/features.md).
 
 ## Risks
 

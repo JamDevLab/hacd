@@ -5,6 +5,7 @@ HA = hass-agent (C#, WinForms, MQTT + custom integration), IoT = IoTuring (Pytho
 DM = deskmate (Rust + Tauri v2 + React, custom `deskmate_link` integration, MQTT optional),
 RD = RikoDEV ha-desktop (C#/Avalonia, mobile_app), IP = iprodanovbg homeassistant-desktop (Electron, webview only),
 EL = Elias0505 ha-companion-windows (C#/WinUI 3, mobile_app).
+hacd = this project (column added 2026-12-22, state 0.4.0). The other columns are from the first research and were not checked again. Detailed comparison with HASS.Agent 2.2.1: [hass-agent-gaps.md](hass-agent-gaps.md).
 
 Legend: Y = yes, p = partial/opt-in, - = no, `W` = Windows-only in that repo, `L` = Linux supported there, `M` = macOS supported there.
 Cells are based on README plus code spot checks; "p" often means "off by default".
@@ -13,73 +14,73 @@ Cells are based on README plus code spot checks; "p" often means "off by default
 
 ### Sensors
 
-| Feature | HA | IoT | DM | RD | IP | EL |
-|---|---|---|---|---|---|---|
-| CPU load | Y W | Y WLM | Y WL | Y WLM | - | - |
-| CPU temp / fans | p W (GPU temp, perf counters) | Y (temp L/M, fan W?) | Y WL (Win needs helper, "PawnIO") | - | - | - |
-| RAM | Y W | Y WLM | Y WL | Y WLM | - | - |
-| Disk usage / IO | Y W | Y WLM | Y WL | Y WLM (usage + throughput) | - | - |
-| GPU load/temp | Y W | - | Y WL (AMD/Intel on L) | p WLM (nvidia-smi, AMD) | - | - |
-| Battery | Y W | Y WLM | Y WL | Y WLM | - | - |
-| Idle time / last active | Y W (LastActive, timestamp) | - | Y WL (idle, last activity opt-in) | - | - | Y W (idle bool + minutes) |
-| Active window | Y W (+ named window) | Y WLM | p WL? (opt-in; Linux says no) | Y W | - | Y W (process name only) |
-| Current user / logged users | Y W | Y WLM | Y WL | - | - | p W (session state) |
-| Session locked | Y W (SessionState) | - | Y WL | Y W | - | Y W |
-| Camera in use | Y W | - | p W (opt-in) | Y W | - | Y W |
-| Mic in use | Y W | - | p W (opt-in) | Y W | - | Y W |
-| Audio volume / devices | Y W (volume, devices, per-app) | Y LM (volume) | Y WL (volume, mute, device select W) | Y W (devices, in use) | - | p W (audio_playing) |
-| Media player entity | Y W (needs HA integration) | - | Y WL (MPRIS on L) | - | - | - |
-| Network (throughput, Wi-Fi) | Y W | Y WLM (Wifi) | Y WL (Wi-Fi name W) | Y WLM (SSID/BSSID W) | - | - |
-| Uptime / boot time | Y W | Y WLM | Y WL | Y WLM | - | Y W (last_start) |
-| Monitor / display on | Y W (MonitorPowerState) | Y WL (Monitor, dpms) | Y WL? | p W (count + resolution) | - | Y W (display_on) |
-| Fullscreen / presenting (user state) | Y W (UserNotificationState) | - | Y W | - | - | Y W |
-| Custom (PowerShell / WMI / process / service / window open) | Y W | Y (Terminal cmd) | Y W (custom sensors) | - | - | - |
-| Bluetooth, printers, Windows updates, screenshot, device sensors (accel, light...) | Y W | - | - | - | - | - |
-| Hostname, OS, DE, time | p | Y WLM | Y | - | - | - |
+| Feature | HA | IoT | DM | RD | IP | EL | hacd |
+|---|---|---|---|---|---|---|---|
+| CPU load | Y W | Y WLM | Y WL | Y WLM | - | - | Y WL |
+| CPU temp / fans | p W (GPU temp, perf counters) | Y (temp L/M, fan W?) | Y WL (Win needs helper, "PawnIO") | - | - | - | p WL (temp only, experimental) |
+| RAM | Y W | Y WLM | Y WL | Y WLM | - | - | Y WL |
+| Disk usage / IO | Y W | Y WLM | Y WL | Y WLM (usage + throughput) | - | - | p WL (usage of one drive) |
+| GPU load/temp | Y W | - | Y WL (AMD/Intel on L) | p WLM (nvidia-smi, AMD) | - | - | p WL (nvidia-smi; AMD on L) |
+| Battery | Y W | Y WLM | Y WL | Y WLM | - | - | Y WL |
+| Idle time / last active | Y W (LastActive, timestamp) | - | Y WL (idle, last activity opt-in) | - | - | Y W (idle bool + minutes) | p WL (L: GNOME only) |
+| Active window | Y W (+ named window) | Y WLM | p WL? (opt-in; Linux says no) | Y W | - | Y W (process name only) | p W |
+| Current user / logged users | Y W | Y WLM | Y WL | - | - | p W (session state) | - |
+| Session locked | Y W (SessionState) | - | Y WL | Y W | - | Y W | p WL |
+| Camera in use | Y W | - | p W (opt-in) | Y W | - | Y W | p WL |
+| Mic in use | Y W | - | p W (opt-in) | Y W | - | Y W | p WL |
+| Audio volume / devices | Y W (volume, devices, per-app) | Y LM (volume) | Y WL (volume, mute, device select W) | Y W (devices, in use) | - | p W (audio_playing) | p WL (volume, mute, output select) |
+| Media player entity | Y W (needs HA integration) | - | Y WL (MPRIS on L) | - | - | - | p WL (own integration) |
+| Network (throughput, Wi-Fi) | Y W | Y WLM (Wifi) | Y WL (Wi-Fi name W) | Y WLM (SSID/BSSID W) | - | - | p WL |
+| Uptime / boot time | Y W | Y WLM | Y WL | Y WLM | - | Y W (last_start) | Y WL |
+| Monitor / display on | Y W (MonitorPowerState) | Y WL (Monitor, dpms) | Y WL? | p W (count + resolution) | - | Y W (display_on) | - |
+| Fullscreen / presenting (user state) | Y W (UserNotificationState) | - | Y W | - | - | Y W | p W |
+| Custom (PowerShell / WMI / process / service / window open) | Y W | Y (Terminal cmd) | Y W (custom sensors) | - | - | - | p WL (own programs) |
+| Bluetooth, printers, Windows updates, screenshot, device sensors (accel, light...) | Y W | - | - | - | - | - | - |
+| Hostname, OS, DE, time | p | Y WLM | Y | - | - | - | - |
 
 ### Commands (HA -> PC)
 
-| Feature | HA | IoT | DM | RD | IP | EL |
-|---|---|---|---|---|---|---|
-| Shutdown / restart | Y W | Y WLM (sudoers on L/M) | Y WL | - | - | Y W (shutdown only) |
-| Sleep / hibernate | Y W | Y WLM | Y WL | - | - | Y W (sleep) |
-| Lock | Y W | Y WLM (per DE on L) | Y WL | - | - | Y W |
-| Sign out | Y W | - | Y W | - | - | - |
-| Monitor off / on | Y W | Y WL | Y W (plus brightness) | - | - | p W (off only) |
-| Launch URL | Y W | - | Y WL | - | - | - |
-| Launch / close app | Y W | - | Y W | - | - | Y W (whitelist, absolute .exe) |
-| Custom command / script | Y W (cmd, PowerShell) | Y (Terminal) | Y W (buttons, switches, sliders) | - | - | - |
-| Key presses (single / combo / type text) | Y W | - | Y W (combos, text, presentation) | - | - | - |
-| Volume set / mute | Y W (+ per-app, in/out device) | Y LM | Y WL | Y W (via notify cmd) | - | Y W |
-| Media keys / media control | Y W | - | Y WL | - | - | - |
-| Notify on PC (basic) | Y W | Y WLM | Y WL | Y WLM | - | Y W |
-| Switch virtual desktop, display mode, radios | Y W | p W (DisplayMode) | - | - | - | - |
-| TTS, clipboard sync, file send | p (TTS via integration) | - | Y W | - | - | - |
+| Feature | HA | IoT | DM | RD | IP | EL | hacd |
+|---|---|---|---|---|---|---|---|
+| Shutdown / restart | Y W | Y WLM (sudoers on L/M) | Y WL | - | - | Y W (shutdown only) | p WL |
+| Sleep / hibernate | Y W | Y WLM | Y WL | - | - | Y W (sleep) | p WL |
+| Lock | Y W | Y WLM (per DE on L) | Y WL | - | - | Y W | p WL |
+| Sign out | Y W | - | Y W | - | - | - | p WL |
+| Monitor off / on | Y W | Y WL | Y W (plus brightness) | - | - | p W (off only) | p W (off only) |
+| Launch URL | Y W | - | Y WL | - | - | - | p WL |
+| Launch / close app | Y W | - | Y W | - | - | Y W (whitelist, absolute .exe) | p WL (launch, own entries) |
+| Custom command / script | Y W (cmd, PowerShell) | Y (Terminal) | Y W (buttons, switches, sliders) | - | - | - | p WL (own entries, no shell) |
+| Key presses (single / combo / type text) | Y W | - | Y W (combos, text, presentation) | - | - | - | - |
+| Volume set / mute | Y W (+ per-app, in/out device) | Y LM | Y WL | Y W (via notify cmd) | - | Y W | p WL (no per-app, no input device) |
+| Media keys / media control | Y W | - | Y WL | - | - | - | p WL |
+| Notify on PC (basic) | Y W | Y WLM | Y WL | Y WLM | - | Y W | Y WL |
+| Switch virtual desktop, display mode, radios | Y W | p W (DisplayMode) | - | - | - | - | - |
+| TTS, clipboard sync, file send | p (TTS via integration) | - | Y W | - | - | - | p WL (TTS only) |
 
 ### UI / platform features
 
-| Feature | HA | IoT | DM | RD | IP | EL |
-|---|---|---|---|---|---|---|
-| Notifications with images | Y W | - | Y WL | p (unverified) | - | p (unverified) |
-| Notification actions (buttons -> event) | Y W | - | Y WL | Y WLM (`mobile_app_notification_action`) | - | Y W (same event) |
-| Notification replace/clear by tag | - | - | Y (tag) | - | - | p (tag parsed) |
-| Quick actions (popup w/ entities) | Y W (hotkey) | - | Y (panel, tray quick actions) | Y (tray flyout tiles) | - | Y (quick panel) |
-| Tray + embedded HA dashboard (webview) | Y W (WebView2) | - | Y WL (own window) | - (native tiles, no webview) | Y WLM (Electron) | Y W (WebView2) |
-| Global hotkeys | Y W | - | Y W, X11 only on L | - | Y (toggle window) | Y W |
-| Satellite service / headless daemon | Y W (Windows service) | Y (it is a CLI) | Y W service + Linux systemd daemon | - | - | - |
-| Autostart | Y W | - | Y | Y WLM | Y | Y W |
-| Auto-update | Y W | - | Y W | Y (checks GitHub) | Y | - |
-| mDNS discovery of HA | - | - | Y | - | Y (bonjour) | Y |
-| Windows -> HA automation rules inside the app | - | - | - | - | - | Y W |
-| Local notify rules (entity change -> toast) | - | - | - | Y (history) | - | Y W |
-| Stream Deck plugin, screen time/family rules | - | - | Y W | - | - | - |
+| Feature | HA | IoT | DM | RD | IP | EL | hacd |
+|---|---|---|---|---|---|---|---|
+| Notifications with images | Y W | - | Y WL | p (unverified) | - | p (unverified) | Y WL |
+| Notification actions (buttons -> event) | Y W | - | Y WL | Y WLM (`mobile_app_notification_action`) | - | Y W (same event) | Y WL (plus text reply) |
+| Notification replace/clear by tag | - | - | Y (tag) | - | - | p (tag parsed) | Y WL |
+| Quick actions (popup w/ entities) | Y W (hotkey) | - | Y (panel, tray quick actions) | Y (tray flyout tiles) | - | Y (quick panel) | Y WL (quick panel) |
+| Tray + embedded HA dashboard (webview) | Y W (WebView2) | - | Y WL (own window) | - (native tiles, no webview) | Y WLM (Electron) | Y W (WebView2) | p WL |
+| Global hotkeys | Y W | - | Y W, X11 only on L | - | Y (toggle window) | Y W | Y W, X11 only on L |
+| Satellite service / headless daemon | Y W (Windows service) | Y (it is a CLI) | Y W service + Linux systemd daemon | - | - | - | - (planned) |
+| Autostart | Y W | - | Y | Y WLM | Y | Y W | Y WL |
+| Auto-update | Y W | - | Y W | Y (checks GitHub) | Y | - | Y WL (asks first) |
+| mDNS discovery of HA | - | - | Y | - | Y (bonjour) | Y | Y WL |
+| Windows -> HA automation rules inside the app | - | - | - | - | - | Y W | - |
+| Local notify rules (entity change -> toast) | - | - | - | Y (history) | - | Y W | - |
+| Stream Deck plugin, screen time/family rules | - | - | Y W | - | - | - | - |
 
 ### Protocol used
 
-| | HA | IoT | DM | RD | IP | EL |
-|---|---|---|---|---|---|---|
-| Transport | MQTT + HA integration (HTTP local API :5115 `/notify`) | MQTT (paho) | Custom HA integration over encrypted WS, MQTT optional | `mobile_app` webhook + WS push channel | none (webview) | `mobile_app` webhook + WS push channel, LLAT |
-| Auth | HA API token for entity list | n/a | Pairing code `DMP1.` | OAuth + PKCE (loopback) | web login in view | Long-lived token (DPAPI) |
+| | HA | IoT | DM | RD | IP | EL | hacd |
+|---|---|---|---|---|---|---|---|
+| Transport | MQTT + HA integration (HTTP local API :5115 `/notify`) | MQTT (paho) | Custom HA integration over encrypted WS, MQTT optional | `mobile_app` webhook + WS push channel | none (webview) | `mobile_app` webhook + WS push channel, LLAT | `mobile_app` webhook + WS push channel; optional own integration |
+| Auth | HA API token for entity list | n/a | Pairing code `DMP1.` | OAuth + PKCE (loopback) | web login in view | Long-lived token (DPAPI) | Long-lived token or browser sign-in, OS keyring |
 
 ## 2. Detection per feature (as seen in the repos) and Rust crate suggestions
 
@@ -168,7 +169,7 @@ Security / webview:
 
 Packaging / UX:
 - Unsigned Windows installers hit SmartScreen (DM, EL); plan signing early.
-- MQTT-only tools (IoT, HA) need a broker and, for HA, an HA-side integration for notifications and media; DM's own README says its integration replaces MQTT. For this project mobile_app avoids both and is the lowest friction.
+- MQTT-only tools (IoT, HA) need a broker and, for HA, an HA-side integration for notifications and media; DM's own README says its integration replaces MQTT. For this project mobile_app avoids both and is the lowest friction. (Since 0.4.0 an optional integration adds command entities and a media player.)
 - Satellite/service mode (HA, DM) means a second binary, IPC (named pipes/gRPC in HA) and a second credential location. Defer until the core app is stable.
 - Keep platform code behind per-OS interfaces with a Null implementation (RD: `ISystemSensorCollector`, `INativeNotifier`, `ISecretStore`, `IAutostartManager`, each with Windows/Linux/Mac/Null classes); DM splits `crates/core` (portable) from `crates/service`.
 - Unit-test parsers (DM tests `wpctl`/`pactl` output parsing including locale: German `Stumm: nein` yields None); do not rely on localized CLI output.
