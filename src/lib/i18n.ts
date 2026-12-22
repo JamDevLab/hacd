@@ -4,6 +4,9 @@ import states from "./states.json"; // also read by the light panel (src-tauri/s
 
 const en = {
   sensors: "Sensors",
+  filterSensors: "Search sensors",
+  filterCommands: "Search commands, for example tts or volume",
+  filterEmpty: "Nothing found.",
   notifications: "Notifications",
   connected: "connected",
   notConnected: "not connected",
@@ -111,7 +114,7 @@ const en = {
     hibernate: "Hibernate",
     logoff: "Log off (30 s countdown)",
     resendSensors: "Resend all sensor values",
-    sound: "Play sound & speech",
+    sound: "Play sound & read text aloud (TTS)",
     keepAwake: "Keep PC awake",
     audioOutput: "Switch audio output",
   },
@@ -396,6 +399,9 @@ const en = {
 
 const de: typeof en = {
   sensors: "Sensoren",
+  filterSensors: "Sensoren durchsuchen",
+  filterCommands: "Befehle durchsuchen, zum Beispiel tts oder Lautstärke",
+  filterEmpty: "Nichts gefunden.",
   notifications: "Benachrichtigungen",
   connected: "verbunden",
   notConnected: "nicht verbunden",
@@ -503,7 +509,7 @@ const de: typeof en = {
     hibernate: "Ruhezustand",
     logoff: "Abmelden (30 s Countdown)",
     resendSensors: "Alle Sensorwerte neu senden",
-    sound: "Sound & Sprachausgabe",
+    sound: "Sound abspielen & Text vorlesen (TTS)",
     keepAwake: "PC wachhalten",
     audioOutput: "Audioausgabe umschalten",
   },

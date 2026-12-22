@@ -17,6 +17,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Assist: Satz in ein kleines Fenster tippen (Tray-Menü, „assist“ in der Suche, eine Karte im Schnellzugriff oder Hotkey), Home Assistant führt ihn aus und antwortet.
 - Einrichtung beim ersten Start: drei kurze Schritte mit einem Beispiel des Schnellzugriffs zum Ausprobieren.
 - Tray-Menü: Einträge lassen sich ausblenden und verschieben (Seite Tray). Einstellungen bleibt immer.
+- Suchfeld auf den Seiten Sensoren und PC-Befehle; es findet auch Namen wie `command_tts`.
 - Sicherung der Einstellungen: in eine Datei speichern und wiederherstellen. Token und Geräte-ID sind nicht dabei.
 
 ### Geändert
@@ -27,6 +28,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Behoben
 
+- Der Hinweis auf einen ausgeschalteten Befehl kam immer im eigenen Fenster der App, auch wenn Systembenachrichtigungen gewählt waren.
 - Nach einem Neustart von Home Assistant blieben Benachrichtigungen, Befehle und Schnellzugriff aus, bis die App neu gestartet wurde, wenn Home Assistant schon antwortete, bevor sein Mobile-App-Teil bereit war.
 - Bei kurzem Sensor-Intervall wurden langsame Messungen für ein Aufwachen aus dem Standby gehalten und alle Werte erneut gesendet.
 - Eine unlesbare Einstellungsdatei bleibt als `.bak` erhalten, bevor Standardwerte gelten, und Einstellungen liegen sicher auf der Platte, bevor sie die alte Datei ersetzen.

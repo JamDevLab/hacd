@@ -2,6 +2,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import { mdiAccountClock, mdiBattery, mdiChip, mdiLanConnect } from "@mdi/js";
   import { onMount } from "svelte";
+  import FilterBox from "./FilterBox.svelte";
+  import { matches } from "./filter";
   import Icon from "./Icon.svelte";
   import LocationCard from "./LocationCard.svelte";
   import ScriptSensors from "./ScriptSensors.svelte";
@@ -22,6 +24,12 @@
     { id: "network", icon: mdiLanConnect },
     { id: "home_office", icon: mdiAccountClock },
   ];
+
+  let query = $state("");
+  const shown = $derived(entries.filter((e) => matches(query, t.sensorNames[e.id], e.id, t.sensorGroups[e.group])));
+  const locationShown = $derived(matches(query, t.location, t.locationReport, "device_tracker"));
+  const scriptsShown = $derived(matches(query, t.scriptSensors));
+  const advancedShown = $derived(matches(query, t.advanced, t.sensorInterval, t.sensorIntervalFast));
 
   const values = $derived(new Map((sensors?.sensors ?? []).map((s) => [s.unique_id, s])));
 
@@ -83,10 +91,15 @@
 <h1>{t.sensors}</h1>
 <p class="hint">{t.sensorsHint}</p>
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-{#each groups as g}
+<FilterBox
+  bind:value={query}
+  label={t.filterSensors}
+  empty={entries.length > 0 && !shown.length && !locationShown && !scriptsShown && !advancedShown}
+/>
+{#each groups.filter((g) => shown.some((e) => e.group === g.id)) as g (g.id)}
   <section class="card">
     <h3><Icon path={g.icon} /> {t.sensorGroups[g.id]}</h3>
-    {#each entries.filter((e) => e.group === g.id) as e}
+    {#each shown.filter((e) => e.group === g.id) as e (e.id)}
       <label class="check row">
         <span>
           <input
@@ -116,9 +129,10 @@
     {/each}
   </section>
 {/each}
-<LocationCard />
-<ScriptSensors />
-<details class="card">
+<!-- Hidden, not removed: unsaved input must survive a search. -->
+<div hidden={!locationShown}><LocationCard /></div>
+<div hidden={!scriptsShown}><ScriptSensors /></div>
+<details class="card" hidden={!advancedShown}>
   <summary>{t.advanced}</summary>
   <label>
     {t.sensorInterval}

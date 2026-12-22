@@ -151,7 +151,7 @@ Replace `my_pc` with your device name as HA shows it in `notify.mobile_app_...` 
 
 ### Play a sound on the PC
 
-Enable "Play a sound file from Home Assistant" under PC commands. The file must be wav, mp3, ogg or flac (at most 30 MB) on your HA server, for example `config/www/chime.wav`, served as `/local/chime.wav`. The app downloads it with its token (only from your HA server, never from other hosts) and plays it. On Windows the app decodes the formats itself; on Linux it starts the first installed player of ffplay, mpv, paplay, pw-play, aplay (only ffplay and mpv play mp3 reliably). A new sound replaces the running one.
+Enable "Play sound & read text aloud (TTS)" under PC commands. The file must be wav, mp3, ogg or flac (at most 30 MB) on your HA server, for example `config/www/chime.wav`, served as `/local/chime.wav`. The app downloads it with its token (only from your HA server, never from other hosts) and plays it. On Windows the app decodes the formats itself; on Linux it starts the first installed player of ffplay, mpv, paplay, pw-play, aplay (only ffplay and mpv play mp3 reliably). A new sound replaces the running one.
 
 ```yaml
 action: notify.mobile_app_my_pc

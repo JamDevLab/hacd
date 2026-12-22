@@ -5,6 +5,8 @@
   import { t } from "./i18n";
   import { slug } from "./slug";
   import CommandExample from "./CommandExample.svelte";
+  import FilterBox from "./FilterBox.svelte";
+  import { matches } from "./filter";
   import Icon from "./Icon.svelte";
   import { mdiDeleteOutline, mdiPlus } from "@mdi/js";
 
@@ -26,7 +28,7 @@
     { key: "hibernate", label: t.builtins.hibernate, message: "command_hibernate" },
     { key: "logoff", label: t.builtins.logoff, message: "command_logoff" },
     { key: "resend_sensors", label: t.builtins.resendSensors, message: "command_resend_sensors" },
-    { key: "sound", label: t.builtins.sound, message: "command_play_sound" },
+    { key: "sound", label: t.builtins.sound, message: "command_play_sound", more: "command_stop_sound, command_tts" },
     { key: "audio_output", label: t.builtins.audioOutput, message: "command_audio_output" },
     { key: "keep_awake", label: t.builtins.keepAwake, message: "command_keep_awake", more: "_allow_sleep" },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url" },
@@ -35,6 +37,9 @@
   type CustomRow = { id: string; program: string; args: string };
   let enabled = $state<Enabled>({});
   let custom = $state<CustomRow[]>([]);
+  let query = $state("");
+  const shown = $derived(builtins.filter((b) => matches(query, b.label, b.message, b.more ?? "")));
+  const customShown = $derived(matches(query, t.customProgramsTitle, "command_run", ...custom.flatMap((c) => [c.id, c.program])));
   let commandsError = $state("");
   let commandsSaved = $state(false);
 
@@ -81,13 +86,14 @@
 </script>
 
 <h1>{t.pcCommands}</h1>
-<section class="card">
+<FilterBox bind:value={query} label={t.filterCommands} empty={!shown.length && !customShown} />
+<section class="card" hidden={!shown.length}>
   <p class="hint">
     {t.pcCommandsHintBefore} <code>notify.mobile_app_&lt;device&gt;</code>
     {t.pcCommandsHintAfter}
   </p>
   <ul class="list">
-    {#each builtins as b}
+    {#each shown as b (b.key)}
       <li>
         <label class="check">
           <input type="checkbox" bind:checked={enabled[b.key]} onchange={() => saveEnabled(b.key)} />
@@ -100,7 +106,8 @@
   </ul>
 </section>
 
-<section class="card">
+<!-- Hidden, not removed: unsaved rows must survive a search. -->
+<section class="card" hidden={!customShown && !commandsError}>
   <h2>{t.customProgramsTitle}</h2>
   <p class="hint">
     {t.customProgramsHintBefore} <code>command_run</code> {t.customProgramsHintMiddle} <code>data.id</code>.

@@ -151,7 +151,7 @@ Ersetze `my_pc` durch den Gerätenamen, wie HA ihn in `notify.mobile_app_...` ze
 
 ### Ton am PC abspielen
 
-Aktiviere unter PC-Befehle „Sounddatei von Home Assistant abspielen“. Die Datei muss wav, mp3, ogg oder flac sein (höchstens 30 MB) auf deinem HA-Server sein, zum Beispiel `config/www/chime.wav`, erreichbar als `/local/chime.wav`. Die App lädt sie mit ihrem Token (nur von deinem HA-Server, nie von anderen Hosts) und spielt sie ab. Unter Windows decodiert die App die Formate selbst; unter Linux startet sie den ersten installierten Player aus ffplay, mpv, paplay, pw-play, aplay (mp3 spielen zuverlässig nur ffplay und mpv). Ein neuer Ton ersetzt den laufenden.
+Aktiviere unter PC-Befehle „Sound abspielen & Text vorlesen (TTS)“. Die Datei muss wav, mp3, ogg oder flac sein (höchstens 30 MB) auf deinem HA-Server sein, zum Beispiel `config/www/chime.wav`, erreichbar als `/local/chime.wav`. Die App lädt sie mit ihrem Token (nur von deinem HA-Server, nie von anderen Hosts) und spielt sie ab. Unter Windows decodiert die App die Formate selbst; unter Linux startet sie den ersten installierten Player aus ffplay, mpv, paplay, pw-play, aplay (mp3 spielen zuverlässig nur ffplay und mpv). Ein neuer Ton ersetzt den laufenden.
 
 ```yaml
 action: notify.mobile_app_my_pc

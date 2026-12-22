@@ -17,6 +17,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Setup on first start: three short steps with an example of the quick panel to try out.
 - Tray menu: entries can be hidden and moved (Tray page). Settings always stays.
 - PC command `command_tts`: reads a text aloud on the PC. Home Assistant makes the speech; the integration is not needed.
+- Search field on the Sensors and PC commands pages; it also finds names like `command_tts`.
 - Settings backup: save to a file and restore it. Token and device id are not included.
 
 ### Changed
@@ -27,6 +28,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- The notice about a switched-off command ignored the choice "system notifications" and always used the app's own window.
 - Notifications, commands and the quick panel stayed off after a Home Assistant restart until the app was restarted, when Home Assistant answered before its mobile app part was ready.
 - With a short sensor interval, slow readings were taken for a wake-up from standby and all values were sent again.
 - An unreadable settings file is kept as `.bak` before defaults are used, and settings are safely on disk before they replace the old file.
