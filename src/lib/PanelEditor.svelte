@@ -1,14 +1,12 @@
 <script lang="ts">
   // Settings-window editor for the quick panel: columns and a list of cards. Rust validates on save.
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp, mdiContentCopy, mdiDeleteOutline } from "@mdi/js";
   import { onMount } from "svelte";
   import PanelGrid from "./cards/PanelGrid.svelte";
-  import { cardColors, cardName, kindsFor, missing, sizeOptions } from "./cards/cards";
-  import IconPicker from "./cards/IconPicker.svelte";
+  import { kindsFor, missing } from "./cards/cards";
+  import CardDetail from "./CardDetail.svelte";
   import EntityPicker from "./EntityPicker.svelte";
-  import Icon from "./Icon.svelte";
-  import { domainIcon } from "./domainIcons";
+  import { domainOf } from "./domainIcons";
   import { t } from "./i18n";
   import type { Card, CardType, Entity, PanelLayout } from "./types";
 
@@ -60,13 +58,23 @@
     selected = card.id;
   }
 
-  async function setType(i: number, type: CardType) {
-    const old = draft.cards[i];
-    const card = await fresh(old.entity, type, []);
+  /** Another type or entity keeps the place and look the user gave the card. */
+  async function swap(i: number, entityId: string, type?: CardType) {
+    const old = $state.snapshot(draft.cards[i]) as Card;
+    const card = await fresh(entityId, type, []);
     if (!card) return;
+    error = "";
     snap();
-    draft.cards[i] = { ...card, id: old.id, label: old.label };
+    const { id, w, h, label, icon, color } = old;
+    draft.cards[i] = { ...card, id, w, h, label, icon, color };
     remember(draft.cards[i]);
+  }
+
+  function setEntity(i: number, entityId: string) {
+    const card = draft.cards[i];
+    if (!kindsFor(domainOf(entityId)).includes(card.type)) return swap(i, entityId);
+    snap();
+    card.entity = entityId;
   }
 
   function setSize(card: Card, size: string) {
@@ -93,6 +101,7 @@
       ev.preventDefault();
       undo();
     }
+    if (ev.key === "Escape") selected = "";
     // Only while a card (or nothing) has the focus, so other controls keep their own keys.
     const onCard = ev.target === document.body || stage?.contains(ev.target as Node);
     const i = draft.cards.findIndex((c) => c.id === selected);
@@ -118,10 +127,6 @@
     if (dirty && !confirming) confirming = true;
     else oncancel();
   }
-
-  // "20, 50 100" -> [20, 50, 100]; Rust checks count and range on save.
-  const parsePresets = (text: string) =>
-    text.split(/[\s,;]+/).filter(Boolean).map(Number).filter((n) => Number.isFinite(n)).map(Math.round);
 
   let selected = $state("");
   let stage = $state<HTMLElement>();
@@ -189,66 +194,37 @@
 </label>
 <p class="hint">{t.editHint}</p>
 <div class="stage" bind:this={stage}>
-  <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = id), onmove: reorder }} />
+  <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = selected === id ? "" : id), onmove: reorder }} />
 </div>
 {#if sel}
-  {@const c = sel}
-  {@const e = entityOf(c)}
-  {@const i = draft.cards.indexOf(c)}
-  {@const name = cardName(c, e)}
-  <section class="detail" aria-label={name}>
-    <div class="line">
-      <Icon path={domainIcon(e.domain)} />
-      <small class="id">{c.entity}</small>
-      <button type="button" class="secondary mini" aria-label={t.moveUp(name)} title={t.moveUp(name)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
-      <button type="button" class="secondary mini" aria-label={t.moveDown(name)} title={t.moveDown(name)} disabled={i === draft.cards.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
-      <button type="button" class="secondary mini" aria-label={t.duplicateCard(name)} title={t.duplicateCard(name)} onclick={() => duplicate(i)}><Icon path={mdiContentCopy} /></button>
-      <button type="button" class="secondary mini" aria-label={t.removeCard(name)} title={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiDeleteOutline} /></button>
-    </div>
-    {#if c.type !== "spacer"}
-    <input bind:value={c.label} placeholder={c.type === "assist" ? "Assist" : e.name} aria-label={t.cardName} title={t.cardName} maxlength="40" />
-    {/if}
-    <div class="line">
-      {#if c.entity}
-      <select aria-label={t.cardType} title={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
-        {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
-      </select>
-      {/if}
-      <select aria-label={t.cardSize} title={t.cardSize} value={`${c.w}x${c.h}`} onchange={(ev) => setSize(c, ev.currentTarget.value)}>
-        {#each new Set([`${c.w}x${c.h}`, ...sizeOptions(c.type, draft.columns)]) as s}<option value={s}>{s}</option>{/each}
-      </select>
-    </div>
-    {#if c.type !== "spacer"}
-    <IconPicker value={c.icon ?? ""} entityIcon={e.icon} onpick={(k) => (c.icon = k)} />
-    <div class="line">
-      <select aria-label={t.cardColor} title={t.cardColor} value={c.color ?? ""} onchange={(ev) => (c.color = ev.currentTarget.value)}>
-        <option value="">{t.cardColors[""]}</option>
-        {#each Object.keys(cardColors) as k}<option value={k}>{t.cardColors[k]}</option>{/each}
-      </select>
-    </div>
-    {#if c.type === "custom"}
-      <div class="form">
-        <input bind:value={c.service} placeholder="domain.service" aria-label={t.customService} title={t.customService} />
-        <input bind:value={dataText[c.id]} placeholder={`{"brightness_pct": 50}`} aria-label={t.customData} title={t.customData} />
-      </div>
-    {:else if c.type === "climate"}
-      <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.climateDetail}</label>
-    {:else if c.type === "cover"}
-      <label class="check"><input type="checkbox" bind:checked={c.detail} />{t.coverDetail}</label>
-      <label class="check">{t.coverPresets}<input value={(c.presets ?? [20, 50, 100]).join(", ")} placeholder="20, 50, 100" onchange={(ev) => (c.presets = parsePresets(ev.currentTarget.value))} /></label>
-    {:else if c.type === "sensor"}
-      <label class="check">{t.sensorHours}<input type="number" min="1" max="168" bind:value={c.hours} /></label>
-    {:else if c.type === "camera"}
-      <label class="check">{t.cameraInterval}<input type="number" min="5" max="300" bind:value={c.interval} /></label>
-    {/if}
-    {/if}
-  </section>
+  {@const i = draft.cards.indexOf(sel)}
+  <CardDetail
+    card={sel}
+    entity={entityOf(sel)}
+    {entities}
+    columns={draft.columns}
+    index={i}
+    count={draft.cards.length}
+    data={dataText[sel.id] ?? ""}
+    ondata={(text) => (dataText[sel.id] = text)}
+    onpatch={(patch) => Object.assign(sel, patch)}
+    ontype={(type) => swap(i, sel.entity, type)}
+    onentity={(id) => setEntity(i, id)}
+    onsize={(size) => setSize(sel, size)}
+    onmove={(by) => move(i, by)}
+    onduplicate={() => duplicate(i)}
+    onremove={() => remove(i)}
+    onclose={() => (selected = "")}
+  />
 {/if}
-<EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
-<div class="line">
-  <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
-  <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
-</div>
+<section class="add" aria-labelledby="add-card">
+  <h3 id="add-card">{t.addCardLabel}</h3>
+  <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
+  <div class="line">
+    <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
+    <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+  </div>
+</section>
 {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>
@@ -267,48 +243,18 @@
     max-width: 460px;
     margin-bottom: var(--space-2);
   }
-  .detail {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+  .add {
     max-width: 460px;
-    margin-bottom: var(--space-2);
-    padding: var(--space-2);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
   }
-  .detail .line {
-    margin-top: 0;
+  h3 {
+    margin: 0 0 var(--space-1);
+    font-size: inherit;
   }
-  .id {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--muted);
-  }
-  .line,
-  .form {
+  .line {
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-1);
-  }
-  .form {
     flex-wrap: wrap;
-  }
-  .form input {
-    flex: 1 1 140px;
-    min-width: 0;
-  }
-  .mini {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    width: 32px;
-    height: 32px;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
   }
   .actions {
     display: flex;

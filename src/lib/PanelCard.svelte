@@ -47,9 +47,10 @@
       <p class="hint">{t.noCards}</p>
     {:else}
       <!-- With `editor` a click picks the card and never switches a real device. -->
+      <p class="hint">{t.previewHint}</p>
       <div class="preview"><PanelGrid {layout} {entities} onaction={() => {}} editor={{ selected: "", onselect: edit }} /></div>
     {/if}
-    <button type="button" class="link" onclick={() => edit()}>{t.edit}</button>
+    <button type="button" class="secondary" onclick={() => edit()}>{t.edit}</button>
   {/if}
 </section>
 
@@ -65,11 +66,5 @@
     max-width: 460px;
     margin-bottom: var(--space-2);
     opacity: 0.95;
-  }
-  .link {
-    background: none;
-    color: var(--accent);
-    padding: 0;
-    height: 32px;
   }
 </style>

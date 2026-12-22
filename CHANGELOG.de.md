@@ -24,10 +24,13 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 - Der im Hintergrund geladene Schnellzugriff wird 10 Sekunden nach dem Schließen pausiert (Windows: WebView2 suspendiert) und braucht so weniger Speicher und keine CPU.
 - Editor des Schnellzugriffs: Ein Klick auf eine Karte in der Vorschau öffnet sie, Karten lassen sich duplizieren, Pfeiltasten und Entf funktionieren, ungespeicherte Änderungen werden angezeigt und Abbrechen fragt vorher nach. Ein Mülltonnen-Symbol entfernt eine Karte, und die Knöpfe haben Tooltips.
-- Leichter Schnellzugriff: mehr Kartentypen mit Knöpfen, helles und dunkles Design, übersetzte Zustände und eine Höhe, die zu den Karten passt.
+- Editor des Schnellzugriffs: Die Entität einer Karte lässt sich ändern, die Felder haben sichtbare Beschriftungen, Platzhalter sind markiert, und die Felder schließen mit dem X, Esc oder einem zweiten Klick auf die Karte. Ein anderer Kartentyp behält Größe, Symbol und Farbe.
+- Leichter Schnellzugriff: mehr Kartentypen mit Knöpfen, helles und dunkles Design, übersetzte Zustände und eine Höhe, die zu den Karten passt. Ein Knopf öffnet das Dashboard, und der Text nutzt die Systemschrift und wird glatter gezeichnet.
 
 ### Behoben
 
+- Beim leichten Schnellzugriff öffnete ein zweiter Klick auf das Tray-Symbol das Dashboard nicht.
+- Im Editor des Schnellzugriffs reagierte nur der obere Teil einer Karte auf Klicks und Ziehen.
 - Der Hinweis auf einen ausgeschalteten Befehl kam immer im eigenen Fenster der App, auch wenn Systembenachrichtigungen gewählt waren.
 - Nach einem Neustart von Home Assistant blieben Benachrichtigungen, Befehle und Schnellzugriff aus, bis die App neu gestartet wurde, wenn Home Assistant schon antwortete, bevor sein Mobile-App-Teil bereit war.
 - Bei kurzem Sensor-Intervall wurden langsame Messungen für ein Aufwachen aus dem Standby gehalten und alle Werte erneut gesendet.

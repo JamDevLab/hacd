@@ -31,6 +31,7 @@
     <input
       type="checkbox"
       bind:checked={light}
+      disabled={!enabled}
       onchange={() =>
         invoke("set_flyout_light", { on: light }).catch((e) => {
           error = String(e);
@@ -42,6 +43,7 @@
   <small>{t.flyoutLightHint}</small>
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
+{#if enabled}
 <PanelCard />
 <!-- The light panel has no map, is not kept loaded and always sits next to the tray icon. -->
 {#if !light}
@@ -53,4 +55,5 @@
   </label>
   <small>{t.flyoutKeepLoadedHint}</small>
 </PopupStyleCard>
+{/if}
 {/if}

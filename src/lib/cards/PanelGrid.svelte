@@ -15,6 +15,7 @@
   import VacuumCard from "./VacuumCard.svelte";
   import WeatherCard from "./WeatherCard.svelte";
   import TileCard from "./TileCard.svelte";
+  import { t } from "../i18n";
   import type { Entity, PanelLayout } from "../types";
 
   let { layout, entities, pending = [], map = false, editor, onpopup, onaction }: {
@@ -58,7 +59,7 @@
       <!-- inert: while editing, a click selects the card and never switches a real device -->
       <div class="face" inert={!!editor}>
       {#if card.type === "spacer"}
-        <div class="spacer"></div>
+        <div class="spacer" class:marked={!!editor}>{#if editor}{t.cardTypes.spacer}{/if}</div>
       {:else if card.type === "light"}
         <LightCard {card} {entity} {act} />
       {:else if card.type === "cover"}
@@ -93,7 +94,7 @@
           class="pick"
           class:selected={editor.selected === card.id}
           aria-pressed={editor.selected === card.id}
-          aria-label={cardName(card, entity)}
+          aria-label={card.type === "spacer" ? t.cardTypes.spacer : cardName(card, entity)}
           draggable={!!editor.onmove}
           onclick={() => editor.onselect(card.id)}
           ondragstart={(ev) => { dragFrom = i; ev.dataTransfer?.setData("text/plain", card.id); }}
@@ -123,6 +124,15 @@
     height: 100%;
     min-height: 76px;
   }
+  .spacer.marked {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--muted);
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: var(--font-sm);
+  }
   .face {
     height: 100%;
   }
@@ -130,6 +140,8 @@
     position: absolute;
     inset: 0;
     z-index: 2;
+    width: 100%;
+    height: 100%; /* base.css gives buttons a fixed height */
     padding: 0;
     background: transparent;
     border: 2px solid transparent;
@@ -140,8 +152,8 @@
     border-color: var(--border);
   }
   .pick.selected {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--accent);
+    /* The gap keeps the ring visible on cards in the accent colour. */
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
   }
   .cell.over {
     outline: 2px dashed var(--accent);
