@@ -4,7 +4,7 @@ use super::util::lock;
 use super::{AppState, EVENT_STATUS};
 use crate::ha::push::Notification;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 /// State of one part of the connection (sensors via webhook, notifications via WebSocket).
 #[derive(Debug, Clone, Serialize)]
@@ -90,7 +90,7 @@ pub(super) fn update_status(app: &AppHandle, change: impl FnOnce(&mut Status)) {
         let _ = tray.set_tooltip(Some(format!("HA Companion Desktop\n{}", status.label())));
     }
     notify_new_errors(app, &old, &status);
-    let _ = app.emit(EVENT_STATUS, &status);
+    super::windows::emit_ui(app, EVENT_STATUS, &status);
 }
 
 pub(super) fn set_sensor_status(app: &AppHandle, part: Part) {

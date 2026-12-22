@@ -1,11 +1,14 @@
 //! Quick panel at the tray icon: created on tray click, destroyed on focus loss (see `windows`),
-//! or only hidden when `flyout_keep_loaded` is on (opens at once, the web view stays in memory).
+//! or only hidden when `flyout_keep_loaded` is on (opens at once; the web view stays in memory, but
+//! is paused after a while).
 
 use super::AppState;
 use super::popup_geometry::{note_opened, pick_position, saved_position, style_of};
 use super::util::{lock, require_main};
 use super::windows::{Area, FLYOUT_WINDOW, builder, dismiss, monitor_at};
+use crate::os;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Rect, State, WebviewWindow};
 
@@ -13,6 +16,12 @@ const GAP: f64 = 8.0;
 /// A tray click first blurs (and so closes) the flyout; that same click must not reopen it.
 const REOPEN_GUARD: Duration = Duration::from_millis(400);
 
+/// Hidden this long, the kept panel is paused. Leaves time for the first load and for the action
+/// that closed it.
+const PAUSE_AFTER: Duration = Duration::from_secs(10);
+
+/// The kept panel is suspended and gets no events; it loads everything again when shown.
+static PAUSED: AtomicBool = AtomicBool::new(false);
 static LAST_BLUR: Mutex<Option<Instant>> = Mutex::new(None);
 /// Serializes `toggle`, so a double click cannot build the window twice.
 static TOGGLE: Mutex<()> = Mutex::new(());
@@ -35,6 +44,28 @@ pub fn close(app: &AppHandle) {
     dismiss(app, FLYOUT_WINDOW);
 }
 
+pub fn paused() -> bool {
+    PAUSED.load(Ordering::SeqCst)
+}
+
+/// Pauses the panel if it is still hidden after `PAUSE_AFTER`.
+pub fn pause_later(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(PAUSE_AFTER).await;
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            let _serialized = lock(&TOGGLE);
+            if let Some(w) = app.get_webview_window(FLYOUT_WINDOW)
+                && !w.is_visible().unwrap_or(true)
+                && !PAUSED.swap(true, Ordering::SeqCst)
+            {
+                os::webview::set_paused(&w, true);
+            }
+        })
+        .await;
+    });
+}
+
 pub fn keep_loaded(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     let s = lock(&state.settings);
@@ -54,11 +85,11 @@ pub fn prewarm(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let _serialized = lock(&TOGGLE);
-        if keep_loaded(&app)
-            && app.get_webview_window(FLYOUT_WINDOW).is_none()
-            && let Err(e) = build(&app)
-        {
-            log::warn!("could not preload quick panel: {e}");
+        if keep_loaded(&app) && app.get_webview_window(FLYOUT_WINDOW).is_none() {
+            match build(&app) {
+                Ok(_) => pause_later(&app),
+                Err(e) => log::warn!("could not preload quick panel: {e}"),
+            }
         }
     });
 }
@@ -258,6 +289,7 @@ fn build(app: &AppHandle) -> Result<WebviewWindow, String> {
             b = b.inner_size(f64::from(w), f64::from(h));
         }
     }
+    PAUSED.store(false, Ordering::SeqCst);
     b.build().map_err(|e| e.to_string())
 }
 
@@ -267,6 +299,9 @@ fn reveal(
     click: Option<(PhysicalPosition<f64>, Rect)>,
 ) -> Result<(), String> {
     position(app, window, click)?;
+    if PAUSED.swap(false, Ordering::SeqCst) {
+        os::webview::set_paused(window, false);
+    }
     window.show().map_err(|e| e.to_string())?;
     note_opened(FLYOUT_WINDOW);
     let _ = window.set_focus();

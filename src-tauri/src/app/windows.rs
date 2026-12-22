@@ -78,9 +78,13 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-/// Sends an event to every UI window that currently exists.
+/// Sends an event to every UI window that currently exists (not to a paused quick panel: that could
+/// wake its webview).
 pub fn emit_ui<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: S) {
     for label in UI_WINDOWS {
+        if label == FLYOUT_WINDOW && super::flyout::paused() {
+            continue;
+        }
         let _ = app.emit_to(label, event, payload.clone());
     }
 }
@@ -121,6 +125,7 @@ pub fn dismiss(app: &AppHandle, label: &str) {
     };
     if label == FLYOUT_WINDOW && super::flyout::keep_loaded(app) {
         let _ = w.hide();
+        super::flyout::pause_later(app);
     } else {
         let _ = w.destroy();
     }
