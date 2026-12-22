@@ -17,7 +17,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Assist: Satz in ein kleines Fenster tippen (Tray-Menü, „assist“ in der Suche, eine Karte im Schnellzugriff oder Hotkey), Home Assistant führt ihn aus und antwortet.
 - Einrichtung beim ersten Start: drei kurze Schritte mit einem Beispiel des Schnellzugriffs zum Ausprobieren.
 - Tray-Menü: Einträge lassen sich ausblenden und verschieben (Seite Tray). Einstellungen bleibt immer.
-- Suchfeld auf den Seiten Sensoren und PC-Befehle; es findet auch Namen wie `command_tts`.
+- Suchfeld auf den Seiten Sensoren und PC-Befehle; es findet auch Namen wie `command_tts`. „Nur eingeschaltete“ blendet den Rest aus.
 - Sicherung der Einstellungen: in eine Datei speichern und wiederherstellen. Token und Geräte-ID sind nicht dabei.
 
 ### Geändert

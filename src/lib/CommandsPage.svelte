@@ -38,8 +38,9 @@
   let enabled = $state<Enabled>({});
   let custom = $state<CustomRow[]>([]);
   let query = $state("");
-  const shown = $derived(builtins.filter((b) => matches(query, b.label, b.message, b.more ?? "")));
-  const customShown = $derived(matches(query, t.customProgramsTitle, "command_run", ...custom.flatMap((c) => [c.id, c.program])));
+  let onlyOn = $state(false);
+  const shown = $derived(builtins.filter((b) => (!onlyOn || enabled[b.key]) && matches(query, b.label, b.message, b.more ?? "")));
+  const customShown = $derived((!onlyOn || custom.length > 0) && matches(query, t.customProgramsTitle, "command_run", ...custom.flatMap((c) => [c.id, c.program])));
   let commandsError = $state("");
   let commandsSaved = $state(false);
 
@@ -86,7 +87,7 @@
 </script>
 
 <h1>{t.pcCommands}</h1>
-<FilterBox bind:value={query} label={t.filterCommands} empty={!shown.length && !customShown} />
+<FilterBox bind:value={query} bind:onlyOn label={t.filterCommands} empty={!shown.length && !customShown} />
 <section class="card" hidden={!shown.length}>
   <p class="hint">
     {t.pcCommandsHintBefore} <code>notify.mobile_app_&lt;device&gt;</code>

@@ -26,10 +26,13 @@
   ];
 
   let query = $state("");
-  const shown = $derived(entries.filter((e) => matches(query, t.sensorNames[e.id], e.id, t.sensorGroups[e.group])));
-  const locationShown = $derived(matches(query, t.location, t.locationReport, "device_tracker"));
-  const scriptsShown = $derived(matches(query, t.scriptSensors));
-  const advancedShown = $derived(matches(query, t.advanced, t.sensorInterval, t.sensorIntervalFast));
+  let onlyOn = $state(false);
+  let locationOn = $state(false);
+  let scriptsOn = $state(false);
+  const shown = $derived(entries.filter((e) => (!onlyOn || e.enabled) && matches(query, t.sensorNames[e.id], e.id, t.sensorGroups[e.group])));
+  const locationShown = $derived((!onlyOn || locationOn) && matches(query, t.location, t.locationReport, "device_tracker"));
+  const scriptsShown = $derived((!onlyOn || scriptsOn) && matches(query, t.scriptSensors));
+  const advancedShown = $derived(!onlyOn && matches(query, t.advanced, t.sensorInterval, t.sensorIntervalFast));
 
   const values = $derived(new Map((sensors?.sensors ?? []).map((s) => [s.unique_id, s])));
 
@@ -93,6 +96,7 @@
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 <FilterBox
   bind:value={query}
+  bind:onlyOn
   label={t.filterSensors}
   empty={entries.length > 0 && !shown.length && !locationShown && !scriptsShown && !advancedShown}
 />
@@ -130,8 +134,8 @@
   </section>
 {/each}
 <!-- Hidden, not removed: unsaved input must survive a search. -->
-<div hidden={!locationShown}><LocationCard /></div>
-<div hidden={!scriptsShown}><ScriptSensors /></div>
+<div hidden={!locationShown}><LocationCard bind:enabled={locationOn} /></div>
+<div hidden={!scriptsShown}><ScriptSensors bind:active={scriptsOn} /></div>
 <details class="card" hidden={!advancedShown}>
   <summary>{t.advanced}</summary>
   <label>

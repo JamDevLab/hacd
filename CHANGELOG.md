@@ -17,7 +17,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Setup on first start: three short steps with an example of the quick panel to try out.
 - Tray menu: entries can be hidden and moved (Tray page). Settings always stays.
 - PC command `command_tts`: reads a text aloud on the PC. Home Assistant makes the speech; the integration is not needed.
-- Search field on the Sensors and PC commands pages; it also finds names like `command_tts`.
+- Search field on the Sensors and PC commands pages; it also finds names like `command_tts`. "Only switched on" hides the rest.
 - Settings backup: save to a file and restore it. Token and device id are not included.
 
 ### Changed

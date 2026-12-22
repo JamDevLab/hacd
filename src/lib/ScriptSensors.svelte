@@ -8,7 +8,12 @@
   type Script = { id: string; name: string; program: string; args: string[]; interval_secs: number; unit: string; enabled: boolean };
   type Row = Script & { argLine: string; fresh: boolean };
 
+  let { active = $bindable(false) }: { active: boolean } = $props();
   let rows = $state<Row[]>([]);
+  // Tells the page whether any of them is switched on.
+  $effect(() => {
+    active = rows.some((r) => r.enabled);
+  });
   let error = $state("");
   let saved = $state(false);
 

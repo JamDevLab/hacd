@@ -6,7 +6,7 @@
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
 
-  let enabled = $state(false);
+  let { enabled = $bindable(false) }: { enabled: boolean } = $props();
   let wifi = $state("");
   let error = $state("");
 
