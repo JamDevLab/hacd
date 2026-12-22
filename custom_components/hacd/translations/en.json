@@ -41,6 +41,9 @@
       "monitor_off": {
         "name": "Turn off screens"
       },
+      "monitor_on": {
+        "name": "Turn on screens"
+      },
       "media_play_pause": {
         "name": "Play/pause"
       },

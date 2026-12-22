@@ -28,6 +28,16 @@ pub fn locked_sensor(locked: bool) -> Sensor {
     )
 }
 
+pub fn monitor_sensor(on: bool) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        "monitor_on",
+        "Monitor on",
+        "mdi:monitor",
+        json!(on),
+    )
+}
+
 pub fn active_window_sensor(w: &WindowInfo) -> Sensor {
     let title: String = w.title.chars().take(MAX_STATE_CHARS).collect();
     Sensor::new(

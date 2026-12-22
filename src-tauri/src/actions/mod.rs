@@ -52,7 +52,10 @@ impl EnabledCommands {
             (self.open_url, &["command_open_url"]),
             (self.hibernate, &["command_hibernate"]),
             (self.logoff, &["command_logoff"]),
-            (self.monitor_off, &["command_monitor_off"]),
+            (
+                self.monitor_off,
+                &["command_monitor_off", "command_monitor_on"],
+            ),
             (
                 self.media,
                 &[
@@ -108,6 +111,7 @@ pub enum Action {
     Hibernate,
     Logoff,
     MonitorOff,
+    MonitorOn,
     Media(MediaKey),
     /// No OS call: the sensor loop sends every value again.
     ResendSensors,
@@ -194,6 +198,7 @@ pub fn resolve(
         "command_hibernate" => on(enabled.hibernate, Action::Hibernate),
         "command_logoff" => on(enabled.logoff, Action::Logoff),
         "command_monitor_off" => on(enabled.monitor_off, Action::MonitorOff),
+        "command_monitor_on" => on(enabled.monitor_off, Action::MonitorOn),
         "command_media_play_pause" => on(enabled.media, Action::Media(MediaKey::PlayPause)),
         "command_media_next" => on(enabled.media, Action::Media(MediaKey::Next)),
         "command_media_previous" => on(enabled.media, Action::Media(MediaKey::Previous)),

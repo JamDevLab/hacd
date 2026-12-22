@@ -40,6 +40,7 @@ pub fn execute(action: &Action) -> Result<(), OsError> {
         Action::Mute => return super::volume::set_mute(true),
         Action::Unmute => return super::volume::set_mute(false),
         Action::MonitorOff => return super::monitor::off(),
+        Action::MonitorOn => return super::monitor::on(),
         Action::Media(key) => return super::media_keys::press(*key),
         Action::Sleep => {
             super::suspend::sleep();
@@ -80,6 +81,7 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::Mute
         | Action::Unmute
         | Action::MonitorOff
+        | Action::MonitorOn
         | Action::Sleep
         | Action::Media(_) => Err(OsError::Unsupported("in-process command")),
         Action::Run { .. }
@@ -113,7 +115,7 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
             &["terminate-session", &super::session::session_id()],
         ),
         // shortcut: no reliable way on Wayland, xset only works on X11; add if requested.
-        Action::MonitorOff => Err(OsError::Unsupported("monitor off")),
+        Action::MonitorOff | Action::MonitorOn => Err(OsError::Unsupported("monitor power")),
         Action::Media(key) => cmd(
             "playerctl",
             &[match key {

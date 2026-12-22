@@ -41,6 +41,9 @@
       "monitor_off": {
         "name": "Bildschirme ausschalten"
       },
+      "monitor_on": {
+        "name": "Bildschirme einschalten"
+      },
       "media_play_pause": {
         "name": "Wiedergabe/Pause"
       },

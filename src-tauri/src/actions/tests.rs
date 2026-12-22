@@ -50,6 +50,7 @@ fn new_commands_resolve_when_enabled() {
         ("command_hibernate", Action::Hibernate),
         ("command_logoff", Action::Logoff),
         ("command_monitor_off", Action::MonitorOff),
+        ("command_monitor_on", Action::MonitorOn),
         (
             "command_media_play_pause",
             Action::Media(MediaKey::PlayPause),
@@ -81,6 +82,7 @@ fn everything_is_disabled_by_default() {
         "command_hibernate",
         "command_logoff",
         "command_monitor_off",
+        "command_monitor_on",
         "command_media_play_pause",
         "command_media_next",
         "command_media_previous",

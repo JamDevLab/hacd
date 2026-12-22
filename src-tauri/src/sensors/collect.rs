@@ -2,7 +2,8 @@
 
 use super::SensorToggles;
 use super::desktop::{
-    active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, volume_sensors,
+    active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
+    volume_sensors,
 };
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
@@ -20,6 +21,7 @@ use crate::os::fullscreen::{Fullscreen, SystemFullscreen};
 use crate::os::gpu::{GpuInfo, SystemGpu};
 use crate::os::idle::{IdleTime, SystemIdle};
 use crate::os::media::{NowPlaying, SystemMedia};
+use crate::os::monitor::{MonitorPower, SystemMonitor};
 use crate::os::network::{NetworkInfo, SysinfoNetwork};
 use crate::os::presence::{Presence, SystemPresence};
 use crate::os::session::{Session, SystemSession};
@@ -39,6 +41,7 @@ pub struct Sources {
     pub wifi: Box<dyn WifiInfo>,
     pub presence: Box<dyn Presence>,
     pub session: Box<dyn Session>,
+    pub monitor: Box<dyn MonitorPower>,
     pub fullscreen: Box<dyn Fullscreen>,
     pub window: Box<dyn ActiveWindow>,
     pub audio: Box<dyn Audio>,
@@ -58,6 +61,7 @@ impl Sources {
             wifi: Box::new(SystemWifi),
             presence: Box::new(SystemPresence),
             session: Box::new(SystemSession),
+            monitor: Box::new(SystemMonitor),
             fullscreen: Box::new(SystemFullscreen),
             window: Box::new(SystemWindow),
             audio: Box::new(SystemAudio),
@@ -117,6 +121,11 @@ impl Sources {
                 && let Ok(locked) = self.session.is_locked()
             {
                 out.push(locked_sensor(locked));
+            }
+            if wants(&["monitor_on"])
+                && let Ok(on) = self.monitor.is_on()
+            {
+                out.push(monitor_sensor(on));
             }
             if wants(&["fullscreen_app"])
                 && let Ok(full) = self.fullscreen.is_fullscreen()
@@ -182,6 +191,7 @@ mod tests {
     use crate::os::gpu::{GpuReading, MockGpu};
     use crate::os::idle::MockIdle;
     use crate::os::media::MockMedia;
+    use crate::os::monitor::MockMonitor;
     use crate::os::network::{MockNetwork, NetRates};
     use crate::os::presence::MockPresence;
     use crate::os::session::MockSession;
@@ -233,6 +243,7 @@ mod tests {
                 microphone: Some(false),
             }),
             session: Box::new(MockSession(Some(false))),
+            monitor: Box::new(MockMonitor(Some(true))),
             fullscreen: Box::new(MockFullscreen(Some(false))),
             window: Box::new(MockWindow(Some(WindowInfo {
                 title: "Doc".into(),

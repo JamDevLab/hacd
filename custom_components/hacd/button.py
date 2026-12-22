@@ -18,6 +18,7 @@ BUTTONS = {
     "restart": "command_restart",
     "logoff": "command_logoff",
     "monitor_off": "command_monitor_off",
+    "monitor_on": "command_monitor_on",
     "media_play_pause": "command_media_play_pause",
     "media_next": "command_media_next",
     "media_previous": "command_media_previous",
