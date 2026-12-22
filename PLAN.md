@@ -69,7 +69,7 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN, camera and microphone in use during a call).
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, PowerShell examples, Wake-on-LAN). Camera and microphone in use work on Windows 11 (build 26300).
 
 The background service (see Open) is large and gets its own design first.
 
