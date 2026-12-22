@@ -14,6 +14,7 @@
   import InfoPage from "#lib/InfoPage.svelte";
   import Nav from "#lib/Nav.svelte";
   import NotificationsPage from "#lib/NotificationsPage.svelte";
+  import Onboarding from "#lib/Onboarding.svelte";
   import Overview from "#lib/Overview.svelte";
   import QuickPanelPage from "#lib/QuickPanelPage.svelte";
   import SearchPage from "#lib/SearchPage.svelte";
@@ -24,6 +25,14 @@
   let info = $state<Info | null>(null);
   let page = $state<PageId>("overview");
   let sensors = $state<Sensors | null>(null);
+  // Only on a new install: a saved address means the app was connected before.
+  let onboarding = $state(false);
+  const ONBOARDED = "hacd-onboarded";
+
+  function finishOnboarding(p: PageId) {
+    localStorage.setItem(ONBOARDED, "1");
+    go(p).finally(() => (onboarding = false));
+  }
   let notifications = $state<NotificationEntry[]>([]);
 
   // Mirrors the saved language into localStorage; a change (or first start) reloads once so all texts switch.
@@ -41,7 +50,10 @@
   const go = (p: PageId) => loadInfo().finally(() => (page = p));
 
   onMount(() => {
-    loadInfo().then((i) => (page = i.configured ? "overview" : "connection"));
+    loadInfo().then((i) => {
+      page = i.configured ? "overview" : "connection";
+      onboarding = !i.configured && !i.ha_url && !localStorage.getItem(ONBOARDED);
+    });
     invoke<Sensors | null>("get_sensors").then((s) => (sensors = s));
     invoke<NotificationEntry[]>("get_notifications").then((n) => (notifications = n));
     const unlisten = [
@@ -53,7 +65,9 @@
   });
 </script>
 
-{#if info}
+{#if info && onboarding}
+  <Onboarding {info} onconnected={loadInfo} onfinish={finishOnboarding} />
+{:else if info}
   <div class="shell">
     <Nav {page} onselect={go} />
     <main>
