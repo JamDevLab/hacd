@@ -229,6 +229,7 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Luftbefeuchter | Klick schaltet; die Ebene stellt die Ziel-Feuchte in 5-%-Schritten ein. |
 | Alarmanlage | Die Ebene schaltet zuhause, abwesend, Nacht scharf oder aus. Anlagen, die einen Code verlangen, lehnt HA ab. |
 | Wetter | Nur Anzeige: Zustand, Temperatur, Feuchte, Wind. |
+| Assist | Öffnet das Fenster von [Assist](#assist). Hat keine Entität. Mit „Assist hinzufügen“ einfügen. |
 | Platzhalter | Leere Zelle ohne Entität, um Lücken im Raster zu lassen. Mit „Platzhalter hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
@@ -241,7 +242,7 @@ Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst,
 
 „Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View): Kacheln mit denselben Größen, Farben und Lücken wie das Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ohne Kamerabild, Karte, Verlaufsgrafik, Benachrichtigungen und Popups, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten; beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App. Die Seite Schnellzugriff kann ihn abschalten („Schnellzugriff verwenden“); ein Klick auf das Tray-Symbol öffnet dann die Einstellungen. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
 
-Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Quick panel“. Er öffnet sich unten rechts auf dem Hauptmonitor.
+Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Schnellzugriff“. Er öffnet sich unten rechts auf dem Hauptmonitor.
 
 ## Suche
 
@@ -257,7 +258,7 @@ Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
 
 ## Assist
 
-Ein kleines Fenster, in das du einen Satz tippst, zum Beispiel „Schalte das Küchenlicht aus“. Home Assistant führt ihn aus und antwortet. Du öffnest es mit „Assist fragen“ im Tray-Menü oder per Hotkey (Seite Hotkeys, standardmäßig aus). Enter sendet, Escape schließt; Rückfragen gehören zum selben Gespräch, solange das Fenster offen ist.
+Ein kleines Fenster, in das du einen Satz tippst, zum Beispiel „Schalte das Küchenlicht aus“. Home Assistant führt ihn aus und antwortet. Du öffnest es mit „Assist fragen“ im Tray-Menü, indem du „assist“ in die Entitätensuche tippst, über eine Assist-Karte im Schnellzugriff oder per Hotkey (Seite Hotkeys, standardmäßig aus). Enter sendet, Escape schließt; Rückfragen gehören zum selben Gespräch, solange das Fenster offen ist.
 
 Es antwortet der eingebaute Agent von Home Assistant. Er arbeitet lokal und erreicht nur Entitäten, die du für Assist freigegeben hast. Ein anderer Agent, den du für einen Sprachassistenten gewählt hast, wird hier nicht benutzt: Die Schnittstelle für Companion-Apps lässt keine Auswahl zu. Die Sprache ist auf einem deutschen System Deutsch, sonst Englisch. Eine Spracheingabe gibt es nicht.
 
@@ -270,6 +271,10 @@ Optional (Einstellungen, Seite „Dashboard“, standardmäßig aus): ein Fenste
 - Sicherheit: Das Fenster hat keinen Zugriff auf diese App (kein IPC) und kann nur auf dem HA-Host und -Port navigieren. Andere Links öffnen sich im Browser.
 - Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen, außer „Dashboard im Hintergrund geladen halten“ ist an (öffnet schneller, braucht mehr Speicher). Die Fenstergröße wird gemerkt.
 - Fensterstil: siehe „Popups verschieben und skalieren“ unten. Standardmäßig gibt es keine Titelleiste und die Größe lässt sich nicht ändern.
+
+## Tray-Menü
+
+Seite Tray, „Tray-Menü“: Haken weg blendet einen Eintrag im Rechtsklick-Menü aus, die Pfeile verschieben ihn. „Einstellungen“ lässt sich nicht ausblenden, damit du immer zurück in die App kommst. „Standard wiederherstellen“ holt alle Einträge in der ursprünglichen Reihenfolge zurück. Die Änderung gilt sofort.
 
 ## Popups verschieben und skalieren
 

@@ -14,7 +14,9 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Benachrichtigungs-Aktionen mit Textfeld (`REPLY` oder `behavior: textInput`); der Text kommt als `reply_text` zurück.
 - Option „Home Assistant melden, ob dieser PC zuhause ist“: füllt den `device_tracker` des PCs. Standardmäßig aus, ohne Koordinaten.
 - PC-Befehl `command_tts`: liest am PC einen Text vor. Die Sprache erzeugt Home Assistant, die Integration ist nicht nötig.
-- Assist: Satz in ein kleines Fenster tippen (Hotkey oder Tray-Menü), Home Assistant führt ihn aus und antwortet.
+- Assist: Satz in ein kleines Fenster tippen (Tray-Menü, „assist“ in der Suche, eine Karte im Schnellzugriff oder Hotkey), Home Assistant führt ihn aus und antwortet.
+- Einrichtung beim ersten Start: drei kurze Schritte mit einem Beispiel des Schnellzugriffs zum Ausprobieren.
+- Tray-Menü: Einträge lassen sich ausblenden und verschieben (Seite Tray). Einstellungen bleibt immer.
 - Sicherung der Einstellungen: in eine Datei speichern und wiederherstellen. Token und Geräte-ID sind nicht dabei.
 
 ### Geändert

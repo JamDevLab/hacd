@@ -46,7 +46,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 - **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
 - **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
-- **Assist**: Satz in ein kleines Fenster tippen, Home Assistant führt ihn aus und antwortet.
+- **Assist**: Satz in ein kleines Fenster tippen, Home Assistant führt ihn aus und antwortet. Öffnet sich über Tray-Menü, Suche, Karte oder Hotkey.
 - **Zuhause oder abwesend**: Der PC kann seinen `device_tracker` füllen (standardmäßig aus, ohne Koordinaten).
 - **Sicherung**: alle Einstellungen in eine Datei speichern und wiederherstellen, ohne den Token.
 - **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
@@ -64,7 +64,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 ## Schnellstart
 
 1. Lade den Installer vom [neuesten Release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` oder `.AppImage`) und installiere ihn, siehe [Installation](docs/INSTALLATION.de.md). Der Windows-Installer ist noch nicht codesigniert, SmartScreen kann also warnen (Weitere Informationen → Trotzdem ausführen). Prüfe den Download mit `SHA256SUMS.txt` oder `gh attestation verify`.
-2. Öffne über das Tray-Symbol das Einstellungsfenster und trage Home-Assistant-URL und Gerätenamen ein. Drücke **Per Browser anmelden** oder füge ein Langzeit-Zugriffstoken ein (Profil → Sicherheit) und drücke Verbinden.
+2. Beim ersten Start öffnet sich eine kurze Einrichtung mit einem Beispiel des Schnellzugriffs. Trage dort Home-Assistant-URL und Gerätenamen ein. Drücke **Per Browser anmelden** oder füge ein Langzeit-Zugriffstoken ein (Profil → Sicherheit) und drücke Verbinden.
 
 Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KWallet), und globale Hotkeys funktionieren nur mit X11.
 

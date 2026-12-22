@@ -46,7 +46,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 - **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
-- **Assist**: type a sentence in a small window, Home Assistant runs it and answers.
+- **Assist**: type a sentence in a small window, Home Assistant runs it and answers. Opens from the tray menu, the search, a card or a hotkey.
 - **Home or away**: the PC can fill its `device_tracker` (off by default, no coordinates).
 - **Backup**: save all settings to a file and restore them, without the token.
 - **Dashboard**: your Home Assistant dashboard in a small tray window, optional, without access to the app.
@@ -64,7 +64,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 ## Quick start
 
 1. Download the installer from the [latest release](https://github.com/JamDevLab/hacd/releases/latest) (Windows `.exe`, Linux `.deb` or `.AppImage`) and install it, see [Installation](docs/INSTALLATION.md). The Windows installer is not code-signed yet, so SmartScreen may warn (More info → Run anyway). Check the download against `SHA256SUMS.txt` or with `gh attestation verify`.
-2. Open the settings window from the tray icon, enter the Home Assistant URL and a device name. Press **Sign in with browser**, or paste a long-lived access token (Profile → Security) and press Connect.
+2. On the first start a short setup opens and shows an example of the quick panel. Enter the Home Assistant URL and a device name. Press **Sign in with browser**, or paste a long-lived access token (Profile → Security) and press Connect.
 
 Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, and global hotkeys work on X11 only.
 

@@ -229,6 +229,7 @@ The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit", or 
 | Humidifier | Click switches; the layer sets the target humidity in 5 % steps. |
 | Alarm panel | The layer arms home, away, night or disarms. Panels that need a code are refused by HA. |
 | Weather | Display only: condition, temperature, humidity, wind. |
+| Assist | Opens the [Assist](#assist) window. Has no entity. Add it with "Add Assist". |
 | Spacer | Empty cell without an entity, to leave gaps in the grid. Add it with "Add spacer". |
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
 | Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. Numeric states only. |
@@ -259,7 +260,7 @@ On Linux, global hotkeys work on X11 only, not on Wayland.
 
 ## Assist
 
-A small window where you type a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu or a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
+A small window where you type a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu, by typing "assist" in the entity search, with an Assist card in the quick panel or with a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
 
 The built-in agent of Home Assistant answers. It works locally and reaches only the entities you exposed to Assist. Another agent that you chose for a voice assistant is not used here: the interface for companion apps does not allow choosing one. The language is German on a German system, otherwise English. There is no voice input.
 
@@ -272,6 +273,10 @@ Optional (Settings, "Dashboard" page, off by default): a window at the tray icon
 - Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
 - Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open, unless "Keep the dashboard loaded in the background" is on (faster opening, more memory). The window size is remembered.
 - Window style: see "Moving and resizing popups" below. By default there is no title bar and the window can not be resized.
+
+## Tray menu
+
+Tray page, "Tray menu": untick an entry to hide it in the right-click menu, move it with the arrows. "Settings" cannot be hidden, so you always get back into the app. "Restore default" brings back all entries in the original order. The change applies at once.
 
 ## Moving and resizing popups
 

@@ -54,7 +54,8 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 
 - **HA integration** (`custom_components/hacd`, optional): entities for the enabled commands, media player with files and TTS.
 - **Notifications:** reply text field. **Device tracker:** home or away, opt-in.
-- **Assist** by hotkey or tray menu (typed, no voice). **Backup** of the settings.
+- **Onboarding** on first start with a live preview. **Tray menu:** hide and reorder entries. **`command_tts`** without the integration.
+- **Assist** by hotkey, tray menu, search or card (typed, no voice). **Backup** of the settings.
 - **Light panel:** more card types with buttons, theme and language, height from the rows. **Editor:** duplicate, keyboard, unsaved changes notice.
 
 ## Known gaps
@@ -62,7 +63,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 - Windows-only code (idle time, battery, registry-based camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
 - On Linux, global hotkeys work on X11 only. Tray and notification behavior varies by desktop.
 - `device_tracker.<pc>`: "away" needs a Home Assistant that is reachable from outside; always-public addresses need the home Wi-Fi names.
-- Not yet tested on real Windows or a real HA: reply field, device tracker, TTS, Assist, backup, the new light panel.
+- Not yet tested on real Windows or a real HA: reply field, device tracker, TTS, Assist, backup, onboarding, tray menu editor, the new light panel.
 - Camera and microphone detection is the simplified version: Windows reads the registry consent store, Linux checks `/dev/video*` users and ALSA status. Media Foundation, Core Audio and PipeWire would be more reliable.
 
 ## Open

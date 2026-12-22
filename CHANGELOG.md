@@ -13,7 +13,9 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The integration's media player plays audio files from Home Assistant and spoken text (TTS), with the media browser.
 - Notification actions with a text field (`REPLY` or `behavior: textInput`); the text comes back as `reply_text`.
 - Option "Tell Home Assistant if this PC is at home": fills the PC's `device_tracker`. Off by default, no coordinates.
-- Assist: type a sentence in a small window (hotkey or tray menu), Home Assistant runs it and answers.
+- Assist: type a sentence in a small window (tray menu, "assist" in the search, a quick panel card or a hotkey), Home Assistant runs it and answers.
+- Setup on first start: three short steps with an example of the quick panel to try out.
+- Tray menu: entries can be hidden and moved (Tray page). Settings always stays.
 - PC command `command_tts`: reads a text aloud on the PC. Home Assistant makes the speech; the integration is not needed.
 - Settings backup: save to a file and restore it. Token and device id are not included.
 
