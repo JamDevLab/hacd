@@ -225,15 +225,16 @@ impl Settings {
     /// Missing file gives defaults with a fresh device id. An unparseable file is copied to
     /// `settings.json.bak` first, because the caller saves the defaults over it.
     pub fn load(path: &Path) -> Self {
-        let mut s = match std::fs::read_to_string(path) {
-            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
+        let mut s = match std::fs::read(path) {
+            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|e| {
                 log::error!("settings file is invalid ({e}); keeping a copy as .bak");
                 let _ = std::fs::copy(path, path.with_extension("json.bak"));
                 Settings::default()
             }),
             Err(e) => {
                 if e.kind() != std::io::ErrorKind::NotFound {
-                    log::error!("could not read settings: {e}");
+                    log::error!("could not read settings: {e}; moving the file to .bak");
+                    let _ = std::fs::rename(path, path.with_extension("json.bak"));
                 }
                 Settings::default()
             }
@@ -290,7 +291,9 @@ fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
         // Also fixes an existing file from an older version.
         file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
     }
-    file.write_all(data)
+    file.write_all(data)?;
+    // On disk before the rename, else a power cut can leave an empty settings file.
+    file.sync_all()
 }
 
 #[cfg(test)]
@@ -311,11 +314,11 @@ mod tests {
             .join(uuid::Uuid::new_v4().to_string());
         std::fs::create_dir_all(&dir).unwrap();
         let path = Settings::path(&dir);
-        std::fs::write(&path, "{ not json").unwrap();
+        std::fs::write(&path, b"{ not json \xff").unwrap();
         let s = Settings::load(&path);
         assert_eq!(s.ha_url, "");
-        let bak = std::fs::read_to_string(path.with_extension("json.bak")).unwrap();
-        assert_eq!(bak, "{ not json");
+        let bak = std::fs::read(path.with_extension("json.bak")).unwrap();
+        assert_eq!(bak, b"{ not json \xff");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
