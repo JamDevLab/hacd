@@ -117,9 +117,41 @@ fn asound_status_running(status: &str) -> bool {
     status.lines().any(|l| l.trim() == "state: RUNNING")
 }
 
+/// `pactl list short sources`: an input device some program records from. Every output also has a
+/// `.monitor` source, which is no microphone.
+#[cfg(any(target_os = "linux", test))]
+fn source_recording(list: &str) -> bool {
+    list.lines().any(|line| {
+        let mut fields = line.split('\t');
+        let name = fields.nth(1).unwrap_or_default();
+        !name.ends_with(".monitor") && fields.next_back().map(str::trim) == Some("RUNNING")
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn alsa_recording() -> Result<bool, OsError> {
+    let cards = std::fs::read_dir("/proc/asound")
+        .map_err(|_| OsError::Unsupported("no sound card found"))?;
+    let statuses = cards
+        .flatten()
+        .filter(|c| c.file_name().to_string_lossy().starts_with("card"))
+        .filter_map(|c| std::fs::read_dir(c.path()).ok())
+        .flat_map(|pcms| pcms.flatten())
+        .filter(|p| {
+            let n = p.file_name().to_string_lossy().into_owned();
+            n.starts_with("pcm") && n.ends_with('c')
+        })
+        .filter_map(|p| std::fs::read_dir(p.path()).ok())
+        .flat_map(|subs| subs.flatten())
+        .map(|s| s.path().join("status"));
+    Ok(statuses
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .any(|t| asound_status_running(&t)))
+}
+
 /// Linux: a process holds `/dev/video*` open (only our own user's processes are readable) and ALSA
-/// reports a running capture substream (`/proc/asound`). PipeWire/PulseAudio clients are seen
-/// through ALSA only while they actually read from the device.
+/// reports a running capture substream (`/proc/asound`). Bluetooth headsets bypass ALSA, so the
+/// sound server is asked as well (`pactl`, PipeWire and PulseAudio).
 #[cfg(target_os = "linux")]
 impl Presence for SystemPresence {
     fn camera_in_use(&mut self) -> Result<bool, OsError> {
@@ -150,23 +182,15 @@ impl Presence for SystemPresence {
     }
 
     fn microphone_in_use(&mut self) -> Result<bool, OsError> {
-        let cards = std::fs::read_dir("/proc/asound")
-            .map_err(|_| OsError::Unsupported("no sound card found"))?;
-        let statuses = cards
-            .flatten()
-            .filter(|c| c.file_name().to_string_lossy().starts_with("card"))
-            .filter_map(|c| std::fs::read_dir(c.path()).ok())
-            .flat_map(|pcms| pcms.flatten())
-            .filter(|p| {
-                let n = p.file_name().to_string_lossy().into_owned();
-                n.starts_with("pcm") && n.ends_with('c')
-            })
-            .filter_map(|p| std::fs::read_dir(p.path()).ok())
-            .flat_map(|subs| subs.flatten())
-            .map(|s| s.path().join("status"));
-        Ok(statuses
-            .filter_map(|p| std::fs::read_to_string(p).ok())
-            .any(|t| asound_status_running(&t)))
+        let alsa = alsa_recording();
+        if let Ok(true) = alsa {
+            return alsa;
+        }
+        let args = ["list", "short", "sources"].map(String::from);
+        match super::capture::run_capture("pactl", &args, std::time::Duration::from_secs(2)) {
+            Some(list) => Ok(source_recording(&list)),
+            None => alsa,
+        }
     }
 }
 
@@ -220,6 +244,21 @@ mod tests {
         assert!(!is_video_device("/dev/video0-extra"));
         assert!(!is_video_device("/dev/null"));
         assert!(!is_video_device("socket:[1234]"));
+    }
+
+    #[test]
+    fn recording_source_of_the_sound_server() {
+        let source =
+            |name: &str, state: &str| format!("52\t{name}\tPipeWire\ts16le 1ch 16000Hz\t{state}\n");
+        let headset = "bluez_input.AA_BB_CC_DD_EE_FF.0";
+        assert!(source_recording(&source(headset, "RUNNING")));
+        assert!(!source_recording(&source(headset, "SUSPENDED")));
+        let music = source("alsa_output.pci-0000.monitor", "RUNNING");
+        assert!(!source_recording(
+            &(music.clone() + &source(headset, "IDLE"))
+        ));
+        assert!(source_recording(&(music + &source(headset, "RUNNING"))));
+        assert!(!source_recording(""));
     }
 
     #[test]
