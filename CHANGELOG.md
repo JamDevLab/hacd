@@ -10,11 +10,17 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 - Optional Home Assistant integration (`custom_components/hacd`, installable with HACS): buttons, a media player, volume, mute, keep-awake and audio output as entities of the PC's device. It sends the same `command_*` messages as before; the app still only runs what you switched on. See [Integration](docs/INTEGRATION.md).
 - Diagnostic sensor `hacd_capabilities`: the enabled commands and the audio outputs, read by the integration.
+- The integration's media player plays audio files from Home Assistant and spoken text (TTS), with the media browser.
+- Notification actions with a text field (`REPLY` or `behavior: textInput`); the text comes back as `reply_text`.
+- Option "Tell Home Assistant if this PC is at home": fills the PC's `device_tracker`. Off by default, no coordinates.
+- Assist: type a sentence in a small window (hotkey or tray menu), Home Assistant runs it and answers.
+- Settings backup: save to a file and restore it. Token and device id are not included.
 
 ### Changed
 
 - The quick panel that is kept loaded is paused 10 seconds after it closes (Windows: WebView2 suspended), so it needs less memory and no CPU in the background.
-- The quick panel editor removes a card with a trash icon, and its buttons have tooltips.
+- Quick panel editor: a click on a card in the preview opens it, cards can be duplicated, arrow keys and Del work, unsaved changes are shown and Cancel asks first. A trash icon removes a card, and the buttons have tooltips.
+- Light quick panel: more card types with buttons, light and dark theme, translated states, and a height that fits the cards.
 
 ### Fixed
 

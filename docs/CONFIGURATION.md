@@ -8,7 +8,7 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 "Search network" listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and offers what it finds as buttons that fill in the URL. It sends nothing to HA, only multicast queries on the LAN; firewalls or VLANs may block it, then type the URL. "Sign in with browser" instead of a pasted token: the app opens Home Assistant's sign-in page, receives the answer on a temporary port on `127.0.0.1` (waits up to 5 minutes) and then creates a long-lived token named "HA Companion Desktop (device name)" for this PC; you can revoke it under your HA profile → Security. Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The token is only used once to register the PC; afterwards the app works with the webhook id. "Disconnect" stops sending and forgets the token; the device stays registered in HA, so connecting again does not create a duplicate.
 
-> **Known quirk:** Home Assistant creates a `device_tracker.<pc>` for every Mobile App device. It stays `unknown` because this app sends no location.
+> **Device tracker:** Home Assistant creates a `device_tracker.<pc>` for every Mobile App device. It stays `unknown` until you switch on "Tell Home Assistant if this PC is at home", see [Home or away](#home-or-away).
 
 > **Note:** with an `http://` URL the token is sent unencrypted over the network. That is fine on the PC that runs Home Assistant (`localhost`, `127.0.0.1`). For any other host use `https://`. The app shows a warning for `http://` addresses on other hosts.
 
@@ -26,9 +26,28 @@ Experimental hardware sensors (test on your machine; a sensor stays unavailable 
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
 
+### Home or away
+
+Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills `device_tracker.<pc>` with `home` or `not_home`. The app sends no coordinates. "Home" means that the address of Home Assistant leads into your local network.
+
+- If your address is always public (for example Nabu Casa) or you use a VPN, enter the names of your home Wi-Fi. While the PC is on Wi-Fi, only these names count as home.
+- "Away" can only be reported if Home Assistant is reachable from outside. Otherwise the last state stays.
+
 ## Notifications
 
 HA sends notifications with `notify.mobile_app_<device>`. They show as system notifications or in the app's own toast window (setting "Show notifications as"). Action buttons report back to HA as the event `mobile_app_notification_action`.
+
+An action with the id `REPLY` or with `behavior: textInput` shows a text field. The text arrives in the same event as `reply_text`. These notifications always use the app's own toast window.
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: Dinner is ready
+  data:
+    actions:
+      - action: REPLY
+        title: Answer
+```
 
 Sound: under Notifications you pick the system sound (by name), silent, or your own file (wav, mp3, ogg, flac), with a test button. The setting "Notify me about connection problems" (General) shows a system notification when the sensors or the push channel stop working.
 
@@ -55,7 +74,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_monitor_off` | | not supported (no reliable way on Wayland) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` posted to all windows |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
-| `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | `PlaySoundW` |
+| `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | decoded by the app, default audio output |
 | `command_audio_output` | `name` (the device name or a part of it, case ignored; an exact name wins) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core Audio list, default set through the undocumented `IPolicyConfig` for all three roles |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (idle and sleep) | `SetThreadExecutionState` (system and display stay on) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
@@ -141,7 +160,7 @@ data:
     url: /local/chime.wav
 ```
 
-`command_stop_sound` stops it. Spoken text (TTS) works the same way if you pass the file URL your HA TTS engine produced; the app has no speech engine of its own. This route is untested with a real TTS engine.
+`command_stop_sound` stops it. Spoken text (TTS) is made by Home Assistant; the PC only plays the file. The easy way is `tts.speak` with the media player of the [integration](INTEGRATION.md#files-and-spoken-text). Without the integration, pass the file URL your HA TTS engine produced. Neither route is tested with a real TTS engine yet.
 
 ### Media player in HA
 
@@ -179,7 +198,7 @@ The volume slider works but shows no current value: `universal` copies `volume_l
 
 ## Quick panel
 
-The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit"): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The page shows a preview of the real card grid (read-only). While you drag a card near the top or bottom edge the page scrolls. The switchable entities of the cards come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit", or click a card in the preview): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The page shows a preview of the real card grid. In the editor the arrow keys move the selected card, Del removes it, Ctrl+Z undoes the last change, and a button duplicates the card. Changes apply when you save; Cancel asks first if there are unsaved ones. While you drag a card near the top or bottom edge the page scrolls. The switchable entities of the cards come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
 
 | Card type | Shows and does |
 |---|---|
@@ -207,7 +226,7 @@ Light, cover and climate cards can be 1x1: a click on the tile switches, a corne
 
 Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, lock, vacuum, humidifier, alarm_control_panel, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
-"Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view): text tiles with the same sizes, colours and gaps as the web panel; a click switches, lights and covers (2 wide or more) get a slider, climate cards a -/+ control. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. No camera, map or popups. It is part of the installers; when running from source, build it with `npm run build:light-panel` and put it next to the app. The Quick panel page can switch the panel off ("Use the quick panel"); a tray click then opens the settings. A left click on the tray icon opens the quick panel next to it: the cards and the last 3 notifications. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled) and the tray icon style; a second click while one is open closes it and opens the other. It closes on Escape or when it loses focus, and does not exist while closed.
+"Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view): tiles with the same sizes, colours and gaps as the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. No camera image, map, history graph, notifications or popups, and it always opens at the tray icon. It is part of the installers; when running from source, build it with `npm run build:light-panel` and put it next to the app. The Quick panel page can switch the panel off ("Use the quick panel"); a tray click then opens the settings. A left click on the tray icon opens the quick panel next to it: the cards and the last 3 notifications. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled) and the tray icon style; a second click while one is open closes it and opens the other. It closes on Escape or when it loses focus, and does not exist while closed.
 
 Linux: some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
 
@@ -222,6 +241,12 @@ Search page: the entity filter hides single entities ("Hide these entities") or 
 In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. Single keys and `F13`-`F24` work without a modifier. If a call fails, a short notification shows the error.
 
 On Linux, global hotkeys work on X11 only, not on Wayland.
+
+## Assist
+
+A small window where you type a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu or a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
+
+The default Assist agent of Home Assistant answers, and it reaches only the entities you exposed to Assist. What happens with your text depends on that agent: the built-in one works locally, a cloud agent sends the text to its provider. There is no voice input.
 
 ## Dashboard
 
@@ -245,6 +270,12 @@ Settings, "Quick panel" and "Dashboard" pages, section "Window": the quick panel
 ## Language
 
 General page, "Language": system language (default), German or English. The windows switch at once; the tray menu follows after a restart of the app.
+
+## Backup
+
+Info page: "Save backup" writes all settings, cards, hotkeys and own commands to a file in your downloads folder. "Restore from file" checks the file, lists the programs it would allow the app to start, asks, and restarts the app.
+
+Not in the file: the Home Assistant token, the webhook id and the device id. The connection of the PC stays as it is on restore. On a new PC, connect first, then restore. Autostart is not included either; it is an entry of the operating system.
 
 ## Reset all settings
 

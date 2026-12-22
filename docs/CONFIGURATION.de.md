@@ -8,7 +8,7 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 „Im Netzwerk suchen“ lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und bietet Fundstellen als Knöpfe an, die die URL eintragen. Es sendet nichts an HA, nur Multicast-Anfragen im LAN; Firewalls oder VLANs können es blockieren, dann trage die URL von Hand ein. „Per Browser anmelden“ statt ein Token einzufügen: Die App öffnet die Anmeldeseite von Home Assistant, empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (wartet bis zu 5 Minuten) und legt dann ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an; du kannst es in HA unter Profil → Sicherheit widerrufen. Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID. „Trennen“ beendet das Senden und vergisst das Token; das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
-> **Bekannte Besonderheit:** Home Assistant legt für jedes Mobile-App-Gerät einen `device_tracker.<pc>` an. Er bleibt `unknown`, weil diese App keinen Standort sendet.
+> **Device-Tracker:** Home Assistant legt für jedes Mobile-App-Gerät einen `device_tracker.<pc>` an. Er bleibt `unknown`, bis du „Home Assistant melden, ob dieser PC zuhause ist“ einschaltest, siehe [Zuhause oder abwesend](#zuhause-oder-abwesend).
 
 > **Hinweis:** Bei einer `http://`-URL wird das Token unverschlüsselt durchs Netzwerk gesendet. Auf dem PC, auf dem Home Assistant selbst läuft (`localhost`, `127.0.0.1`), ist das in Ordnung. Für jeden anderen Rechner nutze `https://`. Die App zeigt bei `http://`-Adressen auf anderen Rechnern eine Warnung.
 
@@ -26,9 +26,28 @@ Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleib
 
 Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attributen `media_title`, `media_artist`, `media_album`, `app` und `media_duration` (Sekunden). Windows: die Mediensitzung des Systems. Linux: jeder MPRIS-Player auf dem Session-Bus. Er wird alle paar Sekunden geprüft.
 
+### Zuhause oder abwesend
+
+Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardmäßig aus) füllt `device_tracker.<pc>` mit `home` oder `not_home`. Die App sendet keine Koordinaten. „Zuhause“ heißt: Die Adresse von Home Assistant führt in dein lokales Netz.
+
+- Ist deine Adresse immer öffentlich (z. B. Nabu Casa) oder nutzt du ein VPN, trag die Namen deiner WLANs zuhause ein. Ist der PC im WLAN, zählen nur diese Namen als zuhause.
+- „Abwesend“ kann nur gemeldet werden, wenn Home Assistant von außen erreichbar ist. Sonst bleibt der letzte Zustand stehen.
+
 ## Benachrichtigungen
 
 HA sendet Benachrichtigungen mit `notify.mobile_app_<gerät>`. Sie erscheinen als Systembenachrichtigung oder im eigenen Toast-Fenster der App (Einstellung „Benachrichtigungen anzeigen als“). Aktionsbuttons melden sich als Event `mobile_app_notification_action` an HA zurück.
+
+Eine Aktion mit der ID `REPLY` oder mit `behavior: textInput` zeigt ein Textfeld. Der Text kommt im selben Event als `reply_text` an. Diese Benachrichtigungen nutzen immer das eigene Toast-Fenster der App.
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: Das Essen ist fertig
+  data:
+    actions:
+      - action: REPLY
+        title: Antworten
+```
 
 Ton: Unter Benachrichtigungen wählst du den Systemton (nach Namen), lautlos oder eine eigene Datei (wav, mp3, ogg, flac), mit Test-Button. Die Option „Bei Verbindungsproblemen benachrichtigen“ (Allgemein) zeigt eine Systembenachrichtigung, wenn die Sensoren oder der Push-Kanal ausfallen.
 
@@ -55,7 +74,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_monitor_off` | | nicht unterstützt (unter Wayland gibt es keinen verlässlichen Weg) | `WM_SYSCOMMAND` / `SC_MONITORPOWER` an alle Fenster gesendet |
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (muss installiert sein) | Medientasten über `SendInput` |
 | `command_resend_sensors` | | sendet in der nächsten Runde alle Sensorwerte erneut (z. B. nach einem HA-Neustart) | wie Linux |
-| `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (eines muss installiert sein) | `PlaySoundW` |
+| `command_play_sound` / `command_stop_sound` | `url` (Pfad oder URL auf deinem HA-Server: wav, mp3, ogg oder flac) | `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (eines muss installiert sein) | von der App dekodiert, Standard-Audioausgabe |
 | `command_audio_output` | `name` (Gerätename oder ein Teil davon, Groß-/Kleinschreibung egal; ein genauer Name gewinnt) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core-Audio-Liste, Standard über das undokumentierte `IPolicyConfig` für alle drei Rollen |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (Leerlauf und Standby) | `SetThreadExecutionState` (System und Bildschirm bleiben an) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
@@ -141,7 +160,7 @@ data:
     url: /local/chime.wav
 ```
 
-`command_stop_sound` stoppt ihn. Gesprochener Text (TTS) geht genauso, wenn du die URL der von deiner HA-TTS-Engine erzeugten Datei übergibst; die App hat keine eigene Sprachausgabe. Dieser Weg ist mit einer echten TTS-Engine ungetestet.
+`command_stop_sound` stoppt ihn. Gesprochenen Text (TTS) erzeugt Home Assistant, der PC spielt nur die Datei ab. Der einfache Weg ist `tts.speak` mit dem Mediaplayer der [Integration](INTEGRATION.de.md#dateien-und-gesprochener-text). Ohne Integration übergibst du die URL der von deiner HA-TTS-Engine erzeugten Datei. Beide Wege sind noch nicht mit einer echten TTS-Engine getestet.
 
 ### Mediaplayer in HA
 
@@ -179,7 +198,7 @@ Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal
 
 ## Schnellzugriff
 
-Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Seite zeigt eine Vorschau des echten Kartenrasters (nur zur Ansicht). Beim Ziehen einer Karte nahe am oberen oder unteren Rand scrollt die Seite mit. Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“ oder Klick auf eine Karte in der Vorschau): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Seite zeigt eine Vorschau des echten Kartenrasters. Im Editor verschieben die Pfeiltasten die gewählte Karte, Entf entfernt sie, Strg+Z macht die letzte Änderung rückgängig, und ein Knopf dupliziert die Karte. Änderungen gelten erst nach dem Speichern; Abbrechen fragt vorher nach, wenn es ungespeicherte gibt. Beim Ziehen einer Karte nahe am oberen oder unteren Rand scrollt die Seite mit. Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
 
 | Kartentyp | Zeigt und tut |
 |---|---|
@@ -205,7 +224,7 @@ Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel s
 
 Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
-„Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View): Text-Kacheln mit denselben Größen, Farben und Lücken wie das Web-Panel; ein Klick schaltet, Licht und Rollladen (ab 2 breit) haben einen Regler, Klima ein -/+. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ohne Kamera, Karte und Popups. Er ist in den Installern enthalten; beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App. Die Seite Schnellzugriff kann ihn abschalten („Schnellzugriff verwenden“); ein Klick auf das Tray-Symbol öffnet dann die Einstellungen. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
+„Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View): Kacheln mit denselben Größen, Farben und Lücken wie das Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ohne Kamerabild, Karte, Verlaufsgrafik, Benachrichtigungen und Popups, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten; beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App. Die Seite Schnellzugriff kann ihn abschalten („Schnellzugriff verwenden“); ein Klick auf das Tray-Symbol öffnet dann die Einstellungen. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
 
 Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Quick panel“. Er öffnet sich unten rechts auf dem Hauptmonitor.
 
@@ -220,6 +239,12 @@ Auf der Seite Suche kannst du mit dem Entitätsfilter einzelne Entitäten ausble
 Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
 
 Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
+
+## Assist
+
+Ein kleines Fenster, in das du einen Satz tippst, zum Beispiel „Schalte das Küchenlicht aus“. Home Assistant führt ihn aus und antwortet. Du öffnest es mit „Assist fragen“ im Tray-Menü oder per Hotkey (Seite Hotkeys, standardmäßig aus). Enter sendet, Escape schließt; Rückfragen gehören zum selben Gespräch, solange das Fenster offen ist.
+
+Es antwortet der Standard-Agent von Home Assistant, und er erreicht nur Entitäten, die du für Assist freigegeben hast. Was mit deinem Text passiert, hängt vom Agenten ab: Der eingebaute arbeitet lokal, ein Cloud-Agent schickt den Text an seinen Anbieter. Eine Spracheingabe gibt es nicht.
 
 ## Dashboard
 
@@ -243,6 +268,12 @@ Einstellungen, Seiten „Schnellzugriff“ und „Dashboard“, Abschnitt „Fen
 ## Sprache
 
 Seite Allgemein, „Sprache“: Systemsprache (Standard), Deutsch oder English. Die Fenster wechseln sofort, das Tray-Menü nach einem Neustart der App.
+
+## Sicherung
+
+Seite Info: „Sicherung speichern“ schreibt alle Einstellungen, Karten, Hotkeys und eigenen Befehle in eine Datei im Download-Ordner. „Aus Datei wiederherstellen“ prüft die Datei, listet die Programme auf, die die App damit starten dürfte, fragt nach und startet die App neu.
+
+Nicht in der Datei: der Token von Home Assistant, die Webhook-ID und die Geräte-ID. Die Verbindung des PCs bleibt beim Wiederherstellen, wie sie ist. Auf einem neuen PC erst verbinden, dann wiederherstellen. Auch der Autostart ist nicht dabei, er ist ein Eintrag des Betriebssystems.
 
 ## Alle Einstellungen zurücksetzen
 

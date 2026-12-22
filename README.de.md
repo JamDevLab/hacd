@@ -41,11 +41,14 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 ## Funktionen
 
 - **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, WLAN, Latenz zu HA, externe IP, VPN, Leerlaufzeit, Kamera und Mikrofon in Benutzung, Audio läuft, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest. Eigene Programme können außerdem Skript-Sensoren melden.
-- **Benachrichtigungen**: mit Bildern und Aktionsbuttons, als Systembenachrichtigung oder im eigenen Toast-Fenster der App. Ton: ein Systemton nach Namen, lautlos oder eine eigene Datei.
+- **Benachrichtigungen**: mit Bildern, Aktionsbuttons und Textfeld zum Antworten, als Systembenachrichtigung oder im eigenen Toast-Fenster der App. Ton: ein Systemton nach Namen, lautlos oder eine eigene Datei.
 - **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen, eine Sounddatei von HA abspielen oder stoppen (auch für TTS nutzbar) und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
 - **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
 - **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
+- **Assist**: Satz in ein kleines Fenster tippen, Home Assistant führt ihn aus und antwortet.
+- **Zuhause oder abwesend**: Der PC kann seinen `device_tracker` füllen (standardmäßig aus, ohne Koordinaten).
+- **Sicherung**: alle Einstellungen in eine Datei speichern und wiederherstellen, ohne den Token.
 - **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
 - **Anmeldung**: Langzeit-Token einfügen oder im Browser anmelden; „Im Netzwerk suchen“ findet Home Assistant per mDNS.
 - **Sparsam**: Solange kein Fenster offen ist, läuft nur der Tray.
@@ -67,7 +70,7 @@ Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KW
 
 Speicher: Die App selbst ist klein (unter Windows 11 etwa 50 MB). Die Fenster sind Webviews (WebView2 unter Windows, WebKitGTK unter Linux), und die brauchen deutlich mehr RAM, einige hundert MB, solange ein Fenster offen ist. Der Schnellzugriff bleibt standardmäßig im Hintergrund geladen, damit er sofort öffnet; unter Schnellzugriff lässt sich das ausschalten, dann sind es im Ruhezustand wieder etwa 50 MB (er öffnet dann in 1 bis 2 Sekunden). Alle anderen Fenster werden beim Schließen ganz beendet.
 
-Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App. Der `device_tracker.<pc>`, den Home Assistant für jedes Mobile-App-Gerät anlegt, bleibt `unknown`, weil die App keinen Standort sendet.
+Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App. Der `device_tracker.<pc>`, den Home Assistant für jedes Mobile-App-Gerät anlegt, bleibt `unknown`, bis du [Zuhause oder abwesend](docs/CONFIGURATION.de.md#zuhause-oder-abwesend) einschaltest.
 
 ## Dokumentation
 

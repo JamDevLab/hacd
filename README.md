@@ -41,11 +41,14 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 ## Features
 
 - **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on. Your own programs can report script sensors too.
-- **Notifications**: with images and action buttons, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
+- **Notifications**: with images, action buttons and a reply text field, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
 - **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play or stop a sound file from HA (also usable for TTS), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
 - **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
+- **Assist**: type a sentence in a small window, Home Assistant runs it and answers.
+- **Home or away**: the PC can fill its `device_tracker` (off by default, no coordinates).
+- **Backup**: save all settings to a file and restore them, without the token.
 - **Dashboard**: your Home Assistant dashboard in a small tray window, optional, without access to the app.
 - **Login**: paste a long-lived token or sign in with the browser; "Search network" finds Home Assistant via mDNS.
 - **Light on resources**: only the tray runs while no window is open.
@@ -67,7 +70,7 @@ Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, a
 
 Memory: the app itself is small (about 50 MB on Windows 11). The windows are web views (WebView2 on Windows, WebKitGTK on Linux), and those use much more RAM, a few hundred MB while a window is open. The quick panel is kept loaded in the background by default so that it opens at once; turn that off under Quick panel to get back to about 50 MB when idle (it then opens in 1 to 2 seconds). Other windows are closed completely when you close them.
 
-The PC now appears under Settings → Devices & services → Mobile App. The `device_tracker.<pc>` that Home Assistant creates for every Mobile App device stays `unknown`, because the app sends no location.
+The PC now appears under Settings → Devices & services → Mobile App. The `device_tracker.<pc>` that Home Assistant creates for every Mobile App device stays `unknown` until you switch on [Home or away](docs/CONFIGURATION.md#home-or-away).
 
 ## Documentation
 

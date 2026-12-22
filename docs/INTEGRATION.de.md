@@ -22,11 +22,26 @@ Nur eingeschaltete Befehle bekommen eine Entität. Die App meldet sie im Diagnos
 | Zahl: Lautstärke | `command_volume` |
 | Schalter: Stumm, Wachhalten | `command_mute` / `command_unmute`, `command_keep_awake` / `command_allow_sleep` |
 | Auswahl: Audioausgabe | `command_audio_output` |
-| Mediaplayer: Wiedergabe/Pause, Weiter, Zurück, Stopp, Lautstärke, Stumm | die Medien- und Lautstärke-Befehle |
+| Mediaplayer: Wiedergabe/Pause, Weiter, Zurück, Stopp, Lautstärke, Stumm, Datei abspielen | die Medien-, Lautstärke- und Sound-Befehle |
 
 Der Mediaplayer zeigt Titel, Interpret und Zustand aus den Sensoren „Now playing“ (standardmäßig aus, unter Sensoren einschalten), „Volume level“ und „Volume muted“. Ohne sie sendet er die Tasten trotzdem, zeigt aber keinen Zustand.
 
 Lautstärke, Stumm, Wachhalten und Audioausgabe sind „angenommener Zustand“: Home Assistant zeigt, was es zuletzt gesendet hat, nicht was der PC meldet. Änderst du sie am PC, zieht die Entität nicht nach.
+
+## Dateien und gesprochener Text
+
+Ist in der App der Befehl zum Abspielen einer Sounddatei von Home Assistant eingeschaltet, spielt der Mediaplayer Audio aus dem Medienbrowser und gesprochenen Text (TTS). Home Assistant erzeugt die Sprachdatei, der PC lädt sie und spielt sie ab. Dateien von anderen Servern lehnt er ab.
+
+```yaml
+action: tts.speak
+target:
+  entity_id: tts.meine_engine
+data:
+  media_player_entity_id: media_player.my_pc
+  message: Die Waschmaschine ist fertig
+```
+
+Noch nicht mit einer echten TTS-Engine getestet.
 
 ## Tests
 
