@@ -209,6 +209,11 @@ fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
             s.panel_layout
                 .as_ref()
                 .and_then(|l| l.card(id))
+                .inspect(|c| {
+                    if c.kind == panel::CardType::Assist {
+                        super::overlay::open_async(app, super::overlay::Mode::Assist);
+                    }
+                })
                 .and_then(|c| panel::request(c, name, value).ok())
         };
         if let Some(request) = request {

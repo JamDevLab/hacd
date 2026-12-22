@@ -7,6 +7,11 @@
   import { domainIcon } from "#lib/domainIcons.ts";
   import { stateLabel, t } from "#lib/i18n.ts";
   import type { Entity } from "#lib/types.ts";
+  import { mdiCommentProcessingOutline } from "@mdi/js";
+
+  let { onassist }: { onassist: () => void } = $props();
+  /** Extra row that opens Assist; an entity id always has a dot, so it cannot clash. */
+  const ASSIST: Entity = { entity_id: "assist", domain: "assist", name: "Assist", state: "", attrs: {} };
 
   const MAX_ROWS = 8;
 
@@ -23,12 +28,14 @@
       const favs = entities.filter((e) => rank(e) >= 0).sort((a, b) => rank(a) - rank(b));
       return [...favs, ...entities.filter((e) => rank(e) < 0)].slice(0, MAX_ROWS);
     }
-    return entities
+    const typed = words.join(" ");
+    const assist = typed.length >= 3 && "assist".startsWith(typed) ? [ASSIST] : [];
+    const found = entities
       .filter((e) => {
         const hay = `${e.name} ${e.entity_id}`.toLowerCase();
         return words.every((w) => hay.includes(w));
-      })
-      .slice(0, MAX_ROWS);
+      });
+    return [...assist, ...found].slice(0, MAX_ROWS);
   });
 
   /** Splits `text` into [plain, match, plain, ...] so matches can be marked. */
@@ -43,6 +50,7 @@
 
   async function run(e: Entity | undefined) {
     if (!e) return;
+    if (e === ASSIST) return onassist();
     try {
       await invoke("toggle_entity", { entityId: e.entity_id });
       await close();
@@ -91,7 +99,7 @@
     placeholder={t.overlayPlaceholder}
     autocomplete="off"
   />
-  {#if entities.length === 0}
+  {#if entities.length === 0 && results.length === 0}
     <p class="hint" role="status">{t.hotkeysNoEntities}</p>
   {:else if results.length === 0}
     <p class="hint" role="status">{t.noResults}</p>
@@ -100,10 +108,10 @@
     {#each results as e, i (e.entity_id)}
       <li id="opt-{i}" role="option" aria-selected={i === selected}>
         <button type="button" tabindex="-1" class:sel={i === selected} onmousemove={() => (selected = i)} onclick={() => run(e)}>
-          <Icon path={domainIcon(e.domain)} />
+          <Icon path={e === ASSIST ? mdiCommentProcessingOutline : domainIcon(e.domain)} />
           <span class="text">
             <span class="name">{#each parts(e.name) as p, k}{#if k % 2}<mark>{p}</mark>{:else}{p}{/if}{/each}</span>
-            <small>{e.entity_id} · {stateLabel(e.state)}</small>
+            <small>{e === ASSIST ? t.assistPlaceholder : `${e.entity_id} · ${stateLabel(e.state)}`}</small>
           </span>
         </button>
       </li>

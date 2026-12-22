@@ -206,10 +206,10 @@
       <button type="button" class="secondary mini" aria-label={t.removeCard(name)} title={t.removeCard(name)} onclick={() => remove(i)}><Icon path={mdiDeleteOutline} /></button>
     </div>
     {#if c.type !== "spacer"}
-    <input bind:value={c.label} placeholder={e.name} aria-label={t.cardName} title={t.cardName} maxlength="40" />
+    <input bind:value={c.label} placeholder={c.type === "assist" ? "Assist" : e.name} aria-label={t.cardName} title={t.cardName} maxlength="40" />
     {/if}
     <div class="line">
-      {#if c.type !== "spacer"}
+      {#if c.entity}
       <select aria-label={t.cardType} title={t.cardType} value={c.type} onchange={(ev) => setType(i, ev.currentTarget.value as CardType)}>
         {#each kindsFor(e.domain) as k}<option value={k}>{t.cardTypes[k]}</option>{/each}
       </select>
@@ -245,7 +245,10 @@
   </section>
 {/if}
 <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
-<button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+<div class="line">
+  <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
+  <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+</div>
 {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>

@@ -13,6 +13,7 @@ pub fn tap(card: &Card, state: &str, de: bool) -> Option<(&'static str, Option<&
     use CardType::*;
     let action = match card.kind {
         Custom => "run",
+        Assist => "open",
         MediaPlayer if MEDIA_OFF.contains(&state) => "on",
         MediaPlayer => "play_pause",
         Entity | Button | Switch | Light | Cover => {

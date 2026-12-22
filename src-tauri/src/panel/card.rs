@@ -27,6 +27,8 @@ pub enum CardType {
     Sensor,
     /// Empty cell, no entity.
     Spacer,
+    /// Opens the Assist box, no entity.
+    Assist,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -150,7 +152,7 @@ impl Card {
             CardType::MediaPlayer => d == "media_player",
             CardType::Sensor => d == "sensor" || d == "input_number",
             CardType::Custom => true,
-            CardType::Spacer => d.is_empty(),
+            CardType::Spacer | CardType::Assist => d.is_empty(),
         }
     }
 
@@ -168,17 +170,11 @@ impl Card {
         if !slug(id, 32) {
             return Err(format!("\"{id}\" is not a valid card id."));
         }
-        if self.kind == CardType::Spacer {
-            return if self.entity.is_empty()
-                && (1..=3).contains(&self.w)
-                && (1..=3).contains(&self.h)
-            {
-                Ok(())
-            } else {
-                Err("A spacer has no entity and a size of 1 to 3.".into())
-            };
-        }
-        if !is_entity_id(&self.entity) {
+        if matches!(self.kind, CardType::Spacer | CardType::Assist) {
+            if !self.entity.is_empty() {
+                return Err("This card type has no entity.".into());
+            }
+        } else if !is_entity_id(&self.entity) {
             return Err(format!("\"{}\" is not an entity id.", self.entity));
         }
         if !(1..=3).contains(&self.w) || !(1..=3).contains(&self.h) {

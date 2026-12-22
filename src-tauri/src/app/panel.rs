@@ -136,6 +136,7 @@ pub async fn get_media_art(
 /// One click on a saved card. Only the card id, an action name and one value come from the UI.
 #[tauri::command]
 pub async fn panel_action(
+    app: AppHandle,
     state: State<'_, AppState>,
     card_id: String,
     action: String,
@@ -148,6 +149,10 @@ pub async fn panel_action(
             .as_ref()
             .and_then(|l| l.card(&card_id))
             .ok_or("unknown card")?;
+        if card.kind == CardType::Assist {
+            super::overlay::open_async(&app, super::overlay::Mode::Assist);
+            return Ok(());
+        }
         panel::request(card, &action, value.as_ref())?
     };
     let link = state.link.clone();

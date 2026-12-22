@@ -121,12 +121,16 @@ fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
 
 fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
     let entity = entities.iter().find(|e| e.entity_id == card.entity);
-    let title = if card.label.is_empty() {
+    let assist = card.kind == CardType::Assist;
+    let title = if card.label.is_empty() && assist {
+        "Assist"
+    } else if card.label.is_empty() {
         entity.map_or(card.entity.as_str(), |e| e.name.as_str())
     } else {
         card.label.as_str()
     };
-    let raw = entity.map_or("unavailable", |e| e.state.as_str());
+    let missing = if assist { "" } else { "unavailable" };
+    let raw = entity.map_or(missing, |e| e.state.as_str());
     let on = is_on(card, raw);
     let control = entity.and_then(|e| control(card, e, on));
     let (tap, confirm) = tap(card, raw, de).unzip();

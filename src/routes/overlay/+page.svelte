@@ -5,7 +5,7 @@
   import AssistBox from "#lib/AssistBox.svelte";
   import SearchOverlay from "#lib/SearchOverlay.svelte";
 
-  const assist = (window as { __HACD_ASSIST?: boolean }).__HACD_ASSIST;
+  let assist = $state((window as { __HACD_ASSIST?: boolean }).__HACD_ASSIST);
 </script>
 
-{#if assist}<AssistBox />{:else}<SearchOverlay />{/if}
+{#if assist}<AssistBox />{:else}<SearchOverlay onassist={() => (assist = true)} />{/if}

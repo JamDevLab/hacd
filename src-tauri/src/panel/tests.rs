@@ -153,6 +153,21 @@ fn toggle_action_uses_the_fixed_service() {
 }
 
 #[test]
+fn assist_card_has_no_entity_but_a_label_and_a_tap() {
+    assert!(new_card("light.desk", Some(CardType::Assist), &[]).is_err());
+    let mut c = new_card("", Some(CardType::Assist), &[]).unwrap();
+    assert!(request(&c, "toggle", None).is_err(), "never a service call");
+    c.label = "Frag".into();
+    let l = PanelLayout {
+        cards: vec![c],
+        ..Default::default()
+    };
+    let card = &light::state(&l, &[], true).cards[0];
+    assert_eq!((card.title.as_str(), card.state.as_str()), ("Frag", ""));
+    assert_eq!(card.tap, Some("open"));
+}
+
+#[test]
 fn spacer_has_no_entity_and_other_cards_need_one() {
     assert!(new_card("", Some(CardType::Spacer), &[]).is_ok());
     assert!(new_card("light.desk", Some(CardType::Spacer), &[]).is_err());
