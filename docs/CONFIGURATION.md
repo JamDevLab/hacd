@@ -75,6 +75,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_media_play_pause` / `_next` / `_previous` / `_stop` | | `playerctl` (must be installed) | media keys via `SendInput` |
 | `command_resend_sensors` | | sends all sensor values again on the next round (e.g. after an HA restart) | same |
 | `command_play_sound` / `command_stop_sound` | `url` (path or URL on your HA server: wav, mp3, ogg or flac) | `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` (one must be installed) | decoded by the app, default audio output |
+| `command_tts` | `text`, optional `engine` (e.g. `tts.piper`) and `language` (e.g. `en`) | speech made by HA, played like a sound file | same |
 | `command_audio_output` | `name` (the device name or a part of it, case ignored; an exact name wins) | `pactl set-default-sink` (PipeWire/PulseAudio) | Core Audio list, default set through the undocumented `IPolicyConfig` for all three roles |
 | `command_keep_awake` / `command_allow_sleep` | | `systemd-inhibit` (idle and sleep) | `SetThreadExecutionState` (system and display stay on) |
 | `command_open_url` | `url` (http/https) | `xdg-open` | `rundll32 url.dll,FileProtocolHandler` |
@@ -160,7 +161,21 @@ data:
     url: /local/chime.wav
 ```
 
-`command_stop_sound` stops it. Spoken text (TTS) is made by Home Assistant; the PC only plays the file. The easy way is `tts.speak` with the media player of the [integration](INTEGRATION.md#files-and-spoken-text). Without the integration, pass the file URL your HA TTS engine produced. Neither route is tested with a real TTS engine yet.
+`command_stop_sound` stops it.
+
+### Read a text aloud
+
+`command_tts` uses the same switch and needs no integration. Home Assistant turns the text (at most 512 characters) into speech, and the PC plays the file.
+
+```yaml
+action: notify.mobile_app_my_pc
+data:
+  message: command_tts
+  data:
+    text: The washing machine is done
+```
+
+Home Assistant needs a text-to-speech engine, for example Piper (local) or Google Translate (sends the text to Google). Without `engine` the app takes Home Assistant Cloud if you have it, otherwise the first `tts` entity. With the optional [integration](INTEGRATION.md#files-and-spoken-text), `tts.speak` works too. Not tested with a real TTS engine yet.
 
 ### Media player in HA
 
@@ -246,7 +261,7 @@ On Linux, global hotkeys work on X11 only, not on Wayland.
 
 A small window where you type a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu or a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
 
-The default Assist agent of Home Assistant answers, and it reaches only the entities you exposed to Assist. What happens with your text depends on that agent: the built-in one works locally, a cloud agent sends the text to its provider. There is no voice input.
+The built-in agent of Home Assistant answers. It works locally and reaches only the entities you exposed to Assist. Another agent that you chose for a voice assistant is not used here: the interface for companion apps does not allow choosing one. The language is German on a German system, otherwise English. There is no voice input.
 
 ## Dashboard
 

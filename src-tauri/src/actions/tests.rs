@@ -333,6 +333,42 @@ fn play_sound_needs_the_flag_and_a_clean_url() {
 }
 
 #[test]
+fn tts_needs_the_flag_a_text_and_clean_names() {
+    assert_eq!(
+        run("command_tts", json!({"text": " Hallo Welt "})),
+        Ok(Action::Speak {
+            text: "Hallo Welt".into(),
+            engine: None,
+            language: None
+        })
+    );
+    assert_eq!(
+        run(
+            "command_tts",
+            json!({"text": "Hi", "engine": "tts.piper", "language": "de-DE"})
+        ),
+        Ok(Action::Speak {
+            text: "Hi".into(),
+            engine: Some("tts.piper".into()),
+            language: Some("de-DE".into())
+        })
+    );
+    for bad in [
+        json!({}),
+        json!({"text": "  "}),
+        json!({"text": "Hi", "engine": "a/b"}),
+        json!({"text": "Hi", "language": 5}),
+    ] {
+        assert!(run("command_tts", bad).is_err());
+    }
+    let off = EnabledCommands::default();
+    assert_eq!(
+        resolve("command_tts", &json!({"text": "Hi"}), &off, &[]),
+        Err(Rejection::Disabled)
+    );
+}
+
+#[test]
 fn messages_list_only_what_is_enabled() {
     assert!(EnabledCommands::default().messages().is_empty());
     let on = EnabledCommands {
@@ -347,7 +383,7 @@ fn messages_list_only_what_is_enabled() {
     for m in all_on().messages() {
         let r = resolve(
             m,
-            &json!({"level": 1, "url": "https://a.b", "name": "x"}),
+            &json!({"level": 1, "url": "https://a.b", "name": "x", "text": "x"}),
             &all_on(),
             &[],
         );

@@ -17,7 +17,7 @@
     },
     { key: "url", label: t.exampleGroups.url, hint: t.exampleHints.url, examples: [{ message: "command_open_url", data: { url: "https://www.home-assistant.io" } }] },
     { key: "custom", label: t.exampleGroups.custom, hint: t.exampleHints.custom, examples: [{ message: "command_run", data: { id } }] },
-    { key: "sound", label: t.exampleGroups.sound, hint: t.exampleHints.sound, examples: [{ message: "command_play_sound", data: { url: "/local/chime.wav" } }, { message: "command_stop_sound" }] },
+    { key: "sound", label: t.exampleGroups.sound, hint: t.exampleHints.sound, examples: [{ message: "command_play_sound", data: { url: "/local/chime.wav" } }, { message: "command_stop_sound" }, { message: "command_tts", data: { text: "The washing machine is done" } }] },
   ]);
 
   const groupOf = (m: string) =>

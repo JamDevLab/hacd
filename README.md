@@ -42,7 +42,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 - **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on. Your own programs can report script sensors too.
 - **Notifications**: with images, action buttons and a reply text field, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
-- **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play or stop a sound file from HA (also usable for TTS), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
+- **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play a sound file from HA, read a text aloud (speech made by HA), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
 - **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.

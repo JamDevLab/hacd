@@ -14,6 +14,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Notification actions with a text field (`REPLY` or `behavior: textInput`); the text comes back as `reply_text`.
 - Option "Tell Home Assistant if this PC is at home": fills the PC's `device_tracker`. Off by default, no coordinates.
 - Assist: type a sentence in a small window (hotkey or tray menu), Home Assistant runs it and answers.
+- PC command `command_tts`: reads a text aloud on the PC. Home Assistant makes the speech; the integration is not needed.
 - Settings backup: save to a file and restore it. Token and device id are not included.
 
 ### Changed

@@ -290,6 +290,23 @@ impl HaClient {
         serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
     }
 
+    /// POSTs JSON to HA itself and returns the JSON answer.
+    pub async fn post_json(&self, token: &str, path: &str, body: &Value) -> Result<Value, HaError> {
+        let resp = self
+            .http
+            .post(self.endpoint(path)?)
+            .bearer_auth(token)
+            .json(body)
+            .send()
+            .await
+            .map_err(net_err)?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            return Err(HaError::UnexpectedStatus { status });
+        }
+        resp.json().await.map_err(net_err)
+    }
+
     pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {
         self.webhook_within(webhook_id, body, TIMEOUT).await
     }

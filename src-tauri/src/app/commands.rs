@@ -5,6 +5,7 @@ use super::AppState;
 use super::notifications::{clear_countdown, conn_parts, show_countdown, show_notice};
 use super::util::{lock, require_main, send_webhook};
 use crate::actions::{self, Action, CustomAction, EnabledCommands, Rejection};
+use crate::ha::tts;
 use crate::ha::webhook::command_result_body;
 use crate::os;
 use serde::{Deserialize, Serialize};
@@ -132,6 +133,11 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
     }
     match &action {
         Action::PlaySound(url) => return play_sound(app, url).await,
+        Action::Speak {
+            text,
+            engine,
+            language,
+        } => return speak(app, text, engine.clone(), language.as_deref()).await,
         Action::StopSound => {
             os::sound::stop();
             return Ok(());
@@ -177,6 +183,23 @@ async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
     let file = dir.join(format!("play.{}", audio.extension()));
     std::fs::write(&file, &audio.bytes).map_err(|e| e.to_string())?;
     os::sound::play(&file).map_err(|e| e.to_string())
+}
+
+/// Lets HA turn the text into speech and plays the result.
+async fn speak(
+    app: &AppHandle,
+    text: &str,
+    engine: Option<String>,
+    language: Option<&str>,
+) -> Result<(), String> {
+    let (client, token, _) = conn_parts(app).ok_or("not connected")?;
+    let engine = engine
+        .or_else(|| tts::default_engine(&app.state::<AppState>().link.entities()))
+        .ok_or("no text-to-speech engine found in Home Assistant")?;
+    let path = tts::speech_path(&client, &token, &engine, text, language)
+        .await
+        .map_err(|e| e.to_string())?;
+    play_sound(app, &path).await
 }
 
 /// True if the countdown ran out, false if the user cancelled.

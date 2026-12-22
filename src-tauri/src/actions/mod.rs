@@ -62,7 +62,10 @@ impl EnabledCommands {
                     "command_media_stop",
                 ],
             ),
-            (self.sound, &["command_play_sound", "command_stop_sound"]),
+            (
+                self.sound,
+                &["command_play_sound", "command_stop_sound", "command_tts"],
+            ),
             (
                 self.keep_awake,
                 &["command_keep_awake", "command_allow_sleep"],
@@ -111,6 +114,12 @@ pub enum Action {
     /// An HA-hosted audio file (path or URL), fetched and played by the app.
     PlaySound(String),
     StopSound,
+    /// HA turns the text into speech, the app plays the file. The text never reaches the OS.
+    Speak {
+        text: String,
+        engine: Option<String>,
+        language: Option<String>,
+    },
     /// Hold the PC awake until `AllowSleep` or until the app quits.
     KeepAwake,
     AllowSleep,
@@ -140,6 +149,7 @@ impl Action {
                 | Action::Unmute
                 | Action::PlaySound(_)
                 | Action::StopSound
+                | Action::Speak { .. }
                 | Action::KeepAwake
                 | Action::AllowSleep
         )
@@ -216,6 +226,21 @@ pub fn resolve(
             }
             Ok(Action::PlaySound(raw.into()))
         }
+        "command_tts" => {
+            if !enabled.sound {
+                return Err(Rejection::Disabled);
+            }
+            let text = data["text"]
+                .as_str()
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .ok_or(Rejection::InvalidData("text is missing"))?;
+            Ok(Action::Speak {
+                text: text.into(),
+                engine: name_field(data, "engine", "engine is not a valid name")?,
+                language: name_field(data, "language", "language is not a valid code")?,
+            })
+        }
         "command_volume" => {
             if !enabled.volume {
                 return Err(Rejection::Disabled);
@@ -261,6 +286,23 @@ pub fn resolve(
                 .ok_or(Rejection::NotInAllowlist)
         }
         _ => Err(Rejection::Unknown),
+    }
+}
+
+/// An optional short identifier such as `tts.piper` or `de-DE`.
+fn name_field(data: &Value, key: &str, error: &'static str) -> Result<Option<String>, Rejection> {
+    let valid = |s: &&str| {
+        (1..=100).contains(&s.len())
+            && s.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+    };
+    match &data[key] {
+        Value::Null => Ok(None),
+        v => v
+            .as_str()
+            .filter(valid)
+            .map(|s| Some(s.into()))
+            .ok_or(Rejection::InvalidData(error)),
     }
 }
 

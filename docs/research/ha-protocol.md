@@ -356,3 +356,10 @@ to echo it back.
 - `POST {base}/auth/token`, form-encoded: `grant_type=authorization_code`, `code`, `client_id`. Answer JSON: `access_token`, `expires_in` (1800 in the example), `refresh_token`, `token_type`.
 - Access tokens are short-lived, so the app turns it into a long-lived token over the WebSocket: `{"id":1,"type":"auth/long_lived_access_token","client_name":"..","lifespan":3650}` (days). The page says the result is the token; our parser expects a string in `result`. Long-lived tokens are valid for 10 years.
 - Unverified locally: the exact `result` shape (string assumed), loopback redirects on a real HA.
+
+## Text to speech over REST
+
+Source: `homeassistant/components/tts/__init__.py` (core 2026.10.4).
+
+- `POST /api/tts_get_url` with bearer token (admin not needed), JSON `engine_id` (entity id or legacy provider; required, there is no default), `message`, optional `language`, `options`, `cache`. Answer: `{"url", "path"}`, `path` is `/api/tts_proxy/<token>`. A missing or unknown engine or language gives 400.
+- HA's own default engine (`async_default_engine`): the cloud entity, else the first tts entity.

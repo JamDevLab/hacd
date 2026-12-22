@@ -86,6 +86,7 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::ResendSensors
         | Action::PlaySound(_)
         | Action::StopSound
+        | Action::Speak { .. }
         | Action::KeepAwake
         | Action::AllowSleep
         | Action::AudioOutput(_) => unreachable_run(),
@@ -127,6 +128,7 @@ fn builtin(action: &Action) -> Result<CommandLine, OsError> {
         | Action::ResendSensors
         | Action::PlaySound(_)
         | Action::StopSound
+        | Action::Speak { .. }
         | Action::KeepAwake
         | Action::AllowSleep
         | Action::AudioOutput(_) => unreachable_run(),

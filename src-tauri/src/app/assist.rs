@@ -5,7 +5,7 @@ use crate::ha::assist::{Answer, MAX_TEXT, body, parse};
 use std::time::Duration;
 use tauri::{AppHandle, WebviewWindow};
 
-/// Language model agents take a while.
+/// Generous: a sentence can start a script that HA waits for.
 const TIMEOUT: Duration = Duration::from_secs(60);
 
 #[tauri::command]
