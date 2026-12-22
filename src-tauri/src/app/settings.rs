@@ -1,6 +1,7 @@
 //! Non-secret settings, stored as JSON in the app config dir. Add fields with
 //! `#[serde(default)]`, never rename (see CLAUDE.md "Must not break").
 
+use super::tray_menu::TrayEntry;
 use crate::actions::{CustomAction, EnabledCommands};
 use crate::ha::entity_filter::FilterMode;
 use crate::panel::PanelLayout;
@@ -158,6 +159,9 @@ pub struct Settings {
     pub tray_click: TrayClick,
     #[serde(default)]
     pub tray_icon: TrayIconStyle,
+    /// Order and visibility of the tray menu; empty = default.
+    #[serde(default)]
+    pub tray_menu: Vec<TrayEntry>,
     /// Which sensors are sent; the first three are on by default, all others off.
     #[serde(default)]
     pub sensors: SensorToggles,
@@ -381,6 +385,10 @@ mod tests {
             dashboard_style: PopupStyle::default(),
             tray_click: TrayClick::Dashboard,
             tray_icon: TrayIconStyle::White,
+            tray_menu: vec![TrayEntry {
+                id: "quit".into(),
+                on: false,
+            }],
             sensors: {
                 let mut t = SensorToggles::default();
                 t.set("idle_time", true);

@@ -101,7 +101,7 @@ pub(super) fn update_status(app: &AppHandle, change: impl FnOnce(&mut Status)) {
         change(&mut s);
         (old, s.clone())
     };
-    let _ = state.status_item.set_text(status.menu_label());
+    state.tray.set_status(&status.menu_label());
     if let Some(tray) = app.tray_by_id("main") {
         let _ = tray.set_tooltip(Some(format!("HA Companion Desktop\n{}", status.label())));
     }

@@ -4,65 +4,17 @@
 use super::AppState;
 use super::overlay::Mode;
 use super::settings::{TrayClick, TrayIconStyle};
+use super::tray_menu::TrayMenu;
 use super::util::lock;
 use super::{dashboard, flyout, overlay, windows};
-use crate::os::locale::is_german;
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{App, AppHandle, Manager, PhysicalPosition, Rect, Wry};
+use tauri::{App, AppHandle, Manager, PhysicalPosition, Rect};
 
-/// The "Dashboard" entry: greyed out while the dashboard is off.
-pub struct DashboardEntry(MenuItem<Wry>);
-
-impl DashboardEntry {
-    pub fn show(&self, on: bool) {
-        let _ = self.0.set_enabled(on);
-    }
-}
-
-/// Builds the tray; returns the status menu item that `status` keeps up to date.
-pub fn setup(
-    app: &App,
-    dashboard_enabled: bool,
-    style: TrayIconStyle,
-) -> tauri::Result<(MenuItem<Wry>, DashboardEntry)> {
-    let de = is_german();
-    let tr = |en: &'static str, de_text: &'static str| if de { de_text } else { en };
-    let dashboard = MenuItem::with_id(
-        app,
-        "dashboard",
-        "Dashboard",
-        dashboard_enabled,
-        None::<&str>,
-    )?;
-    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
-    let status_item = MenuItem::with_id(
-        app,
-        "status",
-        tr("Not connected", "Nicht verbunden"),
-        false,
-        None::<&str>,
-    )?;
-    let menu = Menu::with_items(
-        app,
-        &[
-            &status_item,
-            &PredefinedMenuItem::separator(app)?,
-            &item("open", tr("Settings", "Einstellungen"))?,
-            &item("panel", tr("Quick panel", "Schnellzugriff"))?,
-            &dashboard,
-            &item("search", tr("Search entities", "Entitäten suchen"))?,
-            &item("assist", tr("Ask Assist", "Assist fragen"))?,
-            &PredefinedMenuItem::separator(app)?,
-            &item("restart", tr("Restart", "Neu starten"))?,
-            &item("quit", tr("Quit", "Beenden"))?,
-        ],
-    )?;
-    let entry = DashboardEntry(dashboard.clone());
+pub fn setup(app: &App, menu: &TrayMenu, style: TrayIconStyle) -> tauri::Result<()> {
     let tray = TrayIconBuilder::with_id("main")
         .tooltip("HA Companion Desktop")
-        .menu(&menu)
+        .menu(&menu.menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "panel" => flyout::toggle_async(app, None),
@@ -87,7 +39,7 @@ pub fn setup(
             }
         });
     tray.icon(icon(app.handle(), style)).build(app)?;
-    Ok((status_item, entry))
+    Ok(())
 }
 
 /// The blue app icon, or the white glyph (source: docs/tray-icon.svg) for dark taskbars.

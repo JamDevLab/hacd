@@ -26,6 +26,7 @@ mod settings;
 mod status;
 mod toast;
 mod tray;
+mod tray_menu;
 mod ui_commands;
 mod updater;
 mod util;
@@ -44,8 +45,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::menu::MenuItem;
-use tauri::{Manager, RunEvent, Wry};
+use tauri::{Manager, RunEvent};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 use windows::{MAIN_WINDOW, show_main};
 
@@ -67,8 +67,7 @@ struct AppState {
     settings: Mutex<Settings>,
     secrets: Box<dyn SecretStore>,
     status: Mutex<Status>,
-    status_item: MenuItem<Wry>,
-    tray_dashboard: tray::DashboardEntry,
+    tray: tray_menu::TrayMenu,
     conn: Mutex<Option<Conn>>,
     /// Entities and service calls of the running WebSocket session.
     link: HaLink,
@@ -163,6 +162,8 @@ pub fn run() {
             backup::check_backup,
             backup::restore_settings,
             ui_commands::set_tray_icon,
+            tray_menu::get_tray_menu,
+            tray_menu::set_tray_menu,
             ui_commands::set_autostart,
             updater::check_for_updates,
             updater::get_pending_update,
@@ -226,8 +227,9 @@ pub fn run() {
             settings.save(&settings_path)?; // persists a newly generated device id
 
             crate::os::locale::set_german(settings.language.german());
-            let (status_item, tray_dashboard) =
-                tray::setup(app, settings.dashboard_enabled, settings.tray_icon)?;
+            let menu =
+                tray_menu::TrayMenu::new(app, settings.dashboard_enabled, &settings.tray_menu)?;
+            tray::setup(app, &menu, settings.tray_icon)?;
 
             app.manage(updater::Pending::default());
             app.manage(AppState {
@@ -238,8 +240,7 @@ pub fn run() {
                     sensors: Part::Off,
                     push: Part::Off,
                 }),
-                status_item,
-                tray_dashboard,
+                tray: menu,
                 conn: Mutex::new(None),
                 link: HaLink::default(),
                 tasks: Mutex::new(Vec::new()),

@@ -86,7 +86,7 @@ pub fn set_dashboard_config(
             .map_err(|e| format!("could not save settings: {e}"))?;
         changed
     };
-    state.tray_dashboard.show(config.enabled);
+    state.tray.enable_dashboard(config.enabled);
     if (!config.enabled || url_changed)
         && let Some(w) = app.get_webview_window(LABEL)
     {
