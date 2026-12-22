@@ -20,7 +20,7 @@ Hobby project: I try to reply within about 7 days, with no guaranteed deadlines.
 
 **Melden:** bitte **nicht** als öffentliches Issue, sondern privat über <https://github.com/JamDevLab/hacd/security/advisories/new> (Security → Report a vulnerability). Bitte angeben:
 
-- Version und Betriebsart (Windows or Linux, installer or built from source)
+- Version und Betriebsart (Windows oder Linux, Installer oder selbst gebaut)
 - Beschreibung, Auswirkung und Schritte zum Nachstellen
 - relevante Einstellungen; keine echten persönlichen Daten, Passwörter oder Tokens
 

@@ -44,10 +44,10 @@ Für Code, der nur unter Windows läuft, prüfe das Windows-Ziel von Linux aus: 
 
 - `src-tauri/src/ha/`: HA-Protokoll (Registrierung, Webhook-Payloads, WebSocket). Keine Tauri-Importe, getestet mit Fixtures und einem Mock-Server.
 - `src-tauri/src/os/`: ein Trait pro Fähigkeit des Betriebssystems, `cfg`-abhängige Implementierungen und ein Mock.
-- `src-tauri/src/panel/`: Layout des Schnellzugriffs (Karten, Prüfung, Migration) und die Kartenaktionen, die zu Dienstaufrufen werden. Rein.
+- `src-tauri/src/panel/`: Layout des Schnellzugriffs (Karten, Prüfung, Migration) und die Kartenaktionen, die zu Dienstaufrufen werden. Ohne Seiteneffekte.
 - `src-tauri/src/sensors/`: macht aus `os`-Werten HA-Sensor-Payloads.
 - `src-tauri/src/actions/`: erlaubte PC-Befehle, die HA auslösen darf.
-- `src-tauri/src/app/`: Tauri-Kleber (Tray, Fenster, IPC-Befehle, Einstellungen, Verbindung).
+- `src-tauri/src/app/`: Tauri-Anbindung (Tray, Fenster, IPC-Befehle, Einstellungen, Verbindung).
 - `src/`: Svelte-Oberfläche. Sie zeigt nur an, die Logik liegt in Rust.
 - `dev/ha/`: docker compose für ein Test-Home-Assistant auf `127.0.0.1`.
 - `docs/research/`: Notizen zum HA-Protokoll und zu ähnlichen Projekten.

@@ -10,7 +10,7 @@ Sie sendet dieselben `command_*`-Nachrichten. Am Sicherheitsmodell ändert sich 
 
 1. Per HACS als eigenes Repository (`https://github.com/JamDevLab/hacd`, Typ Integration) installieren, oder `custom_components/hacd` nach `config/custom_components/` von Home Assistant kopieren.
 2. Home Assistant neu starten.
-3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Companion Desktop**, den PC wählen. Der PC muss verbunden sein, die App läuft.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → HA Companion Desktop**, den PC wählen. Die App muss auf dem PC laufen und verbunden sein.
 
 ## Entitäten
 

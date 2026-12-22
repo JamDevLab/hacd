@@ -6,7 +6,11 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 ## Connection
 
-"Search network" listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and offers what it finds as buttons that fill in the URL. It sends nothing to HA, only multicast queries on the LAN; firewalls or VLANs may block it, then type the URL. "Sign in with browser" instead of a pasted token: the app opens Home Assistant's sign-in page, receives the answer on a temporary port on `127.0.0.1` (waits up to 5 minutes) and then creates a long-lived token named "HA Companion Desktop (device name)" for this PC; you can revoke it under your HA profile → Security. Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The token is only used once to register the PC; afterwards the app works with the webhook id. "Disconnect" stops sending and forgets the token; the device stays registered in HA, so connecting again does not create a duplicate.
+Enter the Home Assistant URL, a long-lived access token (HA → Profile → Security) and a device name. The app uses the token only once, to register the PC; afterwards it works with the webhook id.
+
+- "Search network" fills in the URL for you. It listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and shows what it finds as buttons. It sends nothing to HA, only multicast queries on the LAN. Firewalls or VLANs may block it; then type the URL.
+- "Sign in with browser" replaces pasting a token. The app opens Home Assistant's sign-in page and receives the answer on a temporary port on `127.0.0.1` (it waits up to 5 minutes). It then creates a long-lived token named "HA Companion Desktop (device name)" for this PC, which you can revoke under your HA profile → Security.
+- "Disconnect" stops sending and forgets the token. The device stays registered in HA, so connecting again does not create a duplicate.
 
 > **Device tracker:** Home Assistant creates a `device_tracker.<pc>` for every Mobile App device. It stays `unknown` until you switch on "Tell Home Assistant if this PC is at home", see [Home or away](#home-or-away).
 
@@ -14,7 +18,26 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 ## Sensors and privacy
 
-Wi-Fi name and signal: Linux asks NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`. Latency: how long a TCP connection to your HA host takes. External IP: asked from `api.ipify.org` at most every 10 minutes, so that service sees your IP address (it would anyway) and nothing else; leave it off if you do not want that. Script sensors (Sensors page → "Sensors from your own programs"): you give a name, the full path of a program, arguments, an interval (10 s to 24 h) and an optional unit. The program is started directly, never through a shell, with a 10 second limit, and only entries you typed in this window are ever run (Home Assistant cannot add or change them). Output: a plain number, text (up to 255 characters), or JSON `{"state": 21.5, "attributes": {"room": "office"}}`. If a run fails, the last value stays. Entries are checked once per sensor round, so the interval is at least the sensor interval. The HA entity is `script_<id>`; the id is fixed when you add the entry, and removing an entry leaves its entity in HA (delete it there). Every sensor beyond CPU, memory and last boot is off by default. The camera and microphone sensors only report "in use" yes or no, never which program uses them and never any picture or sound. Linux: camera = a process of your user has `/dev/video*` open, microphone = an ALSA capture stream is running. Windows: Windows' own privacy usage list in the registry (can be unreliable on some Windows 11 builds). Full-screen app: Windows only (`SHQueryUserNotificationState`: a full-screen app, Direct3D game or presentation is in front); on Linux the sensor is not reported. Session locked: Windows checks the input desktop, Linux asks logind (`loginctl`). Volume and muted: Windows Core Audio, Linux `wpctl` (PipeWire). Audio playing: Windows peak level of the default output, Linux an uncorked stream in `pactl list sink-inputs`. Idle time on Linux works on GNOME only (Mutter via D-Bus).
+Every sensor beyond CPU, memory and last boot is off by default. The camera and microphone sensors only report "in use" yes or no, never which program uses them and never any picture or sound.
+
+Where the values come from:
+
+- Camera and microphone: on Linux, the camera counts as in use when a process of your user has `/dev/video*` open, the microphone when an ALSA capture stream is running. Windows uses its own privacy usage list in the registry, which can be unreliable on some Windows 11 builds.
+- Session locked: Windows checks the input desktop, Linux asks logind (`loginctl`).
+- Full-screen app: Windows only (`SHQueryUserNotificationState`: a full-screen app, Direct3D game or presentation is in front). On Linux the sensor is not reported.
+- Idle time: on Linux it works on GNOME only (Mutter via D-Bus).
+- Volume and muted: Windows Core Audio, Linux `wpctl` (PipeWire).
+- Audio playing: on Windows the peak level of the default output, on Linux an uncorked stream in `pactl list sink-inputs`.
+- Wi-Fi name and signal: Linux asks NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`.
+- Latency: how long a TCP connection to your HA host takes.
+- External IP: asked from `api.ipify.org` at most every 10 minutes. That service sees your IP address, as with any request, and nothing else. Leave the sensor off if you do not want that.
+
+Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit.
+
+- The program is started directly, never through a shell, with a 10 second limit. Only entries you typed in this window are ever run; Home Assistant cannot add or change them.
+- The output is a plain number, text (up to 255 characters), or JSON `{"state": 21.5, "attributes": {"room": "office"}}`. If a run fails, the last value stays.
+- Entries are checked once per sensor round, so the interval is at least the sensor interval.
+- The HA entity is `script_<id>`. The id is fixed when you add the entry, and removing an entry leaves its entity in HA (delete it there).
 
 The **active window** sensor sends the title of the focused window (cut at 255 characters) and the program's file name to Home Assistant, which stores it in its history. Titles can contain document names, web page titles or chat partners, so it is off by default and Windows only. Switching a sensor off disables its entity in Home Assistant.
 
@@ -22,7 +45,7 @@ Disk and network: under Sensors, the disk sensor can read another drive or mount
 
 The **VPN active** sensor is on when a network interface looks like a VPN by its name (Linux: `tun*`, `tap*`, `wg*`, `ppp*`, `ipsec*` or containing `vpn`; Windows: VPN, TAP, TUN, WireGuard, OpenVPN or Wintun in the adapter name). It cannot see whether the link is up, so an adapter that stays installed while disconnected counts as active.
 
-Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
+Experimental hardware sensors (test on your machine; a sensor stays unavailable if nothing is found): CPU temperature uses the OS thermal sensors (Linux hwmon such as k10temp or coretemp; on Windows this often needs admin rights or shows nothing). GPU temperature and load use sysfs for AMD on Linux and `nvidia-smi` for NVIDIA on Linux and Windows (only started while the sensor is on, and stopped after 5 seconds). No drivers or services are installed; AMD or Intel GPUs on Windows are not supported yet.
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
 
@@ -177,7 +200,7 @@ data:
     text: The washing machine is done
 ```
 
-Home Assistant needs a text-to-speech engine, for example Piper (local) or Google Translate (sends the text to Google). Without `engine` the app takes Home Assistant Cloud if you have it, otherwise the first `tts` entity. With the optional [integration](INTEGRATION.md#files-and-spoken-text), `tts.speak` works too. Not tested with a real TTS engine yet.
+Home Assistant needs a text-to-speech engine, for example Piper (local) or Google Translate (sends the text to Google). Without `engine` the app takes Home Assistant Cloud if you have it, otherwise the first `tts` entity. With the optional [integration](INTEGRATION.md#files-and-spoken-text), `tts.speak` works too.
 
 ### Media player in HA
 
@@ -215,7 +238,23 @@ The volume slider works but shows no current value: `universal` copies `volume_l
 
 ## Quick panel
 
-The quick panel is a grid of cards. Edit it on the Quick panel page ("Edit", or click a card in the preview): number of columns (2 to 6), and a list of up to 24 cards with type, size (1x1 up to 3x3, which sizes fit depends on the type and columns), order (drag by the grip, or up/down) and remove. Add a card with the entity search; the type defaults from the entity's domain and can be changed. The page shows a preview of the real card grid. In the editor the arrow keys move the selected card, Del removes it, Ctrl+Z undoes the last change, and a button duplicates the card. Changes apply when you save; Cancel asks first if there are unsaved ones. While you drag a card near the top or bottom edge the page scrolls. The switchable entities of the cards come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
+The quick panel is a small popup at the tray icon with a grid of cards and the last 3 notifications. It closes on Escape or when it loses focus.
+
+- A left click on the tray icon opens it. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled), and the tray icon style. A second click while one is open closes it and opens the other.
+- The app keeps it loaded in the background so that it opens at once. "Keep the quick panel loaded in the background" on the Quick panel page turns that off and saves memory.
+- "Use the quick panel" on the same page switches it off completely. A tray click then opens the settings.
+
+On Linux some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
+
+Edit the cards on the Quick panel page ("Edit", or click a card in the preview). The page shows a preview of the real card grid with 2 to 6 columns and up to 24 cards.
+
+- Add a card with the entity search. The type defaults from the entity's domain and can be changed.
+- Sizes go from 1x1 to 3x3; which ones fit depends on the type and the columns.
+- Drag a card by its grip, or use up/down or the arrow keys, to change the order. While you drag near the top or bottom edge the page scrolls.
+- Del or the bin button removes the selected card, Ctrl+Z undoes the last change, and a button duplicates the card.
+- Changes apply when you save. Cancel asks first if there are unsaved ones.
+
+The switchable entities of the cards come first in the search overlay. Settings files from before cards are migrated on first start: each favorite becomes a 1x1 entity card.
 
 | Card type | Shows and does |
 |---|---|
@@ -244,9 +283,9 @@ Light, cover and climate cards can be 1x1: a click on the tile switches, a corne
 
 Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, lock, vacuum, humidifier, alarm_control_panel, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
-"Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view): tiles with the same sizes, colours and gaps as the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it. No camera image, map, history graph, notifications or popups, and it always opens at the tray icon. It is part of the installers; when running from source, build it with `npm run build:light-panel` and put it next to the app. The Quick panel page can switch the panel off ("Use the quick panel"); a tray click then opens the settings. A left click on the tray icon opens the quick panel next to it: the cards and the last 3 notifications. The Tray page chooses whether a left click opens the quick panel or the dashboard (if enabled) and the tray icon style; a second click while one is open closes it and opens the other. It closes on Escape or when it loses focus, and does not exist while closed.
+"Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view). The tiles have the same sizes, colours and gaps as in the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it.
 
-Linux: some tray implementations (AppIndicator) open the menu on left click and never report the click. Use the tray menu entry "Quick panel" there; it opens in the bottom right corner of the primary monitor.
+The light panel has no camera image, map, history graph, notifications or popups, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
 
 ## Search overlay
 
@@ -271,10 +310,10 @@ The built-in agent of Home Assistant answers. It works locally and reaches only 
 Optional (Settings, "Dashboard" page, off by default): a window at the tray icon that shows your Home Assistant dashboard. It is its own small window: tray menu "Dashboard" or the dashboard button in the quick panel opens it, the same again or losing focus (optional) hides it. Hiding keeps the page loaded, so reopening is instant.
 
 - Login: the normal Home Assistant login page. Tick "Keep me logged in"; the session stays in the app's webview profile.
-- URL: empty opens the HA start page. Use a path on the HA URL, for example `/lovelace/pc`, or a full address such as your local `http://homeassistant.local:8123` when HA is set to its external URL (the page then shows a warning; only use pages you trust) for your own slim dashboard, or `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
+- URL: empty opens the HA start page. For your own slim dashboard use a path on the HA URL, for example `/lovelace/pc`. A full address also works, such as your local `http://homeassistant.local:8123` when HA is set to its external URL; the settings page then shows a warning, so only use pages you trust. Add `?kiosk` with [kiosk-mode](https://github.com/NemesisRE/kiosk-mode) to hide the HA header and sidebar.
 - Safety: the window has no access to this app (no IPC) and can only navigate on the HA host and port. Other links open in your browser.
 - Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open, unless "Keep the dashboard loaded in the background" is on (faster opening, more memory). The window size is remembered.
-- Window style: see "Moving and resizing popups" below. By default there is no title bar and the window can not be resized.
+- Window style: see "Moving and resizing popups" below. By default there is no title bar and the window cannot be resized.
 
 ## Tray menu
 

@@ -6,7 +6,11 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 ## Verbindung
 
-„Im Netzwerk suchen“ lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und bietet Fundstellen als Knöpfe an, die die URL eintragen. Es sendet nichts an HA, nur Multicast-Anfragen im LAN; Firewalls oder VLANs können es blockieren, dann trage die URL von Hand ein. „Per Browser anmelden“ statt ein Token einzufügen: Die App öffnet die Anmeldeseite von Home Assistant, empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (wartet bis zu 5 Minuten) und legt dann ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an; du kannst es in HA unter Profil → Sicherheit widerrufen. Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Das Token wird nur einmal zum Registrieren des PCs gebraucht. Danach arbeitet die App mit der Webhook-ID. „Trennen“ beendet das Senden und vergisst das Token; das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
+Trage die Home-Assistant-URL, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit) und einen Gerätenamen ein. Die App braucht das Token nur einmal, um den PC zu registrieren. Danach arbeitet sie mit der Webhook-ID.
+
+- „Im Netzwerk suchen“ trägt die URL für dich ein. Die App lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und zeigt Fundstellen als Knöpfe an. Sie sendet dabei nichts an HA, nur Multicast-Anfragen im LAN. Firewalls oder VLANs können die Suche blockieren; trage die URL dann von Hand ein.
+- „Per Browser anmelden“ ersetzt das Einfügen eines Tokens. Die App öffnet die Anmeldeseite von Home Assistant und empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (sie wartet bis zu 5 Minuten). Danach legt sie ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an, das du in HA unter Profil → Sicherheit widerrufen kannst.
+- „Trennen“ beendet das Senden und vergisst das Token. Das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
 > **Device-Tracker:** Home Assistant legt für jedes Mobile-App-Gerät einen `device_tracker.<pc>` an. Er bleibt `unknown`, bis du „Home Assistant melden, ob dieser PC zuhause ist“ einschaltest, siehe [Zuhause oder abwesend](#zuhause-oder-abwesend).
 
@@ -14,7 +18,26 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 ## Sensoren und Datenschutz
 
-WLAN-Name und Signal: Linux fragt NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`. Latenz: wie lange eine TCP-Verbindung zu deinem HA-Rechner dauert. Externe IP: wird höchstens alle 10 Minuten bei `api.ipify.org` erfragt; dieser Dienst sieht also deine IP-Adresse (die er ohnehin sieht) und sonst nichts. Lass den Sensor aus, wenn du das nicht willst. Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“): Du gibst Name, vollständigen Pfad eines Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. Das Programm wird direkt gestartet, nie über eine Shell, mit 10 Sekunden Limit, und es laufen nur Einträge, die du in diesem Fenster selbst angelegt hast (Home Assistant kann sie weder anlegen noch ändern). Ausgabe: eine Zahl, Text (bis 255 Zeichen) oder JSON `{"state": 21.5, "attributes": {"raum": "Büro"}}`. Schlägt ein Lauf fehl, bleibt der letzte Wert. Die Einträge werden einmal pro Sensor-Runde geprüft, das Intervall ist also mindestens das Sensor-Intervall. Die HA-Entität heißt `script_<id>`; die ID wird beim Anlegen festgelegt, und ein entfernter Eintrag lässt seine Entität in HA zurück (dort löschen). Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die Sensoren für Kamera und Mikrofon melden nur „in Benutzung“ ja oder nein, nie welches Programm sie nutzt und nie ein Bild oder einen Ton. Linux: Kamera = ein Prozess deines Benutzers hat `/dev/video*` geöffnet, Mikrofon = ein ALSA-Aufnahmestrom läuft. Windows: die Nutzungsliste der Datenschutzeinstellungen in der Registry (kann unter manchen Windows-11-Versionen unzuverlässig sein). Vollbild-App: nur Windows (`SHQueryUserNotificationState`: eine Vollbild-App, ein Direct3D-Spiel oder eine Präsentation ist vorn); unter Linux wird der Sensor nicht gemeldet. Sitzung gesperrt: Windows prüft den Eingabedesktop, Linux fragt logind (`loginctl`). Lautstärke und stumm: Windows Core Audio, Linux `wpctl` (PipeWire). „Audio läuft“: Windows Pegel des Standardausgangs, Linux ein nicht pausierter Strom in `pactl list sink-inputs`. Leerlaufzeit funktioniert unter Linux nur mit GNOME (Mutter über D-Bus).
+Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die Sensoren für Kamera und Mikrofon melden nur „in Benutzung“ ja oder nein, nie welches Programm sie nutzt und nie ein Bild oder einen Ton.
+
+Woher die Werte kommen:
+
+- Kamera und Mikrofon: Unter Linux gilt die Kamera als benutzt, wenn ein Prozess deines Benutzers `/dev/video*` geöffnet hat, das Mikrofon, wenn ein ALSA-Aufnahmestrom läuft. Windows nutzt die Nutzungsliste der Datenschutzeinstellungen in der Registry, die unter manchen Windows-11-Versionen unzuverlässig sein kann.
+- Sitzung gesperrt: Windows prüft den Eingabedesktop, Linux fragt logind (`loginctl`).
+- Vollbild-App: nur Windows (`SHQueryUserNotificationState`: eine Vollbild-App, ein Direct3D-Spiel oder eine Präsentation ist vorn). Unter Linux wird der Sensor nicht gemeldet.
+- Leerlaufzeit: funktioniert unter Linux nur mit GNOME (Mutter über D-Bus).
+- Lautstärke und stumm: Windows Core Audio, Linux `wpctl` (PipeWire).
+- „Audio läuft“: unter Windows der Pegel des Standardausgangs, unter Linux ein nicht pausierter Strom in `pactl list sink-inputs`.
+- WLAN-Name und Signal: Linux fragt NetworkManager (`nmcli`), Windows `netsh wlan show interfaces`.
+- Latenz: wie lange eine TCP-Verbindung zu deinem HA-Rechner dauert.
+- Externe IP: wird höchstens alle 10 Minuten bei `api.ipify.org` erfragt. Dieser Dienst sieht deine IP-Adresse, wie bei jeder Anfrage, und sonst nichts. Lass den Sensor aus, wenn du das nicht willst.
+
+Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an.
+
+- Das Programm wird direkt gestartet, nie über eine Shell, mit 10 Sekunden Limit. Es laufen nur Einträge, die du in diesem Fenster selbst angelegt hast; Home Assistant kann sie weder anlegen noch ändern.
+- Die Ausgabe ist eine Zahl, Text (bis 255 Zeichen) oder JSON `{"state": 21.5, "attributes": {"raum": "Büro"}}`. Schlägt ein Lauf fehl, bleibt der letzte Wert.
+- Die Einträge werden einmal pro Sensor-Runde geprüft, das Intervall ist also mindestens das Sensor-Intervall.
+- Die HA-Entität heißt `script_<id>`. Die ID wird beim Anlegen festgelegt, und ein entfernter Eintrag lässt seine Entität in HA zurück (dort löschen).
 
 Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf 255 Zeichen gekürzt) und den Dateinamen des Programms an Home Assistant, das beides im Verlauf speichert. Titel können Dokumentnamen, Webseitentitel oder Chatpartner enthalten. Deshalb ist der Sensor standardmäßig aus und nur unter Windows verfügbar. Wer einen Sensor ausschaltet, deaktiviert seine Entität in Home Assistant.
 
@@ -177,7 +200,7 @@ data:
     text: Die Waschmaschine ist fertig
 ```
 
-In Home Assistant muss eine Sprachausgabe eingerichtet sein, zum Beispiel Piper (lokal) oder Google Translate (schickt den Text an Google). Ohne `engine` nimmt die App Home Assistant Cloud, falls vorhanden, sonst die erste `tts`-Entität. Mit der optionalen [Integration](INTEGRATION.de.md#dateien-und-gesprochener-text) geht auch `tts.speak`. Noch nicht mit einer echten TTS-Engine getestet.
+In Home Assistant muss eine Sprachausgabe eingerichtet sein, zum Beispiel Piper (lokal) oder Google Translate (schickt den Text an Google). Ohne `engine` nimmt die App Home Assistant Cloud, falls vorhanden, sonst die erste `tts`-Entität. Mit der optionalen [Integration](INTEGRATION.de.md#dateien-und-gesprochener-text) geht auch `tts.speak`.
 
 ### Mediaplayer in HA
 
@@ -215,7 +238,23 @@ Der Lautstärkeregler funktioniert, zeigt aber keinen aktuellen Wert: `universal
 
 ## Schnellzugriff
 
-Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnellzugriff („Bearbeiten“ oder Klick auf eine Karte in der Vorschau): Spaltenzahl (2 bis 6) und eine Liste mit bis zu 24 Karten mit Typ, Größe (1x1 bis 3x3, welche Größen passen, hängt von Typ und Spalten ab), Reihenfolge (am Griff ziehen oder hoch/runter) und Entfernen. Karten fügst du über die Entitätssuche hinzu; der Typ ergibt sich aus der Domain der Entität und lässt sich ändern. Die Seite zeigt eine Vorschau des echten Kartenrasters. Im Editor verschieben die Pfeiltasten die gewählte Karte, Entf entfernt sie, Strg+Z macht die letzte Änderung rückgängig, und ein Knopf dupliziert die Karte. Änderungen gelten erst nach dem Speichern; Abbrechen fragt vorher nach, wenn es ungespeicherte gibt. Beim Ziehen einer Karte nahe am oberen oder unteren Rand scrollt die Seite mit. Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
+Der Schnellzugriff ist ein kleines Popup am Tray-Symbol mit einem Raster aus Karten und den letzten 3 Benachrichtigungen. Er schließt mit Escape oder bei Fokusverlust.
+
+- Ein Linksklick auf das Tray-Symbol öffnet ihn. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols. Ein zweiter Klick bei offenem Popup schließt es und öffnet das andere.
+- Die App hält ihn im Hintergrund geladen, damit er sofort öffnet. „Schnellzugriff im Hintergrund geladen halten“ auf der Seite Schnellzugriff schaltet das ab und spart Speicher.
+- „Schnellzugriff verwenden“ auf derselben Seite schaltet ihn ganz ab. Ein Klick auf das Tray-Symbol öffnet dann die Einstellungen.
+
+Unter Linux öffnen manche Tray-Implementierungen (AppIndicator) bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Schnellzugriff“. Er öffnet sich unten rechts auf dem Hauptmonitor.
+
+Die Karten bearbeitest du auf der Seite Schnellzugriff („Bearbeiten“ oder Klick auf eine Karte in der Vorschau). Die Seite zeigt eine Vorschau des echten Kartenrasters mit 2 bis 6 Spalten und bis zu 24 Karten.
+
+- Karten fügst du über die Entitätssuche hinzu. Der Typ ergibt sich aus der Domain der Entität und lässt sich ändern.
+- Die Größen gehen von 1x1 bis 3x3; welche passen, hängt von Typ und Spalten ab.
+- Die Reihenfolge änderst du durch Ziehen am Griff, mit hoch/runter oder mit den Pfeiltasten. Beim Ziehen nahe am oberen oder unteren Rand scrollt die Seite mit.
+- Entf oder der Mülleimer-Knopf entfernt die gewählte Karte, Strg+Z macht die letzte Änderung rückgängig, und ein Knopf dupliziert die Karte.
+- Änderungen gelten erst nach dem Speichern. Abbrechen fragt vorher nach, wenn es ungespeicherte gibt.
+
+Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen aus der Zeit vor den Karten werden beim ersten Start übernommen: Jeder Favorit wird eine 1x1-Entitätskarte.
 
 | Kartentyp | Zeigt und tut |
 |---|---|
@@ -224,7 +263,7 @@ Der Schnellzugriff ist ein Raster aus Karten. Bearbeite ihn auf der Seite Schnel
 | Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
 | Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Ziehen verschiebt, Mausrad oder Knöpfe zoomen, ein Knopf springt zurück zur Person; Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
-| Rollladen | Auf, Stopp, Zu ein Positionsregler und Schnellpositionen (Standard 20/50/100 %, pro Karte änderbar), wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer über das ⋯-Menü (ein Klick schaltet weiter um). |
+| Rollladen | Auf, Stopp, Zu, ein Positionsregler und Schnellpositionen (Standard 20/50/100 %, pro Karte änderbar), wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer über das ⋯-Menü (ein Klick schaltet weiter um). |
 | Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. Mit „Details im Popup“ (für Klimaanlagen) schaltet ein Klick weiter ein/aus und das ⋯-Menü öffnet ein Popup mit großem Sollwert-Regler, allen Modi, Lüfter, Lamellen und Voreinstellung. Thermostate im Heiz-/Kühlbereich zeigen zwei Zielwerte (Min und Max). |
 | Schloss | Ein Klick verriegelt; Entriegeln fragt erst nach. |
 | Staubsauger | Klick startet oder pausiert; die Ebene hat Start, Pause, Stopp, zur Station und Finden. |
@@ -244,9 +283,9 @@ Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel s
 
 Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
-„Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View): Kacheln mit denselben Größen, Farben und Lücken wie das Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf. Ohne Kamerabild, Karte, Verlaufsgrafik, Benachrichtigungen und Popups, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten; beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App. Die Seite Schnellzugriff kann ihn abschalten („Schnellzugriff verwenden“); ein Klick auf das Tray-Symbol öffnet dann die Einstellungen. Ein Linksklick auf das Tray-Symbol öffnet daneben den Schnellzugriff: die Karten und die letzten 3 Benachrichtigungen. Auf der Seite Tray stellst du ein, ob ein Linksklick den Schnellzugriff oder das Dashboard (wenn aktiviert) öffnet, und den Stil des Tray-Symbols; ein zweiter Klick bei offenem Popup schließt es und öffnet das andere. Er schließt mit Escape oder bei Fokusverlust und existiert nur, solange er offen ist.
+„Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View). Die Kacheln haben dieselben Größen, Farben und Lücken wie im Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf.
 
-Linux: Manche Tray-Implementierungen (AppIndicator) öffnen bei Linksklick das Menü und melden den Klick nie. Nutze dort den Menüeintrag „Schnellzugriff“. Er öffnet sich unten rechts auf dem Hauptmonitor.
+Der leichte Schnellzugriff zeigt kein Kamerabild, keine Karte, keine Verlaufsgrafik, keine Benachrichtigungen und keine Popups, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
 
 ## Suche
 
@@ -271,7 +310,7 @@ Es antwortet der eingebaute Agent von Home Assistant. Er arbeitet lokal und erre
 Optional (Einstellungen, Seite „Dashboard“, standardmäßig aus): ein Fenster am Tray-Symbol, das dein Home-Assistant-Dashboard zeigt. Es ist ein eigenes kleines Fenster. Der Tray-Menüeintrag „Dashboard“ oder der Dashboard-Button im Schnellzugriff öffnet es, derselbe Klick noch einmal oder (optional) Fokusverlust blendet es aus. Ausgeblendet bleibt die Seite geladen, das erneute Öffnen geht also sofort.
 
 - Anmeldung: die normale Anmeldeseite von Home Assistant. Setze „Angemeldet bleiben“. Die Sitzung bleibt im Webview-Profil der App.
-- URL: leer öffnet die HA-Startseite. Nimm einen Pfad auf der HA-URL, zum Beispiel `/lovelace/pc`, oder eine vollständige Adresse wie deine lokale `http://homeassistant.local:8123`, wenn HA auf die externe URL eingestellt ist (die Seite zeigt dann eine Warnung; nutze nur vertrauenswürdige Seiten) für ein eigenes schlankes Dashboard, oder `?kiosk` mit [kiosk-mode](https://github.com/NemesisRE/kiosk-mode), um Kopfzeile und Seitenleiste von HA auszublenden.
+- URL: leer öffnet die HA-Startseite. Für ein eigenes schlankes Dashboard nimm einen Pfad auf der HA-URL, zum Beispiel `/lovelace/pc`. Eine vollständige Adresse geht auch, etwa deine lokale `http://homeassistant.local:8123`, wenn HA auf die externe URL eingestellt ist. Die Einstellungsseite zeigt dann eine Warnung; nutze nur vertrauenswürdige Seiten. Hänge `?kiosk` an, zusammen mit [kiosk-mode](https://github.com/NemesisRE/kiosk-mode), um Kopfzeile und Seitenleiste von HA auszublenden.
 - Sicherheit: Das Fenster hat keinen Zugriff auf diese App (kein IPC) und kann nur auf dem HA-Host und -Port navigieren. Andere Links öffnen sich im Browser.
 - Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen, außer „Dashboard im Hintergrund geladen halten“ ist an (öffnet schneller, braucht mehr Speicher). Die Fenstergröße wird gemerkt.
 - Fensterstil: siehe „Popups verschieben und skalieren“ unten. Standardmäßig gibt es keine Titelleiste und die Größe lässt sich nicht ändern.

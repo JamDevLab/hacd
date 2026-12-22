@@ -8,7 +8,7 @@ Die Installer liegen auf der [Release-Seite](https://github.com/JamDevLab/hacd/r
 
 - Home Assistant mit der Integration `mobile_app` (gehört zur Standardinstallation) und einem Langzeit-Zugriffstoken.
 - Windows 10 oder 11 (WebView2 ist Teil von Windows 11 und wird unter Windows 10 vom Installer nachgeladen) oder Linux mit GTK 3, WebKitGTK 4.1 und einem laufenden Secret Service (zum Beispiel gnome-keyring oder KWallet) für das Token.
-- Linux: Globale Hotkeys funktionieren nur mit X11. Medientasten brauchen `playerctl`, die Lautstärke PipeWire (`wpctl`). Die Sound-Befehle (Ton von HA abspielen) brauchen eines von `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay`, installiert (mp3 spielen zuverlässig nur ffplay und mpv). Für das Tray-Symbol braucht es einen AppIndicator- oder StatusNotifier-Host (GNOME: die AppIndicator-Erweiterung).
+- Linux: Globale Hotkeys funktionieren nur mit X11. Medientasten brauchen `playerctl`, die Lautstärke PipeWire (`wpctl`). Die Sound-Befehle (Ton von HA abspielen) brauchen eines der Programme `ffplay`, `mpv`, `paplay`, `pw-play` oder `aplay` (mp3 spielen zuverlässig nur ffplay und mpv). Für das Tray-Symbol braucht es einen AppIndicator- oder StatusNotifier-Host (GNOME: die AppIndicator-Erweiterung).
 
 ## Herunterladen und prüfen
 
@@ -28,7 +28,7 @@ Mit der GitHub-CLI prüfst du außerdem, wo die Datei gebaut wurde: `gh attestat
 
 - **Windows:** Starte `hacd-<version>-windows-x64-setup.exe`. Der Installer ist noch nicht codesigniert, SmartScreen kann also warnen.
 - **Linux (Debian, Ubuntu):** `sudo apt install ./hacd-<version>-linux-x64.deb`
-- **Linux (andere):** Mache `hacd-<version>-linux-x64.AppImage` ausführbar und starte sie.
+- **Linux (andere):** Mache `hacd-<version>-linux-x64.AppImage` ausführbar und starte es.
 
 Beim ersten Start öffnet sich eine Einrichtung mit drei kurzen Schritten: Home-Assistant-URL eintragen, per Browser anmelden oder Token einfügen, Autostart und Tray-Symbol wählen. Du kannst sie überspringen und dich später auf der Seite „Verbindung“ im Einstellungsfenster verbinden.
 
