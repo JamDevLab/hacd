@@ -28,7 +28,6 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
     let mut last_slow: Option<Instant> = None;
     let mut last_toggles = SensorToggles::default();
     let mut last_pick = (String::new(), String::new());
-    let mut last_round = SystemTime::now();
     let mut last_ok = true;
     let mut scripts = ScriptRunner::default();
     let mut external_ip: Option<(std::net::IpAddr, Instant)> = None;
@@ -173,6 +172,8 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
         } else {
             slow_every
         };
+        // Measured around the wait only: a slow round is not a standby.
+        let before = SystemTime::now();
         let wake = &app.state::<AppState>().sensor_wake;
         tokio::select! {
             () = tokio::time::sleep(tick) => {}
@@ -186,12 +187,10 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
             tracker.reset();
             last_slow = None;
         }
-        let now = SystemTime::now();
-        if resumed_from_sleep(last_round, now, tick) {
+        if resumed_from_sleep(before, SystemTime::now(), tick) {
             log::info!("sensors: resumed from sleep, resending all values");
             tracker.reset();
             last_slow = None;
         }
-        last_round = now;
     }
 }
