@@ -6,6 +6,8 @@ pub mod audio;
 pub mod audio_devices;
 pub mod awake;
 pub mod battery;
+#[cfg(windows)]
+mod camera;
 pub mod capture;
 pub mod command;
 pub mod cpu_temp;

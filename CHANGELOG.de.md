@@ -19,7 +19,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Behoben
 
-- Windows: „Mikrofon in Benutzung“ konnte während eines Anrufs aus bleiben, zum Beispiel in Discord. Die App fragt jetzt das Windows-Audiosystem, ob ein Eingabegerät aufnimmt. Die Kamera-Erkennung kommt außerdem mit den geänderten Registry-Werten neuerer Windows-11-Versionen zurecht.
+- Windows: „Mikrofon in Benutzung“ und „Kamera in Benutzung“ konnten während eines Anrufs aus bleiben, zum Beispiel in Discord. Die App fragt Windows jetzt direkt, ob ein Eingabegerät aufnimmt oder eine Kamera läuft. Die Registry nutzt sie nur noch, wenn Windows nicht antwortet.
 
 ## [0.4.0] - 2026-12-22
 

@@ -22,7 +22,7 @@ Every sensor beyond CPU, memory and last boot is off by default. The camera and 
 
 Where the values come from:
 
-- Camera and microphone: on Linux, the camera counts as in use when a process of your user has `/dev/video*` open, the microphone when an ALSA capture stream is running. On Windows the microphone counts as in use while any program records from an input device, even if you are muted in that program. The camera uses the Windows privacy usage list in the registry, which can be unreliable on some Windows 11 builds.
+- Camera and microphone: on Linux, the camera counts as in use when a process of your user has `/dev/video*` open, the microphone when an ALSA capture stream is running. On Windows the microphone counts as in use while any program records from an input device, even if you are muted in that program. The camera counts as in use while Windows reports a program streaming from it. If Windows has no such report (old Windows 10 builds, N editions without the Media Feature Pack), the app reads the privacy usage list in the registry, which is less reliable.
 - Session locked: Windows checks the input desktop, Linux asks logind (`loginctl`).
 - Full-screen app: Windows only (`SHQueryUserNotificationState`: a full-screen app, Direct3D game or presentation is in front). On Linux the sensor is not reported.
 - Idle time: on Linux it works on GNOME only (Mutter via D-Bus).

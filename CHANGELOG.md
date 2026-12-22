@@ -19,7 +19,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Fixed
 
-- Windows: "Microphone in use" could stay off during a call, for example in Discord. The app now asks the Windows audio system whether an input device is recording. Camera detection also copes with the changed registry values of newer Windows 11 builds.
+- Windows: "Microphone in use" and "Camera in use" could stay off during a call, for example in Discord. The app now asks Windows directly whether an input device is recording or a camera is streaming. The registry is only used when Windows does not answer.
 
 ## [0.4.0] - 2026-12-22
 

@@ -11,7 +11,6 @@ pub struct SystemPresence;
 
 /// A Windows consent-store entry counts as "in use" while its last start is newer than its last
 /// stop. Older builds write 0 as stop while capturing, some Win11 builds keep the previous one.
-// shortcut: the camera relies on the registry alone, use Media Foundation sensor activity if that proves unreliable.
 #[cfg(any(windows, test))]
 fn consent_in_use(last_used_start: u64, last_used_stop: u64) -> bool {
     last_used_start > last_used_stop
@@ -50,7 +49,7 @@ fn consent_store_in_use(kind: &str) -> Result<bool, OsError> {
 #[cfg(windows)]
 impl Presence for SystemPresence {
     fn camera_in_use(&mut self) -> Result<bool, OsError> {
-        consent_store_in_use("webcam")
+        super::camera::in_use().map_or_else(|| consent_store_in_use("webcam"), Ok)
     }
 
     fn microphone_in_use(&mut self) -> Result<bool, OsError> {
