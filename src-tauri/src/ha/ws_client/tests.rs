@@ -231,3 +231,43 @@ async fn refused_push_channel_is_fatal() {
         Some(PushStatus::Stopped(m)) if m.contains("unauthorized")
     ));
 }
+
+#[tokio::test]
+async fn push_channel_not_ready_during_ha_start_is_retried() {
+    let url = fake_ha(|mut ws| async move {
+        send_json(&mut ws, json!({"type": "auth_required"})).await;
+        recv_json(&mut ws).await;
+        send_json(&mut ws, json!({"type": "auth_ok"})).await;
+        recv_json(&mut ws).await;
+        send_json(
+            &mut ws,
+            json!({"id": 1, "type": "result", "success": false,
+                   "error": {"code": "not_found", "message": "Webhook ID not found"}}),
+        )
+        .await;
+    })
+    .await;
+    let (tx, _rx) = mpsc::channel(1);
+    let (status_tx, mut statuses) = mpsc::unbounded_channel();
+    let ws = channel(url, "good");
+    let run = ws.run(tx, move |st| {
+        let _ = status_tx.send(st);
+    });
+    let refused = async {
+        loop {
+            match statuses.recv().await.expect("still running") {
+                PushStatus::Stopped(m) => panic!("must retry, but stopped: {m}"),
+                st if format!("{st:?}").contains("not_found") => return,
+                _ => {}
+            }
+        }
+    };
+    timeout(Duration::from_secs(5), async {
+        tokio::select! {
+            _ = run => panic!("run must not end"),
+            () = refused => {}
+        }
+    })
+    .await
+    .expect("the refusal is reported");
+}

@@ -199,9 +199,12 @@ impl PushChannel {
                     }
                     Some(Incoming::Result { id: PUSH_SUBSCRIPTION_ID, success, error }) => {
                         if !success {
+                            // Only a token of another user is final. A starting HA answers
+                            // unknown_command or not_found until mobile_app is loaded.
+                            let fatal = error.as_ref().is_some_and(|e| e.code == "unauthorized");
                             let e = error.map(|e| format!("{}: {}", e.code, e.message)).unwrap_or_default();
-                            // not_found / unauthorized: registration gone or token of another user.
-                            return SessionEnd::Fatal(format!("push channel refused ({e})"));
+                            let reason = format!("push channel refused ({e})");
+                            return if fatal { SessionEnd::Fatal(reason) } else { SessionEnd::Retry(reason) };
                         }
                         status(PushStatus::Connected);
                     }
