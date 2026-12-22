@@ -26,6 +26,8 @@ Experimentelle Hardware-Sensoren (teste sie auf deinem Rechner; ein Sensor bleib
 
 Der Sensor **Gerade läuft** meldet `playing`, `paused` oder `idle` mit den Attributen `media_title`, `media_artist`, `media_album`, `app` und `media_duration` (Sekunden). Windows: die Mediensitzung des Systems. Linux: jeder MPRIS-Player auf dem Session-Bus. Er wird alle paar Sekunden geprüft.
 
+Beim Beenden der App und beim Herunterfahren des PCs setzt die App ihre Sensoren in Home Assistant auf „nicht verfügbar“. Nach Absturz, Stromausfall oder im Standby kann sie das nicht, dann bleiben die letzten Werte stehen, außer du nutzt die [Integration](INTEGRATION.de.md): Sie bemerkt es selbst.
+
 ### Zuhause oder abwesend
 
 Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardmäßig aus) füllt `device_tracker.<pc>` mit `home` oder `not_home`. Die App sendet keine Koordinaten. „Zuhause“ heißt: Die Adresse von Home Assistant führt in dein lokales Netz.

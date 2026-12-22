@@ -71,6 +71,12 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
             PushStatus::Retrying(_) | PushStatus::Stopped(_) => log::warn!("push channel: {st:?}"),
             _ => log::info!("push channel: {st:?}"),
         }
+        if st == PushStatus::Connected {
+            // The integration marks the values unavailable while the PC is gone.
+            let state = status_app.state::<AppState>();
+            state.resend_sensors.store(true, Ordering::Relaxed);
+            state.sensor_wake.notify_one();
+        }
         let part = match st {
             PushStatus::Connecting => Part::Pending("connecting".into()),
             PushStatus::Connected => Part::Ok,

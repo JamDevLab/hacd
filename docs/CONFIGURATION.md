@@ -26,6 +26,8 @@ Experimental hardware sensors (test on your machine; a sensor stays unavailable 
 
 The **now playing** sensor reports `playing`, `paused` or `idle` with the attributes `media_title`, `media_artist`, `media_album`, `app` and `media_duration` (seconds). Windows: the system media session; Linux: any MPRIS player on the session bus. It is checked every few seconds.
 
+When the app quits or the PC shuts down, the app sets its sensors to "unavailable" in Home Assistant. After a crash, a power cut or in standby it cannot do that and the last values stay, unless you use the [integration](INTEGRATION.md), which notices it by itself.
+
 ### Home or away
 
 Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills `device_tracker.<pc>` with `home` or `not_home`. The app sends no coordinates. "Home" means that the address of Home Assistant leads into your local network.

@@ -23,6 +23,7 @@ pub mod network;
 pub mod notify;
 pub mod presence;
 pub mod session;
+pub mod shutdown;
 pub mod sound;
 #[cfg(windows)]
 pub mod suspend;

@@ -23,6 +23,7 @@ mod search;
 mod sensor_config;
 mod sensor_loop;
 mod settings;
+mod sign_off;
 mod status;
 mod toast;
 mod tray;
@@ -77,6 +78,8 @@ struct AppState {
     pending: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     /// Last values HA accepted. Not persisted.
     sensors: Mutex<Option<SensorsView>>,
+    /// The registered sensors as `unavailable`, sent when the app ends.
+    sign_off: Mutex<Vec<Sensor>>,
     /// Wakes the sensor loop when a switch changed.
     sensor_wake: tokio::sync::Notify,
     /// Set by `command_resend_sensors`: the next round sends every value, changed or not.
@@ -247,6 +250,7 @@ pub fn run() {
                 rate_limit: Mutex::default(),
                 pending: Mutex::new(None),
                 sensors: Mutex::new(None),
+                sign_off: Mutex::default(),
                 sensor_wake: tokio::sync::Notify::new(),
                 resend_sensors: AtomicBool::new(false),
                 notifications: Mutex::new(history::Ring::new(50)),
@@ -277,6 +281,7 @@ pub fn run() {
                 }
                 _ => show_main(&handle),
             }
+            sign_off::watch_shutdown(&handle);
             updater::check_on_start(&handle);
             flyout::prewarm(&handle);
             // Dev builds: some Linux desktops have no tray area, so the window is the only visible sign of life.
@@ -304,13 +309,13 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_app, event| {
+        .run(|app, event| match event {
             // Tray app: closing the last window must not end the process (Quit calls exit(0)).
-            if let RunEvent::ExitRequested {
+            RunEvent::ExitRequested {
                 code: None, api, ..
-            } = event
-            {
-                api.prevent_exit();
-            }
+            } => api.prevent_exit(),
+            // Quit, restart and (Windows) sign-out or shutdown all end here.
+            RunEvent::Exit => sign_off::run(app),
+            _ => {}
         });
 }

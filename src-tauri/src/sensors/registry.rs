@@ -1,8 +1,10 @@
 //! Which sensors HA has been told about, so switching one off re-registers it as disabled
 //! (`register_sensor` with `disabled: true`, docs/research/ha-protocol.md `register_sensor`).
 
+use super::capabilities::CAPABILITIES_ID;
 use super::{CATALOG, SensorToggles};
 use crate::ha::webhook::Sensor;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -58,13 +60,26 @@ impl Registrations {
             .filter_map(|d| self.latest.get(d.id).cloned())
             .collect()
     }
+
+    /// Every registered sensor as `unavailable`, script sensors included. Not the capabilities:
+    /// the integration needs their attributes to build its entities while the PC is off.
+    pub fn unavailable(&self) -> Vec<Sensor> {
+        self.enabled
+            .iter()
+            .filter(|id| **id != CAPABILITIES_ID)
+            .filter_map(|id| self.latest.get(id).cloned())
+            .map(|s| Sensor {
+                state: json!("unavailable"),
+                ..s
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ha::webhook::SensorType;
-    use serde_json::json;
 
     fn s(id: &'static str) -> Sensor {
         Sensor::new(SensorType::Sensor, id, id, "mdi:x", json!(1))
@@ -118,5 +133,19 @@ mod tests {
         }
         r.forget_registered();
         assert_eq!(r.plan(&[s("cpu_usage")], &t).len(), 1);
+    }
+
+    #[test]
+    fn unavailable_covers_scripts_but_not_the_capabilities() {
+        let mut r = Registrations::default();
+        let built = [s("cpu_usage"), s("script_abc"), s(CAPABILITIES_ID)];
+        for p in r.plan(&built, &SensorToggles::default()) {
+            r.confirm(&p);
+        }
+        let mut off = r.unavailable();
+        off.sort_by_key(|s| s.unique_id);
+        let ids: Vec<_> = off.iter().map(|s| s.unique_id).collect();
+        assert_eq!(ids, ["cpu_usage", "script_abc"]);
+        assert!(off.iter().all(|s| s.state == json!("unavailable")));
     }
 }

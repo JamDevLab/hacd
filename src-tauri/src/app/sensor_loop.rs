@@ -160,6 +160,7 @@ pub async fn run(app: AppHandle, client: HaClient, webhook_id: String) {
                     sensors: regs.current(&on),
                 };
                 *lock(&app.state::<AppState>().sensors) = Some(view.clone());
+                *lock(&app.state::<AppState>().sign_off) = regs.unavailable();
                 windows::emit_ui(&app, EVENT_SENSORS, view);
                 set_sensor_status(&app, Part::Ok);
             }

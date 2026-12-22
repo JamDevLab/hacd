@@ -4,11 +4,13 @@ use crate::actions::EnabledCommands;
 use crate::ha::webhook::{Sensor, SensorType};
 use serde_json::json;
 
+pub const CAPABILITIES_ID: &str = "hacd_capabilities";
+
 pub fn capabilities_sensor(enabled: &EnabledCommands, audio_outputs: &[String]) -> Sensor {
     let commands = enabled.messages();
     Sensor::new(
         SensorType::Sensor,
-        "hacd_capabilities",
+        CAPABILITIES_ID,
         "hacd commands",
         "mdi:console",
         json!(commands.len()),
