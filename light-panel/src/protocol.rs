@@ -19,6 +19,9 @@ pub struct State {
     pub empty: String,
     #[serde(default)]
     pub settings_label: String,
+    /// Empty: the dashboard is switched off, no button.
+    #[serde(default)]
+    pub dashboard_label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -89,6 +92,8 @@ pub enum Event {
     },
     /// Open the settings window of the app.
     Settings,
+    /// Open the Home Assistant web view of the app.
+    Dashboard,
 }
 
 fn default_columns() -> usize {
@@ -149,7 +154,8 @@ mod tests {
             encode(&e),
             r#"{"action":{"id":"c1","name":"toggle","value":null}}"#
         );
-        // The app compares this one literally.
+        // The app compares these literally.
         assert_eq!(encode(&Event::Settings), "\"settings\"");
+        assert_eq!(encode(&Event::Dashboard), "\"dashboard\"");
     }
 }

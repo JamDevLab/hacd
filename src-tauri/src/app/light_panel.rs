@@ -45,24 +45,39 @@ pub fn available() -> bool {
     binary().is_some()
 }
 
+/// True while the panel is open, or closed itself an instant ago (see `flyout::was_open`).
+pub fn was_open() -> bool {
+    lock(&CHILD)
+        .as_mut()
+        .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
+        || just_closed()
+}
+
+fn just_closed() -> bool {
+    lock(&LAST_EXIT).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
+}
+
+/// True if a running panel was closed.
+pub fn close() -> bool {
+    let Some(mut c) = lock(&CHILD).take() else {
+        return false;
+    };
+    let running = matches!(c.try_wait(), Ok(None));
+    if running {
+        let _ = c.kill();
+        let _ = c.wait();
+    }
+    running
+}
+
 /// Closes the panel if it is open, else opens it. False: not available, use the web panel.
 pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> bool {
-    let mut child = lock(&CHILD);
-    if let Some(c) = child.as_mut() {
-        if matches!(c.try_wait(), Ok(None)) {
-            let _ = c.kill();
-            let _ = c.wait();
-            *child = None;
-            return true;
-        }
-        *child = None;
-    }
-    if click.is_some() && lock(&LAST_EXIT).is_some_and(|t| t.elapsed() < REOPEN_GUARD) {
+    if close() || (click.is_some() && just_closed()) {
         return true;
     }
     let Some(path) = binary() else { return false };
     match spawn(app, &path, click) {
-        Ok(c) => *child = Some(c),
+        Ok(c) => *lock(&CHILD) = Some(c),
         Err(e) => {
             log::error!("could not start the light panel: {e}");
             return false;
@@ -160,34 +175,50 @@ fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin, closed: &AtomicBo
 struct PanelState {
     status: &'static str,
     status_text: String,
+    /// Empty: no dashboard button.
+    dashboard_label: &'static str,
     #[serde(flatten)]
     light: panel::light::LightState,
 }
 
 fn current_state(app: &AppHandle) -> String {
     let state = app.state::<AppState>();
-    let layout = lock(&state.settings)
-        .panel_layout
-        .clone()
-        .unwrap_or_default();
+    let (layout, dashboard) = {
+        let s = lock(&state.settings);
+        (
+            s.panel_layout.clone().unwrap_or_default(),
+            s.dashboard_enabled,
+        )
+    };
     let (status, status_text) = lock(&state.status).summary();
     let de = crate::os::locale::is_german();
     serde_json::to_string(&PanelState {
         status,
         status_text,
+        dashboard_label: match (dashboard, de) {
+            (false, _) => "",
+            (true, true) => "Dashboard öffnen",
+            (true, false) => "Open dashboard",
+        },
         light: panel::light::state(&layout, &state.link.entities(), de),
     })
     .unwrap_or_default()
 }
 
-/// `"settings"` opens the settings window. `{"action": {id, name, value}}` lines: the card comes from the saved layout and the action is
-/// checked by `panel::request` like in the web panel, so the panel never supplies a service call.
+/// `"settings"` and `"dashboard"` open that window. `{"action": {id, name, value}}` lines: the card
+/// comes from the saved layout and the action is checked by `panel::request` like in the web panel,
+/// so the panel never supplies a service call.
 fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         if line == "\"settings\"" {
             // Off this thread: building a window can wait for the main thread.
             let app = app.clone();
             tauri::async_runtime::spawn_blocking(move || super::windows::show_main(&app));
+            continue;
+        }
+        if line == "\"dashboard\"" {
+            close();
+            super::dashboard::toggle_async(app, None);
             continue;
         }
         let Some(a) = serde_json::from_str::<serde_json::Value>(&line)

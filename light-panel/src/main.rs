@@ -74,7 +74,7 @@ impl Panel {
         let (area, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), HEADER), egui::Sense::hover());
         let paint = ui.painter();
-        let title = egui::FontId::proportional(14.5);
+        let title = egui::FontId::proportional(15.0);
         let left = egui::Align2::LEFT_TOP;
         paint.text(area.min, left, "HA Companion Desktop", title, p.text);
         let dot = match self.state.status.as_str() {
@@ -84,20 +84,29 @@ impl Panel {
             _ => p.muted,
         };
         paint.circle_filled(area.min + vec2(4.0, 26.0), 3.5, dot);
-        let small = egui::FontId::proportional(11.5);
+        let small = egui::FontId::proportional(12.0);
         let at = area.min + vec2(13.0, 19.0);
-        let clip = egui::Rect::from_min_max(area.min, area.max - vec2(40.0, 0.0));
+        let mut buttons = vec![("cog", &self.state.settings_label, Event::Settings)];
+        if !self.state.dashboard_label.is_empty() {
+            let label = &self.state.dashboard_label;
+            buttons.push(("view-dashboard", label, Event::Dashboard));
+        }
+        let taken = buttons.len() as f32 * 36.0 + 4.0;
+        let clip = egui::Rect::from_min_max(area.min, area.max - vec2(taken, 0.0));
         paint
             .with_clip_rect(clip)
             .text(at, left, &self.state.status_text, small, p.muted);
-        let size = vec2(30.0, 30.0);
-        let place = egui::Rect::from_min_size(egui::pos2(area.max.x - 30.0, area.min.y), size);
-        let gear = egui::RichText::new(icons::glyph("cog").unwrap_or('…')).font(fonts::icon(18.0));
-        let label = &self.state.settings_label;
-        let button = ui.put(place, egui::Button::new(gear));
-        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-        if button.on_hover_text(label).clicked() {
-            send(&Event::Settings);
+        // From the right edge to the left.
+        for (i, (icon, label, event)) in buttons.iter().enumerate() {
+            let at = egui::pos2(area.max.x - 30.0 - i as f32 * 36.0, area.min.y);
+            let place = egui::Rect::from_min_size(at, vec2(30.0, 30.0));
+            let glyph = icons::glyph(icon).unwrap_or('…');
+            let glyph = egui::RichText::new(glyph).font(fonts::icon(18.0));
+            let button = ui.put(place, egui::Button::new(glyph));
+            button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *label));
+            if button.on_hover_text(*label).clicked() {
+                send(event);
+            }
         }
     }
 

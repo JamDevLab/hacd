@@ -35,12 +35,16 @@ pub fn note_blur(label: &str) {
 /// True while the panel is open, or a blur closed it an instant ago (the tray click that
 /// reached us is what blurred it).
 pub fn was_open(app: &AppHandle) -> bool {
+    if light(app) && super::light_panel::was_open() {
+        return true;
+    }
     app.get_webview_window(FLYOUT_WINDOW)
         .is_some_and(|w| w.is_visible().unwrap_or(false))
         || lock(&LAST_BLUR).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
 }
 
 pub fn close(app: &AppHandle) {
+    super::light_panel::close();
     dismiss(app, FLYOUT_WINDOW);
 }
 
@@ -151,6 +155,7 @@ pub fn set_flyout_light(
             let _ = w.destroy();
         }
     } else {
+        super::light_panel::close();
         prewarm(&app);
     }
     Ok(())

@@ -78,8 +78,8 @@ pub fn draw(
         (Local { value: Some(v), .. }, _, Some(c)) if !c.stepper => format!("{v:.0} %"),
         _ => card.state.clone(),
     };
-    let cut = line(ui, at, room, &card.title, 13.5, text);
-    let cut = line(ui, at + vec2(0.0, 18.0), room, &state, 11.5, muted) || cut;
+    let cut = line(ui, at, room, &card.title, 14.0, text);
+    let cut = line(ui, at + vec2(0.0, 19.0), room, &state, 12.0, muted) || cut;
     let hover = format!("{}\n{state}", card.title);
     let body = if cut { body.on_hover_text(hover) } else { body };
 
