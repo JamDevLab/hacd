@@ -4,6 +4,7 @@
 //! shortcut: Linux global hotkeys work on X11 only, not on Wayland (the compositor does not
 //! allow them); upgrade via the xdg-desktop-portal GlobalShortcuts API if Wayland matters.
 
+use super::overlay::Mode;
 use super::settings::Hotkey;
 use super::util::{lock, require_main};
 use super::{AppState, notifications, overlay, windows};
@@ -19,15 +20,20 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 /// Holding a key makes the OS repeat the press; one toggle per this window is enough.
 const DEBOUNCE: Duration = Duration::from_millis(500);
 
-/// Every `keys` must parse, be unique (also against the overlay key) and point at a supported
-/// entity domain. An empty overlay key means off.
-pub(super) fn validate(hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
+/// Every `keys` must parse, be unique (also against the search and Assist keys) and point at a
+/// supported entity domain. An empty search or Assist key means off.
+pub(super) fn validate(hotkeys: &[Hotkey], overlay: &str, assist: &str) -> Result<(), String> {
     let mut seen = HashSet::new();
-    if !overlay.is_empty() {
-        let shortcut: Shortcut = overlay
+    for (name, keys) in [("Overlay", overlay), ("Assist", assist)] {
+        if keys.is_empty() {
+            continue;
+        }
+        let shortcut: Shortcut = keys
             .parse()
-            .map_err(|_| format!("Overlay hotkey (\"{overlay}\"): this key is not supported."))?;
-        seen.insert(shortcut.id());
+            .map_err(|_| format!("{name} hotkey (\"{keys}\"): this key is not supported."))?;
+        if !seen.insert(shortcut.id()) {
+            return Err("The overlay and Assist hotkeys are the same.".into());
+        }
     }
     for (i, h) in hotkeys.iter().enumerate() {
         let n = i + 1;
@@ -37,7 +43,7 @@ pub(super) fn validate(hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> 
             .map_err(|_| format!("Hotkey {n} (\"{}\"): this key is not supported.", h.keys))?;
         if !seen.insert(shortcut.id()) {
             return Err(format!(
-                "Hotkey {n} (\"{}\") is used twice (or equals the overlay hotkey).",
+                "Hotkey {n} (\"{}\") is used twice (or equals the overlay or Assist hotkey).",
                 h.keys
             ));
         }
@@ -75,15 +81,22 @@ fn bind(
 }
 
 /// Replaces all registered hotkeys with the configured ones. Unparseable entries are skipped.
-pub fn apply(app: &AppHandle, hotkeys: &[Hotkey], overlay: &str) -> Result<(), String> {
+pub fn apply(
+    app: &AppHandle,
+    hotkeys: &[Hotkey],
+    overlay: &str,
+    assist: &str,
+) -> Result<(), String> {
     app.global_shortcut()
         .unregister_all()
         .map_err(|e| e.to_string())?;
     let mut failed = Vec::new();
-    if !overlay.is_empty()
-        && let Err(e) = bind(app, overlay, overlay::open_async)
-    {
-        failed.push(format!("{overlay}: {e}"));
+    for (keys, mode) in [(overlay, Mode::Search), (assist, Mode::Assist)] {
+        if !keys.is_empty()
+            && let Err(e) = bind(app, keys, move |app| overlay::open_async(app, mode))
+        {
+            failed.push(format!("{keys}: {e}"));
+        }
     }
     for h in hotkeys {
         let (keys, entity_id) = (h.keys.clone(), h.entity_id.clone());
@@ -150,9 +163,11 @@ pub fn get_hotkeys(state: State<'_, AppState>) -> Vec<Hotkey> {
     lock(&state.settings).hotkeys.clone()
 }
 
+/// The keys of the search overlay and of Assist.
 #[tauri::command]
-pub fn get_overlay_hotkey(state: State<'_, AppState>) -> String {
-    lock(&state.settings).overlay_hotkey.clone()
+pub fn get_overlay_hotkeys(state: State<'_, AppState>) -> (String, String) {
+    let s = lock(&state.settings);
+    (s.overlay_hotkey.clone(), s.assist_hotkey.clone())
 }
 
 #[tauri::command]
@@ -162,9 +177,11 @@ pub fn set_hotkeys(
     state: State<'_, AppState>,
     hotkeys: Vec<Hotkey>,
     overlay_hotkey: String,
+    assist_hotkey: String,
 ) -> Result<(), String> {
     require_main(&window)?;
     let overlay_hotkey = overlay_hotkey.trim().to_string();
+    let assist_hotkey = assist_hotkey.trim().to_string();
     let hotkeys: Vec<Hotkey> = hotkeys
         .into_iter()
         .map(|h| Hotkey {
@@ -172,15 +189,16 @@ pub fn set_hotkeys(
             entity_id: h.entity_id.trim().into(),
         })
         .collect();
-    validate(&hotkeys, &overlay_hotkey)?;
+    validate(&hotkeys, &overlay_hotkey, &assist_hotkey)?;
     {
         let mut s = lock(&state.settings);
         s.hotkeys = hotkeys.clone();
         s.overlay_hotkey = overlay_hotkey.clone();
+        s.assist_hotkey = assist_hotkey.clone();
         s.save(&state.settings_path)
             .map_err(|e| format!("could not save settings: {e}"))?;
     }
-    apply(&app, &hotkeys, &overlay_hotkey).map_err(|e| format!("Saved, but {e}"))
+    apply(&app, &hotkeys, &overlay_hotkey, &assist_hotkey).map_err(|e| format!("Saved, but {e}"))
 }
 
 #[cfg(test)]
@@ -222,7 +240,8 @@ mod tests {
                     hk("Pause", "light.desk"),
                     hk("Ctrl+Alt+KeyL", "scene.movie")
                 ],
-                "Ctrl+Shift+KeyH"
+                "Ctrl+Shift+KeyH",
+                "Ctrl+Shift+KeyA"
             )
             .is_ok()
         );
@@ -230,19 +249,24 @@ mod tests {
 
     #[test]
     fn validate_rejects_duplicates_even_if_spelled_differently() {
-        let err = validate(&[hk("Ctrl+KeyL", "light.a"), hk("ctrl+l", "light.b")], "").unwrap_err();
+        let err = validate(
+            &[hk("Ctrl+KeyL", "light.a"), hk("ctrl+l", "light.b")],
+            "",
+            "",
+        )
+        .unwrap_err();
         assert!(err.contains("used twice"), "{err}");
     }
 
     #[test]
     fn validate_rejects_bad_keys_and_unsupported_entities() {
         assert!(
-            validate(&[hk("Ctrl+", "light.a")], "")
+            validate(&[hk("Ctrl+", "light.a")], "", "")
                 .unwrap_err()
                 .contains("Hotkey 1")
         );
         assert!(
-            validate(&[hk("Pause", "sun.sun")], "")
+            validate(&[hk("Pause", "sun.sun")], "", "")
                 .unwrap_err()
                 .contains("not a supported entity")
         );
@@ -252,16 +276,18 @@ mod tests {
     fn overlay_hotkey_must_parse_and_not_collide() {
         let keys = [hk("Ctrl+Shift+KeyH", "light.a")];
         assert!(
-            validate(&keys, "ctrl+shift+h")
+            validate(&keys, "ctrl+shift+h", "")
                 .unwrap_err()
                 .contains("overlay")
         );
         assert!(
-            validate(&keys, "Ctrl+")
+            validate(&keys, "Ctrl+", "")
                 .unwrap_err()
                 .contains("Overlay hotkey")
         );
-        assert!(validate(&keys, "").is_ok(), "empty means off");
-        assert!(validate(&keys, "Ctrl+Alt+KeyH").is_ok());
+        assert!(validate(&keys, "", "").is_ok(), "empty means off");
+        assert!(validate(&keys, "Ctrl+Alt+KeyH", "").is_ok());
+        assert!(validate(&keys, "", "ctrl+shift+h").is_err());
+        assert!(validate(&[], "Ctrl+KeyJ", "ctrl+j").is_err());
     }
 }

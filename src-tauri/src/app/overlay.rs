@@ -1,4 +1,4 @@
-//! Search overlay: created on its global hotkey, destroyed on Escape, focus loss or an action.
+//! Overlay window (entity search or Assist): created on its global hotkey, destroyed on Escape, focus loss or an action.
 
 use super::util::lock;
 use super::windows::{Area, OVERLAY_WINDOW, builder, monitor_at};
@@ -8,23 +8,31 @@ use tauri::{AppHandle, Manager, PhysicalPosition};
 /// Serializes `toggle`, so a double press cannot build the window twice.
 static TOGGLE: Mutex<()> = Mutex::new(());
 
+/// What the overlay window shows.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Mode {
+    Search,
+    Assist,
+}
+
 /// Hotkey handler: runs off the main thread (creating a window there can deadlock on Windows).
-pub fn open_async(app: &AppHandle) {
+pub fn open_async(app: &AppHandle, mode: Mode) {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        if let Err(e) = toggle(&app) {
+        if let Err(e) = toggle(&app, mode) {
             log::error!("could not open overlay: {e}");
         }
     });
 }
 
-fn toggle(app: &AppHandle) -> Result<(), String> {
+fn toggle(app: &AppHandle, mode: Mode) -> Result<(), String> {
     let _serialized = lock(&TOGGLE);
     if let Some(w) = app.get_webview_window(OVERLAY_WINDOW) {
         let _ = w.destroy();
         return Ok(());
     }
     let window = builder(app, OVERLAY_WINDOW)?
+        .initialization_script(format!("window.__HACD_ASSIST = {};", mode == Mode::Assist))
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;

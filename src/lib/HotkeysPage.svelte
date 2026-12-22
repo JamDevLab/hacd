@@ -13,9 +13,13 @@
 
   let rows = $state<Row[]>([]);
   let entities = $state<Entity[]>([]);
-  /** Row index being recorded; OVERLAY for the overlay hotkey. */
-  const OVERLAY = -1;
-  let overlayKeys = $state("");
+  /** Keys of the two overlays: search, Assist. Empty = off. */
+  let popupKeys = $state(["", ""]);
+  const popups = [
+    { label: t.overlayHotkey, clear: t.clearOverlayHotkey },
+    { label: t.assistHotkey, clear: t.clearAssistHotkey },
+  ];
+  /** Row index being recorded; negative for the overlays (-1 search, -2 Assist). */
   let recording = $state<number | null>(null);
   let error = $state("");
   let saved = $state(false);
@@ -47,7 +51,7 @@
     invoke<boolean>("hotkey_supported", { keys }).then((ok) => {
       error = ok ? "" : t.keyNotSupported(pretty(keys));
       if (!ok) return;
-      if (target === OVERLAY) overlayKeys = keys;
+      if (target < 0) popupKeys[-target - 1] = keys;
       else rows[target].keys = keys;
     });
   }
@@ -56,7 +60,7 @@
     error = "";
     saved = false;
     try {
-      await invoke("set_hotkeys", { hotkeys: rows, overlayHotkey: overlayKeys });
+      await invoke("set_hotkeys", { hotkeys: rows, overlayHotkey: popupKeys[0], assistHotkey: popupKeys[1] });
       saved = true;
     } catch (e) {
       error = String(e);
@@ -65,7 +69,7 @@
 
   onMount(() => {
     invoke<Row[]>("get_hotkeys").then((h) => (rows = h));
-    invoke<string>("get_overlay_hotkey").then((k) => (overlayKeys = k));
+    invoke<string[]>("get_overlay_hotkeys").then((k) => (popupKeys = k));
     loadEntities();
     const unlisten = listen("entities-changed", loadEntities);
     return () => {
@@ -79,15 +83,19 @@
 <h1>{t.navHotkeys}</h1>
 <section class="card">
   <p class="hint">{t.hotkeysHint}</p>
-  <div class="row overlay">
-    <button type="button" class="secondary keys" aria-label={t.overlayHotkey} onclick={() => (recording = recording === OVERLAY ? null : OVERLAY)}>
-      {recording === OVERLAY ? t.pressNow : overlayKeys ? pretty(overlayKeys) : t.off}
-    </button>
-    <span>{t.overlayHotkey}</span>
-    <button type="button" class="secondary" aria-label={t.clearOverlayHotkey} disabled={!overlayKeys} onclick={() => (overlayKeys = "")}>
-      <Icon path={mdiDeleteOutline} />
-    </button>
-  </div>
+  {#each popups as popup, i}
+    {@const slot = -i - 1}
+    <div class="row">
+      <button type="button" class="secondary keys" aria-label={popup.label} onclick={() => (recording = recording === slot ? null : slot)}>
+        {recording === slot ? t.pressNow : popupKeys[i] ? pretty(popupKeys[i]) : t.off}
+      </button>
+      <span>{popup.label}</span>
+      <button type="button" class="secondary" aria-label={popup.clear} title={popup.clear} disabled={!popupKeys[i]} onclick={() => (popupKeys[i] = "")}>
+        <Icon path={mdiDeleteOutline} />
+      </button>
+    </div>
+  {/each}
+  <p class="hint">{t.assistHint}</p>
   {#if entities.length === 0}
     <p class="hint" role="status">{t.hotkeysNoEntities}</p>
   {/if}
@@ -135,9 +143,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .overlay {
-    margin-bottom: var(--space-4);
   }
   .actions {
     display: flex;

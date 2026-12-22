@@ -2,6 +2,7 @@
 //! (some Linux trays never send click events).
 
 use super::AppState;
+use super::overlay::Mode;
 use super::settings::{TrayClick, TrayIconStyle};
 use super::util::lock;
 use super::{dashboard, flyout, overlay, windows};
@@ -52,6 +53,7 @@ pub fn setup(
             &item("panel", tr("Quick panel", "Schnellzugriff"))?,
             &dashboard,
             &item("search", tr("Search entities", "Entitäten suchen"))?,
+            &item("assist", tr("Ask Assist", "Assist fragen"))?,
             &PredefinedMenuItem::separator(app)?,
             &item("restart", tr("Restart", "Neu starten"))?,
             &item("quit", tr("Quit", "Beenden"))?,
@@ -66,7 +68,8 @@ pub fn setup(
             "panel" => flyout::toggle_async(app, None),
             "dashboard" => dashboard::toggle_async(app, None),
             "open" => windows::show_main(app),
-            "search" => overlay::open_async(app),
+            "search" => overlay::open_async(app, Mode::Search),
+            "assist" => overlay::open_async(app, Mode::Assist),
             "restart" => app.request_restart(),
             "quit" => app.exit(0),
             _ => {}

@@ -1,6 +1,7 @@
 //! Tauri glue: tray, windows, IPC commands, sensor loop and push channel. Logic lives in
 //! `ha`, `sensors` and `os`; this file only wires them together.
 
+mod assist;
 mod backup;
 mod commands;
 mod connect;
@@ -178,7 +179,8 @@ pub fn run() {
             hotkeys::get_entities,
             hotkeys::get_hotkeys,
             hotkeys::hotkey_supported,
-            hotkeys::get_overlay_hotkey,
+            hotkeys::get_overlay_hotkeys,
+            assist::ask_assist,
             hotkeys::set_hotkeys,
             popup_geometry::get_popup_styles,
             popup_geometry::set_popup_style,
@@ -249,9 +251,12 @@ pub fn run() {
                 notifications: Mutex::new(history::Ring::new(50)),
             });
 
-            if let Err(e) =
-                hotkeys::apply(app.handle(), &settings.hotkeys, &settings.overlay_hotkey)
-            {
+            if let Err(e) = hotkeys::apply(
+                app.handle(),
+                &settings.hotkeys,
+                &settings.overlay_hotkey,
+                &settings.assist_hotkey,
+            ) {
                 log::warn!("hotkeys: {e}");
             }
 

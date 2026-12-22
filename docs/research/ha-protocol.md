@@ -177,7 +177,7 @@ After this, every request and response must be encrypted (section 1).
 `update_location` (`webhook.py:427-436`, schema `device_tracker.py:53-72`): optional `location_name` ("home"/"not_home"/zone slug),
 `gps` `[lat, lon]` (requires `gps_accuracy`), `gps_accuracy`, `battery`, `speed`, `altitude`, `course`,
 `vertical_accuracy`, `in_zones`, `raw_gps`, `raw_gps_accuracy`. `conversation_process`
-(`text`, `language?`, `conversation_id?`), `stream_camera` (`camera_entity_id`), `scan_tag` (`tag_id`).
+(`text`, `language?`, `conversation_id?`; answer `{response: {response_type: action_done|query_answer|error, speech: {plain: {speech}}}, conversation_id, continue_conversation}`), `stream_camera` (`camera_entity_id`), `scan_tag` (`tag_id`).
 
 ---
 

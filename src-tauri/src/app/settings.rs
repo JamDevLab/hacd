@@ -119,6 +119,9 @@ pub struct Settings {
     /// Opens the search overlay; empty = off.
     #[serde(default = "default_overlay_hotkey")]
     pub overlay_hotkey: String,
+    /// Opens the Assist box; empty = off.
+    #[serde(default)]
+    pub assist_hotkey: String,
     /// The tray dashboard window; never created while off.
     #[serde(default)]
     pub dashboard_enabled: bool,
@@ -358,6 +361,7 @@ mod tests {
             search_filter_mode: FilterMode::Hide,
             search_filter_entities: vec!["light.kitchen_*".into()],
             overlay_hotkey: String::new(),
+            assist_hotkey: "Ctrl+Shift+KeyA".into(),
             dashboard_enabled: true,
             dashboard_url: "?kiosk".into(),
             dashboard_size: Some((800, 600)),

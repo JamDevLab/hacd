@@ -38,7 +38,7 @@ fn parse(text: &str) -> Result<Settings, String> {
         return Err("this backup is from a newer version of the app".into());
     }
     let mut s = backup.settings;
-    hotkeys::validate(&s.hotkeys, &s.overlay_hotkey)?;
+    hotkeys::validate(&s.hotkeys, &s.overlay_hotkey, &s.assist_hotkey)?;
     actions::validate_allowlist(&s.custom_commands)?;
     script::check_all(&s.script_sensors)?;
     if !SENSOR_INTERVAL_RANGE.contains(&s.sensor_interval_secs)

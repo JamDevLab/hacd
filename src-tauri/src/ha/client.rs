@@ -122,6 +122,8 @@ pub(crate) fn is_local_ip(ip: IpAddr) -> bool {
     }
 }
 
+const TIMEOUT: Duration = Duration::from_secs(15);
+
 #[derive(Clone)]
 pub struct HaClient {
     base: Url,
@@ -154,7 +156,7 @@ pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
 impl HaClient {
     pub fn new(base_url: &str) -> Result<Self, HaError> {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(15))
+            .timeout(TIMEOUT)
             // The webhook id is the credential; never send it to a redirect target.
             .redirect(reqwest::redirect::Policy::none())
             .build()
@@ -289,12 +291,23 @@ impl HaClient {
     }
 
     pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {
+        self.webhook_within(webhook_id, body, TIMEOUT).await
+    }
+
+    /// For requests that HA answers slowly.
+    pub async fn webhook_within(
+        &self,
+        webhook_id: &str,
+        body: &Value,
+        timeout: Duration,
+    ) -> Result<Value, HaError> {
         if !valid_webhook_id(webhook_id) {
             return Err(HaError::InvalidResponse("malformed webhook id".into()));
         }
         let resp = self
             .http
             .post(self.endpoint(&format!("api/webhook/{webhook_id}"))?)
+            .timeout(timeout)
             .json(body)
             .send()
             .await
