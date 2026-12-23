@@ -6,6 +6,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs- oder Rollladen-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position).
+
 ## [0.4.1] - 2026-12-23
 
 ### Hinzugefügt

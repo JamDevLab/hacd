@@ -55,7 +55,18 @@ fn slider(action: &'static str, value: f64, min: f64, max: f64) -> LightControl 
     }
 }
 
+/// The control on the tile itself, if there is room for it.
 pub fn control(card: &Card, entity: &Entity, on: bool) -> Option<LightControl> {
+    let fits = match card.kind {
+        CardType::Climate => true,
+        // One row high there is only room for the buttons, which matter more than the volume.
+        CardType::MediaPlayer => card.h > 1,
+        _ => roomy(card),
+    };
+    fits.then(|| main_control(card, entity, on)).flatten()
+}
+
+pub fn main_control(card: &Card, entity: &Entity, on: bool) -> Option<LightControl> {
     let num = |key| num(entity, key);
     match card.kind {
         CardType::Climate => Some(LightControl {
@@ -67,7 +78,6 @@ pub fn control(card: &Card, entity: &Entity, on: bool) -> Option<LightControl> {
             // `panel::request` rounds to half degrees, so a smaller step would do nothing.
             step: num("target_temp_step").unwrap_or(0.5).max(0.5),
         }),
-        _ if !roomy(card) => None,
         CardType::Light => {
             let dimmable = entity
                 .attrs
@@ -87,8 +97,7 @@ pub fn control(card: &Card, entity: &Entity, on: bool) -> Option<LightControl> {
             num("min_humidity").unwrap_or(0.0),
             num("max_humidity").unwrap_or(100.0),
         )),
-        // One row high there is only room for the buttons, which matter more than the volume.
-        CardType::MediaPlayer if card.h > 1 => {
+        CardType::MediaPlayer => {
             let volume = (num("volume_level")? * 100.0).round();
             Some(slider("volume", volume, 0.0, 100.0))
         }
@@ -100,6 +109,10 @@ pub fn buttons(card: &Card, state: &str, has_control: bool, de: bool) -> Vec<Lig
     if !roomy(card) || state == "unavailable" || (card.h == 1 && has_control) {
         return Vec::new();
     }
+    all_buttons(card, state, de)
+}
+
+pub fn all_buttons(card: &Card, state: &str, de: bool) -> Vec<LightButton> {
     let button = |action, icon, en: &'static str, german: &'static str| LightButton {
         action,
         icon,

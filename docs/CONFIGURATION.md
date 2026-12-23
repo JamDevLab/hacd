@@ -295,7 +295,9 @@ Safety: the panel only sends a card id and one value; the service, entity and da
 
 "Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view). The tiles have the same sizes, colours and gaps as in the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it.
 
-The light panel has no camera image, map, history graph, notifications or popups, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
+The "…" in the corner of a light, thermostat or cover tile opens its details in the same window: brightness and colour, target temperature with mode, fan, swing and preset, or position with the quick positions. Escape or the arrow goes back to the tiles.
+
+The light panel has no camera image, map, history graph, notifications or media player popup, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
 
 ## Search overlay
 

@@ -2,6 +2,7 @@
 //! the app sends ready-made card state and receives only "run this action of this card" back.
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 /// stdin: one full panel state per line; the newest replaces the old.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -19,6 +20,8 @@ pub struct State {
     pub empty: String,
     #[serde(default)]
     pub settings_label: String,
+    #[serde(default)]
+    pub back_label: String,
     /// Empty: the dashboard is switched off, no button.
     #[serde(default)]
     pub dashboard_label: String,
@@ -55,6 +58,43 @@ pub struct Card {
     pub control: Option<Control>,
     #[serde(default)]
     pub buttons: Vec<Button>,
+    /// Rows of the detail view; empty = no corner button.
+    #[serde(default)]
+    pub detail: Vec<DetailRow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DetailRow {
+    Control {
+        label: String,
+        control: Control,
+    },
+    /// Hue 0-360 and saturation 0-100, action "color".
+    Color {
+        label: String,
+        value: [f64; 2],
+    },
+    /// Low and high target, action "range".
+    Range {
+        labels: [String; 2],
+        value: [f64; 2],
+        min: f64,
+        max: f64,
+        step: f64,
+    },
+    Choice {
+        label: String,
+        options: Vec<DetailOption>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DetailOption {
+    pub action: String,
+    pub value: Value,
+    pub label: String,
+    pub on: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -88,7 +128,7 @@ pub enum Event {
     Action {
         id: String,
         name: String,
-        value: Option<f64>,
+        value: Value,
     },
     /// Open the settings window of the app.
     Settings,
@@ -148,7 +188,7 @@ mod tests {
         let e = Event::Action {
             id: "c1".into(),
             name: "toggle".into(),
-            value: None,
+            value: Value::Null,
         };
         assert_eq!(
             encode(&e),

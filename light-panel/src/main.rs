@@ -3,21 +3,26 @@
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod detail;
 mod fonts;
 mod icons;
 mod layout;
 mod protocol;
 mod theme;
 mod tile;
+mod window;
 
+use detail::Detail;
 use eframe::egui::{self, vec2};
 use protocol::{Event, State};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 use theme::Palette;
 use tile::{Input, Local};
+use window::Window;
 
 const WIDTH: f32 = 340.0;
 const DEFAULT_MAX_HEIGHT: f32 = 640.0;
@@ -58,6 +63,8 @@ struct Panel {
     seen_focus: bool,
     /// Per card id: what the user did, and when. Dropped when the card changes or after `HOLD`.
     local: HashMap<String, (Local, Instant)>,
+    detail: Option<Detail>,
+    window: Window,
 }
 
 impl Panel {
@@ -65,6 +72,9 @@ impl Panel {
         for card in &new.cards {
             if !self.state.cards.contains(card) {
                 self.local.remove(&card.id);
+                if let Some(d) = self.detail.as_mut().filter(|d| d.card == card.id) {
+                    d.card_changed();
+                }
             }
         }
         self.state = new;
@@ -137,8 +147,12 @@ impl Panel {
                     },
                     None,
                 ),
-                Input::Run(name) => (Local::default(), Some((name, None))),
-                Input::Drag(v) => (
+                Input::Detail => {
+                    self.detail = Some(Detail::new(card.id.clone()));
+                    continue;
+                }
+                Input::Run(name) => (Local::default(), Some((name, Value::Null))),
+                Input::Drag(_, v) => (
                     Local {
                         value: Some(v),
                         ..local
@@ -150,7 +164,7 @@ impl Panel {
                         value: Some(v),
                         ..local
                     },
-                    Some((name, Some(v))),
+                    Some((name, json!(v))),
                 ),
             };
             self.local.insert(card.id.clone(), (keep, Instant::now()));
@@ -159,6 +173,30 @@ impl Panel {
                 send(&Event::Action { id, name, value });
             }
         }
+    }
+
+    /// False: no detail view is open (or its card is gone), show the grid.
+    fn show_detail(&mut self, ui: &mut egui::Ui, p: &Palette) -> bool {
+        let Some(detail) = &mut self.detail else {
+            return false;
+        };
+        let card = self.state.cards.iter().find(|c| c.id == detail.card);
+        let Some(card) = card.filter(|c| !c.detail.is_empty()) else {
+            self.detail = None;
+            return false;
+        };
+        let back = detail::title(ui, card, &self.state.back_label, p);
+        let shown = egui::ScrollArea::vertical().show(ui, |ui| detail.show(ui, card, p));
+        let height = detail::window_height(shown.content_size.y);
+        self.window.fit(ui.ctx(), Some(height));
+        if let Some((name, value)) = shown.inner {
+            let id = card.id.clone();
+            send(&Event::Action { id, name, value });
+        }
+        if back {
+            self.detail = None;
+        }
+        true
     }
 }
 
@@ -181,7 +219,10 @@ impl eframe::App for Panel {
         // Closes like the web panel: Escape or focus loss (not before it had focus once).
         let focused = ctx.input(|i| i.focused);
         self.seen_focus |= focused;
-        close |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        // Escape leaves the detail view first.
+        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) && self.detail.take().is_none() {
+            close = true;
+        }
         if close || (self.seen_focus && !focused) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -195,6 +236,10 @@ impl eframe::App for Panel {
             .inner_margin(MARGIN - 1.0);
         egui::CentralPanel::default().frame(frame).show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(GAP, GAP);
+            if self.show_detail(ui, p) {
+                return;
+            }
+            self.window.fit(ui.ctx(), None);
             self.header(ui, p);
             if self.state.cards.is_empty() {
                 ui.label(egui::RichText::new(&self.state.empty).color(p.muted));
@@ -242,8 +287,10 @@ fn main() -> eframe::Result {
         .with_resizable(false)
         .with_taskbar(false)
         .with_always_on_top();
+    let mut bottom = None;
     if let (Some(x), Some(y)) = (arg("--x"), arg("--y")) {
         let at_top = std::env::args().any(|a| a == "--at-top");
+        bottom = (!at_top).then_some(egui::pos2(x, y + max));
         viewport = viewport.with_position([x, if at_top { y } else { y + max - height }]);
     }
     let panel = Panel {
@@ -251,6 +298,13 @@ fn main() -> eframe::Result {
         rx,
         seen_focus: false,
         local: HashMap::new(),
+        detail: None,
+        window: Window {
+            grid: height,
+            now: height,
+            max,
+            bottom,
+        },
     };
     let options = eframe::NativeOptions {
         viewport,
@@ -298,6 +352,13 @@ mod tests {
             rx: None,
             seen_focus: false,
             local: HashMap::new(),
+            detail: None,
+            window: Window {
+                grid: 300.0,
+                now: 300.0,
+                max: 640.0,
+                bottom: None,
+            },
         };
         let chosen = Local {
             value: Some(80.0),

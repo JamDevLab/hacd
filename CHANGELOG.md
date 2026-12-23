@@ -6,6 +6,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Light quick panel: the "…" on a light, thermostat or cover tile opens its details (brightness and colour, target temperature and modes, position).
+
 ## [0.4.1] - 2026-12-23
 
 ### Added

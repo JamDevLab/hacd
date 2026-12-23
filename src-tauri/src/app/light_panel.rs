@@ -233,7 +233,7 @@ fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
         ) else {
             continue;
         };
-        let value = a.get("value").filter(|v| v.is_number());
+        let value = a.get("value").filter(|v| !v.is_null());
         let state = app.state::<AppState>();
         let request = {
             let s = lock(&state.settings);

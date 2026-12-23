@@ -2,6 +2,7 @@
 
 use super::labels::state_label;
 use super::light_controls::{buttons, control, tap};
+use super::light_detail::{DetailRow, detail};
 use super::{Card, CardType, PanelLayout};
 use crate::ha::entities::Entity;
 use serde::Serialize;
@@ -13,6 +14,7 @@ pub struct LightState {
     /// Shown instead of the grid when there are no cards.
     pub empty: &'static str,
     pub settings_label: &'static str,
+    pub back_label: &'static str,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -33,6 +35,8 @@ pub struct LightCard {
     pub confirm: Option<&'static str>,
     pub control: Option<LightControl>,
     pub buttons: Vec<LightButton>,
+    /// Everything else the card can do, shown after a click on its corner; empty = no corner.
+    pub detail: Vec<DetailRow>,
 }
 
 /// A slider or a -/+ stepper under the title; the panel sends `action` with the new value back.
@@ -72,6 +76,7 @@ pub fn state(layout: &PanelLayout, entities: &[Entity], de: bool) -> LightState 
             "No tiles yet. Choose them in the settings under \"Quick panel\"."
         },
         settings_label: if de { "Einstellungen" } else { "Settings" },
+        back_label: if de { "Zurück" } else { "Back" },
     }
 }
 
@@ -152,6 +157,7 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
         tap,
         confirm: confirm.flatten(),
         buttons: buttons(card, raw, control.is_some(), de),
+        detail: entity.map_or_else(Vec::new, |e| detail(card, e, on, de)),
         control,
     }
 }
@@ -279,19 +285,22 @@ mod tests {
             ("button", "scene.a", "unknown"),
         ];
         let attrs = json!({"brightness": 128, "current_position": 40, "temperature": 21,
-            "humidity": 50, "volume_level": 0.5});
+            "humidity": 50, "volume_level": 0.5, "supported_color_modes": ["hs"],
+            "hvac_modes": ["off", "heat", "fan_only"], "fan_modes": ["Low 1", "auto"]});
         for (kind, id, st) in kinds {
             let json = json!({"id": "c1", "type": kind, "entity": id, "w": 2, "h": 2});
             let card: Card = serde_json::from_value(json.clone()).unwrap();
             let light = one(json, st, attrs.clone());
             let control = light.control.map(|c| (c.action, Some(json!(c.value))));
             let buttons = light.buttons.iter().map(|b| (b.action, None));
+            let detail = light.detail.iter().flat_map(DetailRow::actions);
             for (action, value) in light
                 .tap
                 .map(|t| (t, None))
                 .into_iter()
                 .chain(control)
                 .chain(buttons)
+                .chain(detail)
             {
                 assert!(
                     crate::panel::request(&card, action, value.as_ref()).is_ok(),

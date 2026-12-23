@@ -8,6 +8,8 @@ use eframe::egui::{self, Align2, Color32, FontId, Rect, Stroke, StrokeKind, pos2
 /// Height of the slider, stepper or button strip.
 const STRIP: f32 = 26.0;
 const PAD: f32 = 8.0;
+/// Side of the button that opens the detail view.
+const CORNER: f32 = 24.0;
 
 /// What the panel remembers about a card between two states of the app.
 #[derive(Default, Clone, Copy)]
@@ -23,8 +25,10 @@ pub enum Input {
     Ask,
     Run(String),
     /// A slider is being dragged: show the value, do not send it.
-    Drag(f64),
+    Drag(String, f64),
     Set(String, f64),
+    /// The corner button: open the detail view.
+    Detail,
 }
 
 pub fn draw(
@@ -61,7 +65,9 @@ pub fn draw(
     // Icon beside the text when the card is wide or its lower part is taken, else above it.
     let beside = card.w > 1 || strips > 0;
     let mut at = rect.min + vec2(PAD + 1.0, PAD);
-    if let Some(glyph) = card.glyph {
+    // One cell with a corner button is too narrow for icon and name side by side.
+    let cramped = beside && card.w == 1 && !card.detail.is_empty();
+    if let Some(glyph) = card.glyph.filter(|_| !cramped) {
         let size = 22.0;
         let pos = if beside { at + vec2(0.0, 5.0) } else { at };
         ui.painter()
@@ -78,7 +84,13 @@ pub fn draw(
         (Local { value: Some(v), .. }, _, Some(c)) if !c.stepper => format!("{v:.0} %"),
         _ => card.state.clone(),
     };
-    let cut = line(ui, at, room, &card.title, 14.0, text);
+    // Beside the icon the title shares its line with the corner button.
+    let corner = if beside && !card.detail.is_empty() {
+        CORNER - PAD
+    } else {
+        0.0
+    };
+    let cut = line(ui, at, room - corner, &card.title, 14.0, text);
     let cut = line(ui, at + vec2(0.0, 19.0), room, &state, 12.0, muted) || cut;
     let hover = format!("{}\n{state}", card.title);
     let body = if cut { body.on_hover_text(hover) } else { body };
@@ -89,6 +101,22 @@ pub fn draw(
             (Some(_), _) if !local.asking => Some(Input::Ask),
             (_, tap) => tap.clone().map(Input::Run),
         };
+    }
+    if !card.detail.is_empty() {
+        let min = pos2(rect.max.x - CORNER - 2.0, rect.min.y + 2.0);
+        let cell = Rect::from_min_size(min, vec2(CORNER, CORNER));
+        let on_cell = egui::UiBuilder::new().max_rect(cell);
+        let clicked = ui
+            .scope_builder(on_cell, |ui| {
+                tint(ui, fill, text);
+                ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+                let dots = crate::icons::glyph("dots-horizontal");
+                icon_button(ui, cell.size(), dots, &format!("Details: {}", card.title))
+            })
+            .inner;
+        if clicked {
+            input = Some(Input::Detail);
+        }
     }
     let strip = |from_bottom: usize| {
         let bottom = rect.max.y - 5.0 - from_bottom as f32 * (STRIP + 2.0);
@@ -134,7 +162,14 @@ pub fn draw(
 }
 
 /// One line of text, cut with "…" when it does not fit; true if it was cut.
-fn line(ui: &egui::Ui, at: egui::Pos2, room: f32, text: &str, size: f32, color: Color32) -> bool {
+pub fn line(
+    ui: &egui::Ui,
+    at: egui::Pos2,
+    room: f32,
+    text: &str,
+    size: f32,
+    color: Color32,
+) -> bool {
     let font = FontId::proportional(size);
     let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, color);
     job.wrap = egui::text::TextWrapping::truncate_at_width(room);
@@ -145,7 +180,7 @@ fn line(ui: &egui::Ui, at: egui::Pos2, room: f32, text: &str, size: f32, color: 
 }
 
 /// Controls take the card's own colours, so they stay readable on every card colour.
-fn tint(ui: &mut egui::Ui, fill: Color32, text: Color32) {
+pub fn tint(ui: &mut egui::Ui, fill: Color32, text: Color32) {
     let v = ui.visuals_mut();
     let mix = |t| fill.lerp_to_gamma(text, t);
     v.selection.bg_fill = mix(0.75);
@@ -170,7 +205,7 @@ fn icon_button(ui: &mut egui::Ui, size: egui::Vec2, glyph: Option<char>, label: 
     button.on_hover_text(label).clicked()
 }
 
-fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
+pub fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
     ui.spacing_mut().slider_width = ui.available_width();
     let range = c.min..=c.max;
     let slider = egui::Slider::new(&mut value, range)
@@ -180,11 +215,11 @@ fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
     if r.drag_stopped() || (r.changed() && !r.dragged()) {
         Some(Input::Set(c.action.clone(), value))
     } else {
-        r.changed().then_some(Input::Drag(value))
+        r.changed().then(|| Input::Drag(c.action.clone(), value))
     }
 }
 
-fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Option<Input> {
+pub fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Option<Input> {
     let area = ui.max_rect();
     let size = vec2(STRIP, area.height());
     let button = |ui: &mut egui::Ui, min, label| {

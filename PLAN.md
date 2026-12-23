@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23). Next is 0.5.0: details in popups, notifications and the history graph in the light quick panel. Last updated 2026-12-23.
+Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats and covers are done; media player details, notifications and the history graph are open. Last updated 2026-12-23.
 
 ## Goal
 
