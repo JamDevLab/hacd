@@ -18,6 +18,8 @@ use tokio::sync::oneshot;
 const HOLD: Duration = Duration::from_millis(500);
 /// Tells the open overlay to pick up the recording the hotkey started.
 const EVENT_VOICE: &str = "voice-start";
+/// The answer is on screen, but could not be read aloud.
+const EVENT_SPEECH_FAILED: &str = "speech-failed";
 
 struct Current {
     stop: Stop,
@@ -98,6 +100,24 @@ fn require_overlay(window: &WebviewWindow) -> Result<(), String> {
     }
 }
 
+pub fn speaks(app: &AppHandle) -> bool {
+    lock(&app.state::<AppState>().settings).assist_speak
+}
+
+/// Runs beside the answer, so the text is on screen before the sound is loaded.
+pub fn read_aloud(
+    app: &AppHandle,
+    speech: impl Future<Output = Result<(), String>> + Send + 'static,
+) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = speech.await {
+            log::warn!("assist answer: {e}");
+            let _ = app.emit_to(OVERLAY_WINDOW, EVENT_SPEECH_FAILED, e);
+        }
+    });
+}
+
 /// Records (or takes over what the hotkey recorded), asks HA and plays the answer if wanted.
 #[tauri::command]
 pub async fn ask_by_voice(
@@ -117,7 +137,7 @@ pub async fn ask_by_voice(
         c.cancel = Some(cancel);
         recording
     };
-    let speak = lock(&app.state::<AppState>().settings).assist_speak;
+    let speak = speaks(&app);
     let result = tokio::select! {
         result = run(&app, recording, conversation_id, speak, on_heard) => result,
         _ = cancelled => return Err("cancelled".into()),
@@ -145,15 +165,13 @@ async fn run(
         let _ = on_heard.send(text);
     };
     let reply = ask(client.base_url(), &token, question, heard).await?;
-    if let Some(url) = reply.speech {
-        let app = app.clone();
-        // The text is shown at once, not after the download.
-        tauri::async_runtime::spawn(async move {
-            if let Err(e) = super::commands::play_sound(&app, &url).await {
-                log::warn!("assist answer: {e}");
-            }
-        });
-    }
+    let player = app.clone();
+    read_aloud(app, async move {
+        match reply.speech? {
+            Some(url) => super::commands::play_sound(&player, &url).await,
+            None => Ok(()),
+        }
+    });
     Ok(reply.answer)
 }
 
@@ -177,6 +195,9 @@ pub fn set_assist_speak(
     enabled: bool,
 ) -> Result<(), String> {
     require_overlay(&window)?;
+    if !enabled {
+        crate::os::sound::stop();
+    }
     let mut s = lock(&state.settings);
     s.assist_speak = enabled;
     s.save(&state.settings_path)

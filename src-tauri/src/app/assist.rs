@@ -30,5 +30,12 @@ pub async fn ask_assist(
     };
     let body = body(text, language, conversation_id.as_deref());
     let result = client.webhook_within(&webhook_id, &body, TIMEOUT).await;
-    parse(&result.map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    let answer = parse(&result.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    if super::voice::speaks(&app) && !answer.text.is_empty() {
+        let (app, text) = (app.clone(), answer.text.clone());
+        super::voice::read_aloud(&app.clone(), async move {
+            super::commands::speak(&app, &text, None, None).await
+        });
+    }
+    Ok(answer)
 }

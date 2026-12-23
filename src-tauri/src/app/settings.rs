@@ -126,7 +126,7 @@ pub struct Settings {
     /// Talks to Assist: hold it, or press it once; empty = off.
     #[serde(default)]
     pub voice_hotkey: String,
-    /// Have HA speak the answer to a spoken question.
+    /// Have HA speak the answers of Assist.
     #[serde(default)]
     pub assist_speak: bool,
     /// The tray dashboard window; never created while off.

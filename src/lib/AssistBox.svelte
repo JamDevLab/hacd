@@ -1,8 +1,9 @@
 <script lang="ts">
   // Assist: type or speak a sentence, Home Assistant answers. The window forgets everything when it closes.
   import { Channel, invoke } from "@tauri-apps/api/core";
-  import { mdiMicrophone, mdiStop } from "@mdi/js";
-  import { tick, untrack } from "svelte";
+  import { mdiMicrophone, mdiStop, mdiVolumeHigh, mdiVolumeOff } from "@mdi/js";
+  import { onMount, tick, untrack } from "svelte";
+  import { listen } from "./events";
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
 
@@ -78,7 +79,16 @@
     if (voice > 0) untrack(talk);
   });
 
-  const setSpeak = () => invoke("set_assist_speak", { enabled: speak }).catch((e) => add({ mine: false, text: String(e), failed: true }));
+  // The answer itself is on screen already, only reading it aloud failed.
+  onMount(() => {
+    const unlisten = listen<string>("speech-failed", (e) => add({ mine: false, text: t.voiceSpeechFailed + e.payload, failed: true }));
+    return () => void unlisten.then((f) => f());
+  });
+
+  const toggleSpeak = () => {
+    speak = !speak;
+    invoke("set_assist_speak", { enabled: speak }).catch((e) => add({ mine: false, text: String(e), failed: true }));
+  };
 
   const keydown = (ev: KeyboardEvent) => ev.key === "Escape" && invoke("close_popup");
 </script>
@@ -92,6 +102,9 @@
     <button type="button" class:listening aria-pressed={listening} aria-label={listening ? t.voiceStop : t.voiceStart} title={listening ? t.voiceStop : t.voiceStart} disabled={talking && !listening} onclick={mic}>
       <Icon path={listening ? mdiStop : mdiMicrophone} />
     </button>
+    <button type="button" class="secondary" aria-pressed={speak} aria-label={t.voiceSpeak} title={speak ? t.voiceSpeakOn : t.voiceSpeakOff} onclick={toggleSpeak}>
+      <Icon path={speak ? mdiVolumeHigh : mdiVolumeOff} />
+    </button>
   </form>
   <div class="log" bind:this={log} role="log" aria-label={t.assist}>
     {#each lines as line}
@@ -99,10 +112,7 @@
     {/each}
     {#if listening}<p class="wait" role="status">{t.voiceListening}</p>{:else if busy || talking}<p class="wait">…</p>{/if}
   </div>
-  <footer>
-    <small>{t.assistFooter}</small>
-    <label class="check"><input type="checkbox" bind:checked={speak} onchange={setSpeak} />{t.voiceSpeak}</label>
-  </footer>
+  <footer><small>{t.assistFooter}</small></footer>
 </main>
 
 <style>
@@ -127,19 +137,12 @@
     height: 44px;
     padding: 0;
   }
+  [aria-pressed="true"].secondary {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
   .listening {
     background: var(--err);
-  }
-  footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-  footer label {
-    margin: 0;
-    flex-wrap: nowrap;
-    font-size: var(--font-sm);
   }
   form input {
     width: 100%;

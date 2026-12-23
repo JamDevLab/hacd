@@ -319,9 +319,10 @@ To speak, click the microphone in the window or set a hotkey for it (Hotkeys pag
 
 - Hold the hotkey while you talk and let go at the end, or press it once and just stop talking. Home Assistant notices the pause. A second press also ends the sentence. `Ctrl+Pause` only works by pressing it once.
 - Your preferred voice assistant in Home Assistant answers (Settings → Voice assistants), in the language set there. It needs a speech-to-text engine.
-- "Read answers to spoken questions aloud" in the window plays the answer on this PC. The voice assistant needs a text-to-speech engine for that.
 - The microphone is only open while the window shows "Listening …", for at most 30 seconds. The app sends the recording to your Home Assistant and stores nothing. What happens to it there depends on the engine: a cloud engine gets the recording. Closing the window discards the question.
 - The sensor "Microphone in use" also turns on while you talk to Assist.
+
+The speaker button next to the microphone has answers read aloud on this PC, to typed and spoken questions alike (off by default). Home Assistant makes the speech: for spoken questions with the voice of your voice assistant, for typed ones with the same engine as [Read a text aloud](#read-a-text-aloud). If that fails, the window shows the error. Clicking the button again also stops the speech.
 
 The app records the default microphone. On Linux this needs `parecord` (package `pulseaudio-utils`) or `arecord` (`alsa-utils`).
 

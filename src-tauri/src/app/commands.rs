@@ -191,7 +191,7 @@ pub(super) async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String>
 }
 
 /// Lets HA turn the text into speech and plays the result.
-async fn speak(
+pub(super) async fn speak(
     app: &AppHandle,
     text: &str,
     engine: Option<String>,

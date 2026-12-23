@@ -28,8 +28,8 @@ pub struct Question {
 #[derive(Debug, PartialEq)]
 pub struct Reply {
     pub answer: Answer,
-    /// Path or URL of the spoken answer.
-    pub speech: Option<String>,
+    /// Path or URL of the spoken answer, or why there is none.
+    pub speech: Result<Option<String>, String>,
 }
 
 fn run_message(q: &Question) -> String {
@@ -80,7 +80,7 @@ async fn session(
     let mut handler: Option<u8> = None;
     let mut listening = true;
     let mut any_audio = false;
-    let (mut answer, mut speech) = (None, None);
+    let (mut answer, mut speech) = (None, Ok(None));
     loop {
         tokio::select! {
             chunk = q.audio.recv(), if listening && handler.is_some() => {
@@ -127,13 +127,13 @@ async fn session(
                             answer = Some(parse(&data["intent_output"]).map_err(|e| e.to_string())?);
                         }
                         "tts-end" => {
-                            speech = data["tts_output"]["url"].as_str().map(String::from);
+                            speech = Ok(data["tts_output"]["url"].as_str().map(String::from));
                         }
                         // The action may have run although speaking failed.
                         "error" if answer.is_none() => {
                             return Err(error(&data["code"], &data["message"]));
                         }
-                        "error" => log::warn!("assist: {}", error(&data["code"], &data["message"])),
+                        "error" => speech = Err(error(&data["code"], &data["message"])),
                         "run-end" => {
                             let answer = answer.ok_or("Home Assistant gave no answer")?;
                             return Ok(Reply { answer, speech });
@@ -243,7 +243,7 @@ mod tests {
         assert_eq!(*heard.lock().unwrap(), "Licht an");
         assert_eq!(reply.answer.text, "Eingeschaltet");
         assert_eq!(reply.answer.conversation_id.as_deref(), Some("c2"));
-        assert_eq!(reply.speech.as_deref(), Some("/api/tts_proxy/x.mp3"));
+        assert_eq!(reply.speech, Ok(Some("/api/tts_proxy/x.mp3".into())));
     }
 
     #[tokio::test]
@@ -271,7 +271,7 @@ mod tests {
             ..question(vec![], false)
         };
         let reply = ask(&url, "tok", q, |_| {}).await.unwrap();
-        assert_eq!(reply.speech, None);
+        assert_eq!(reply.speech, Ok(None));
         assert!(tx.is_closed(), "the recorder sees that nobody listens");
     }
 
@@ -302,6 +302,25 @@ mod tests {
         let q = question(vec![vec![0, 0]], false);
         let e = ask(&url, "tok", q, |_| {}).await;
         assert!(e.unwrap_err().starts_with("stt-no-text-recognized: "));
+    }
+
+    #[tokio::test]
+    async fn failed_speech_keeps_the_answer() {
+        let url = fake_ha(|mut ws| async move {
+            accept(&mut ws).await;
+            start(&mut ws).await;
+            frame(&mut ws).await;
+            event(&mut ws, "intent-end", intent_output()).await;
+            let e = json!({"code": "tts-failed", "message": "Engine down"});
+            event(&mut ws, "error", e).await;
+            event(&mut ws, "run-end", Value::Null).await;
+            while let Some(Ok(_)) = ws.next().await {}
+        })
+        .await;
+        let q = question(vec![vec![0, 0]], true);
+        let reply = ask(&url, "tok", q, |_| {}).await.unwrap();
+        assert_eq!(reply.answer.text, "Eingeschaltet");
+        assert_eq!(reply.speech, Err("tts-failed: Engine down".into()));
     }
 
     #[tokio::test]

@@ -319,9 +319,10 @@ Zum Sprechen klickst du im Fenster auf das Mikrofon oder legst einen Hotkey daf�
 
 - Halte den Hotkey gedrückt, solange du redest, und lass ihn am Ende los. Oder drücke ihn einmal und hör am Ende einfach auf zu reden, Home Assistant erkennt die Pause. Ein zweiter Druck beendet den Satz ebenfalls. `Strg+Pause` funktioniert nur mit einmal Drücken.
 - Es antwortet dein bevorzugter Sprachassistent in Home Assistant (Einstellungen → Sprachassistenten) in der dort eingestellten Sprache. Er braucht eine Spracherkennung (Speech-to-Text).
-- „Antworten auf gesprochene Fragen vorlesen“ im Fenster spielt die Antwort an diesem PC ab. Dafür braucht der Sprachassistent eine Sprachausgabe (Text-to-Speech).
 - Das Mikrofon ist nur offen, solange im Fenster „Ich höre zu …“ steht, höchstens 30 Sekunden. Die App schickt die Aufnahme an dein Home Assistant und speichert nichts. Was dort damit passiert, hängt von der Spracherkennung ab: Ein Cloud-Dienst bekommt die Aufnahme. Schließt du das Fenster, wird die Frage verworfen.
 - Der Sensor „Mikrofon in Benutzung“ geht auch an, während du mit Assist sprichst.
+
+Der Lautsprecher-Knopf neben dem Mikrofon lässt Antworten an diesem PC vorlesen, bei getippten und gesprochenen Fragen (standardmäßig aus). Die Sprache erzeugt Home Assistant: bei gesprochenen Fragen mit der Stimme deines Sprachassistenten, bei getippten mit derselben Sprachausgabe wie bei [Text vorlesen](#text-vorlesen). Klappt das nicht, steht der Fehler im Fenster. Ein weiterer Klick auf den Knopf stoppt auch das Vorlesen.
 
 Die App nimmt das Standard-Mikrofon auf. Unter Linux braucht sie dafür `parecord` (Paket `pulseaudio-utils`) oder `arecord` (`alsa-utils`).
 
