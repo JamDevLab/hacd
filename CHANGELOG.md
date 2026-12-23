@@ -24,6 +24,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- Windows: the start menu entry is now called "HA Companion Desktop (hacd)", so the search also finds it by "hacd".
+- Hotkeys: quick presses in a row each switch the entity. Before, the app dropped presses within half a second, and Home Assistant ran a second toggle with the old state until the device had answered.
 - Hotkeys: Ctrl+Pause works on Windows. While you record a key, all hotkeys are off, so a key that is already in use can be recorded too.
 - Linux: "Microphone in use" now also works with Bluetooth headsets (needs `pactl`).
 - Windows: "Microphone in use" and "Camera in use" could stay off during a call, for example in Discord. The app now asks Windows directly whether an input device is recording or a camera is streaming. The registry is only used when Windows does not answer.

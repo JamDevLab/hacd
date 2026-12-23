@@ -126,6 +126,10 @@ impl Entities {
         self.0.clear();
     }
 
+    pub fn state(&self, entity_id: &str) -> Option<String> {
+        self.0.get(entity_id).map(|e| e.state.clone())
+    }
+
     /// All entities, sorted by name (case-insensitive).
     pub fn list(&self) -> Vec<Entity> {
         let mut all: Vec<Entity> = self.0.values().cloned().collect();

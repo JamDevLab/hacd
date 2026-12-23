@@ -89,9 +89,10 @@ impl PushChannel {
         status: &impl Fn(PushStatus),
     ) -> SessionEnd {
         let url = ws::websocket_url(&self.base_url);
+        // `true` turns Nagle off: it would hold back a second small command until the first is acknowledged.
         let stream = match timeout(
             CONNECT_TIMEOUT,
-            tokio_tungstenite::connect_async_with_config(url.as_str(), Some(ws_config()), false),
+            tokio_tungstenite::connect_async_with_config(url.as_str(), Some(ws_config()), true),
         )
         .await
         {

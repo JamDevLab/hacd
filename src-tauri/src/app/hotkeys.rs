@@ -19,8 +19,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-/// Holding a key makes the OS repeat the press; one toggle per this window is enough.
-const DEBOUNCE: Duration = Duration::from_millis(500);
+/// X11 repeats the press while a key is held. Repeats come faster than this, separate presses do not.
+const REPEAT_GAP: Duration = Duration::from_millis(100);
 
 /// Ctrl+Pause hotkeys on Windows; the plugin holds all others.
 static BREAK_KEYS: Mutex<Vec<BreakHotkey>> = Mutex::new(Vec::new());
@@ -83,12 +83,10 @@ fn bind(
     let shortcut: Shortcut = keys.parse().map_err(|_| "invalid keys".to_string())?;
     let last = Mutex::new(None::<Instant>);
     let press = move |app: &AppHandle| {
-        let mut last = lock(&last);
-        if last.is_some_and(|t| t.elapsed() < DEBOUNCE) {
-            return;
+        let previous = lock(&last).replace(Instant::now());
+        if previous.is_none_or(|t| t.elapsed() >= REPEAT_GAP) {
+            on_press(app);
         }
-        *last = Some(Instant::now());
-        on_press(app);
     };
     if let Some(extra) = ctrl_pause(&shortcut).filter(|_| break_key::NEEDED) {
         let app = app.clone();

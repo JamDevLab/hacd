@@ -305,7 +305,7 @@ Search page: the entity filter hides single entities ("Hide these entities") or 
 
 ## Hotkeys
 
-In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. Single keys and `F13`-`F24` work without a modifier. While you record a key, all hotkeys are off, so you can also press one that is already in use, for example to swap two. If a call fails, a short notification shows the error.
+In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. For light, switch, fan and input_boolean the app sends `turn_on` or `turn_off` instead of `toggle` when the state is known, so quick presses in a row work. Single keys and `F13`-`F24` work without a modifier. While you record a key, all hotkeys are off, so you can also press one that is already in use, for example to swap two. If a call fails, a short notification shows the error.
 
 On Linux, global hotkeys work on X11 only, not on Wayland.
 
