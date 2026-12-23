@@ -18,6 +18,7 @@ pub mod gpu;
 pub mod gpu_counters;
 pub mod hardware;
 pub mod idle;
+pub mod key_layout;
 pub mod locale;
 pub mod media;
 #[cfg(windows)]

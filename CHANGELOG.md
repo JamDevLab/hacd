@@ -31,6 +31,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Entity picker: long names and entity ids wrap instead of running into each other.
 - Hotkeys: quick presses in a row each switch the entity. Before, the app dropped presses within half a second, and Home Assistant ran a second toggle with the old state until the device had answered.
 - Hotkeys: Ctrl+Pause works on Windows. While you record a key, all hotkeys are off, so a key that is already in use can be recorded too.
+- Hotkeys on Windows: keys such as `#`, `ü` or `-` and the swapped Y and Z work on German and other non-US keyboards, and the page shows the character printed on the key.
 - Linux: "Microphone in use" now also works with Bluetooth headsets (needs `pactl`).
 - Windows: "Microphone in use" and "Camera in use" could stay off during a call, for example in Discord. The app now asks Windows directly whether an input device is recording or a camera is streaming. The registry is only used when Windows does not answer.
 

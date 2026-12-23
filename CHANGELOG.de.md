@@ -31,6 +31,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Entitätsauswahl: Lange Namen und Entitäts-IDs werden umbrochen und laufen nicht mehr ineinander.
 - Hotkeys: Mehrere schnelle Tastendrücke hintereinander schalten jetzt jedes Mal um. Bisher verwarf die App Drücke innerhalb einer halben Sekunde, und Home Assistant rechnete beim zweiten Umschalten mit dem alten Zustand, bis das Gerät geantwortet hatte.
 - Hotkeys: Strg+Pause funktioniert unter Windows. Während du eine Taste aufnimmst, sind alle Hotkeys aus. So lässt sich auch eine bereits belegte Taste aufnehmen.
+- Hotkeys unter Windows: Tasten wie `#`, `ü` oder `-` und die vertauschten Y und Z funktionieren auf deutschen und anderen Tastaturen ohne US-Belegung. Die Seite zeigt das Zeichen, das auf der Taste steht.
 - Linux: „Mikrofon in Benutzung“ funktioniert jetzt auch mit Bluetooth-Headsets (braucht `pactl`).
 - Windows: „Mikrofon in Benutzung“ und „Kamera in Benutzung“ konnten während eines Anrufs aus bleiben, zum Beispiel in Discord. Die App fragt Windows jetzt direkt, ob ein Eingabegerät aufnimmt oder eine Kamera läuft. Die Registry nutzt sie nur noch, wenn Windows nicht antwortet.
 

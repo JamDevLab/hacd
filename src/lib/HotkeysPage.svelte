@@ -31,11 +31,23 @@
 
   const loadEntities = () => invoke<Entity[]>("get_entities").then((e) => (entities = e));
 
+  /** Key position -> character on this keyboard (`Backslash` -> "#"). WebKitGTK does not know it. */
+  let layout = $state.raw<Map<string, string>>(new Map());
+  type LayoutApi = { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } };
+  (navigator as LayoutApi).keyboard?.getLayoutMap().then((m) => (layout = m), () => {});
+
+  function keyName(code: string): string {
+    const char = layout.get(code);
+    // "ß" in capitals would be "SS".
+    if (char) return char.toUpperCase().length === 1 ? char.toUpperCase() : char;
+    return code.replace(/^(?:Key|Digit)(.)$/, "$1");
+  }
+
   /** `Ctrl+Alt+KeyL` -> "Strg+Alt+L" for display. The stored string stays in the plugin's format. */
   function pretty(keys: string): string {
     return keys
       .split("+")
-      .map((k) => t.modifierNames[k] ?? k.replace(/^(?:Key|Digit)(.)$/, "$1"))
+      .map((k) => t.modifierNames[k] ?? keyName(k))
       .join("+");
   }
 

@@ -12,6 +12,7 @@ use crate::ha::entities::{Entity, toggle_service};
 use crate::ha::link::HaLink;
 use crate::ha::push::Notification;
 use crate::os::break_key::{self, BreakHotkey};
+use crate::os::key_layout::registered_as;
 use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -95,14 +96,18 @@ fn bind(
         lock(&BREAK_KEYS).push(key);
         return Ok(());
     }
+    let key = registered_as(shortcut.key).ok_or("not available on this keyboard layout")?;
     app.global_shortcut()
-        .on_shortcut(shortcut, move |app, _, event| {
-            if event.state == ShortcutState::Pressed {
-                press(app);
-            } else {
-                on_release();
-            }
-        })
+        .on_shortcut(
+            Shortcut::new(Some(shortcut.mods), key),
+            move |app, _, event| {
+                if event.state == ShortcutState::Pressed {
+                    press(app);
+                } else {
+                    on_release();
+                }
+            },
+        )
         .map_err(|e| e.to_string())
 }
 
@@ -205,7 +210,8 @@ pub fn get_entities(state: State<'_, AppState>) -> Vec<Entity> {
 /// The recorder asks before taking a key: some (e.g. `IntlBackslash`, the <> key) cannot be global hotkeys.
 #[tauri::command]
 pub fn hotkey_supported(keys: String) -> bool {
-    keys.parse::<Shortcut>().is_ok()
+    keys.parse::<Shortcut>()
+        .is_ok_and(|s| registered_as(s.key).is_some())
 }
 
 /// Off while the page records a key: the OS would swallow a key that is already a hotkey.
