@@ -325,6 +325,14 @@ Optional (Einstellungen, Seite „Dashboard“, standardmäßig aus): ein Fenste
 - Ressourcen: Ausgeblendet ist die Seite pausiert (Windows: WebView2 suspendiert mit niedrigem Speicherziel; Linux: nur ausgeblendet). Nach 30 Minuten ausgeblendet wird sie ganz geschlossen und beim nächsten Öffnen neu geladen, außer „Dashboard im Hintergrund geladen halten“ ist an (öffnet schneller, braucht mehr Speicher). Die Fenstergröße wird gemerkt.
 - Fensterstil: siehe „Popups verschieben und skalieren“ unten. Standardmäßig gibt es keine Titelleiste und die Größe lässt sich nicht ändern.
 
+## Werte im Tray
+
+Seite Tray, „Werte im Tray“: Bis zu drei Sensoren aus Home Assistant stehen als Zahl neben der Uhr, zum Beispiel die PV-Leistung oder eine Temperatur. Jeder bekommt ein eigenes Symbol, die Hintergrundfarbe wählst du selbst. Möglich sind Entitäten vom Typ `sensor`, `number` und `input_number`.
+
+Auf ein Symbol passen etwa drei Zeichen. Die App kürzt die Zahl deshalb: Aus 21.53 wird 22, aus 4235 wird 4.2 (Tausend). Ein Strich heißt, dass es keine Zahl gibt, zum Beispiel weil der Sensor nicht verfügbar ist. Zeigst du mit der Maus auf das Symbol, siehst du Name, genauen Wert und Einheit. Ein Klick öffnet den Schnellzugriff.
+
+Windows 11 versteckt neue Symbole zuerst hinter dem Pfeil in der Taskleiste. Zieh sie einmal heraus. Unter Linux zeigen viele Desktops keinen Hinweistext, und ein Klick öffnet das Tray-Menü.
+
 ## Tray-Menü
 
 Seite Tray, „Tray-Menü“: Haken weg blendet einen Eintrag im Rechtsklick-Menü aus, die Pfeile verschieben ihn. „Einstellungen“ lässt sich nicht ausblenden, damit du immer zurück in die App kommst. „Standard wiederherstellen“ holt alle Einträge in der ursprünglichen Reihenfolge zurück. Die Änderung gilt sofort.

@@ -117,6 +117,7 @@ pub fn disconnect(window: tauri::WebviewWindow, app: AppHandle) -> Result<(), St
     }
     *lock(&state.conn) = None;
     state.link.reset();
+    super::tray_values::refresh(&app);
     update_status(&app, |s| {
         s.sensors = Part::Off;
         s.push = Part::Off;

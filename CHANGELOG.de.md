@@ -8,6 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
+- Werte im Tray: bis zu drei Sensoren aus Home Assistant als Zahl, jeder mit eigenem Symbol und eigener Farbe.
 - PC-Befehl `command_monitor_on` weckt die Bildschirme (Windows), und der Sensor „Monitor an“ zeigt, ob ein Bildschirm an ist. Der Sensor ist standardmäßig aus.
 - Sensoren für weitere Laufwerke, Netzwerkadapter und laufende Programme und Windows-Dienste, bis zu 10 je Art.
 - Windows-Sensoren für ausstehende Updates, einen nötigen Neustart und Druckaufträge. Standardmäßig aus.

@@ -1,9 +1,11 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
-  import { mdiArrowDown, mdiArrowUp } from "@mdi/js";
+  import { mdiArrowDown, mdiArrowUp, mdiDeleteOutline, mdiPlus } from "@mdi/js";
+  import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
-  import type { Info, TrayClick, TrayIconStyle } from "./types";
+  import type { Entity, Info, TrayClick, TrayIconStyle } from "./types";
+  import { guardUnsaved } from "./unsaved.svelte";
 
   let { info }: { info: Info } = $props();
 
@@ -16,6 +18,13 @@
   // Mirrors `EntryView` (app/tray_menu.rs). Rust owns labels, order rules and the locked entry.
   type Entry = { id: string; on: boolean; label: string; locked: boolean };
   let menu = $state<Entry[]>([]);
+  // Mirrors `TrayValue` (tray_value.rs).
+  type TrayValue = { entity_id: string; color: string };
+  const COLORS = ["#03669c", "#b3261e", "#2e7d32"];
+  let values = $state<TrayValue[]>([]);
+  let entities = $state<Entity[]>([]);
+  let valuesSaved = $state(false);
+  let valuesError = $state("");
   const failed = (e: unknown) => void (error = String(e));
   invoke<Entry[]>("get_tray_menu").then((m) => (menu = m), failed);
 
@@ -25,6 +34,27 @@
       menu = m;
       error = "";
     }, failed);
+
+  const guard = guardUnsaved(() => values, saveValues);
+  invoke<TrayValue[]>("get_tray_values").then((v) => {
+    values = v;
+    guard.mark();
+  }, failed);
+  invoke<Entity[]>("get_tray_value_entities").then((e) => (entities = e), failed);
+
+  async function saveValues() {
+    valuesError = "";
+    valuesSaved = false;
+    try {
+      await invoke("set_tray_values", { values });
+      guard.mark();
+      valuesSaved = true;
+      return true;
+    } catch (e) {
+      valuesError = String(e);
+      return false;
+    }
+  }
 
   function move(i: number, by: number) {
     const next = [...menu];
@@ -55,6 +85,24 @@
 </section>
 
 <section class="card">
+  <h2>{t.trayValues}</h2>
+  <p class="hint">{t.trayValuesHint}</p>
+  {#each values as value, i}
+    <div class="value">
+      <input type="color" bind:value={value.color} aria-label={`${t.trayValueColor} ${i + 1}`} title={t.trayValueColor} />
+      <EntityPicker bind:value={value.entity_id} {entities} label={`${t.trayValues} ${i + 1}`} />
+      <button type="button" class="secondary mini" aria-label={t.trayValueRemove(i + 1)} title={t.trayValueRemove(i + 1)} onclick={() => values.splice(i, 1)}><Icon path={mdiDeleteOutline} /></button>
+    </div>
+  {/each}
+  <div class="actions">
+    <button type="button" class="secondary add" disabled={values.length >= COLORS.length} onclick={() => values.push({ entity_id: "", color: COLORS[values.length] })}><Icon path={mdiPlus} />{t.trayValueAdd}</button>
+    <button type="button" onclick={saveValues}>{t.save}</button>
+  </div>
+  {#if valuesError}<p class="error-text" role="alert">{valuesError}</p>{/if}
+  {#if valuesSaved}<p class="hint" role="status">{t.saved}</p>{/if}
+</section>
+
+<section class="card">
   <h2>{t.trayMenu}</h2>
   <p class="hint">{t.trayMenuHint}</p>
   <ul>
@@ -73,6 +121,24 @@
 </section>
 
 <style>
+  .value {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  input[type="color"] {
+    width: 40px;
+    height: 32px;
+    padding: 2px;
+  }
+  .actions,
+  .add {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
   ul {
     list-style: none;
     margin: 0 0 var(--space-3);

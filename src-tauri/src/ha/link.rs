@@ -37,6 +37,10 @@ impl HaLink {
         lock(&self.entities).list()
     }
 
+    pub fn entity(&self, entity_id: &str) -> Option<Entity> {
+        lock(&self.entities).get(entity_id)
+    }
+
     /// Waits for HA's answer to a checked call. Errors at once when there is no live connection.
     pub async fn call_service(&self, request: ServiceRequest) -> Result<(), String> {
         let request = self.explicit_toggle(request);

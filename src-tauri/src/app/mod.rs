@@ -28,6 +28,7 @@ mod status;
 mod toast;
 mod tray;
 mod tray_menu;
+mod tray_values;
 mod ui_commands;
 mod updater;
 mod util;
@@ -167,6 +168,9 @@ pub fn run() {
             ui_commands::set_tray_icon,
             tray_menu::get_tray_menu,
             tray_menu::set_tray_menu,
+            tray_values::get_tray_values,
+            tray_values::get_tray_value_entities,
+            tray_values::set_tray_values,
             ui_commands::set_autostart,
             updater::check_for_updates,
             updater::get_pending_update,
@@ -259,6 +263,7 @@ pub fn run() {
                 notifications: Mutex::new(history::Ring::new(50)),
             });
 
+            tray_values::refresh(app.handle());
             if let Err(e) = hotkeys::apply(
                 app.handle(),
                 &settings.hotkeys,

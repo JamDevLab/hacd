@@ -10,5 +10,6 @@ pub mod os;
 pub mod panel;
 pub mod sensors;
 pub(crate) mod sync;
+pub(crate) mod tray_value;
 
 pub use app::run;

@@ -70,6 +70,16 @@ pub trait SystemInfo: Send {
     fn read(&mut self) -> SystemReading;
 }
 
+/// Edge of a tray icon in pixels. Windows shows 16 px times the display scale and blurs other sizes; Linux panels
+/// scale down themselves.
+pub fn tray_icon_px(scale: f64) -> u32 {
+    if cfg!(windows) {
+        (16.0 * scale).round().clamp(16.0, 64.0) as u32
+    } else {
+        64
+    }
+}
+
 pub fn os_name() -> String {
     sysinfo::System::name().unwrap_or_else(|_| std::env::consts::OS.to_string())
 }

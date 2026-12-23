@@ -42,6 +42,7 @@ fn parse(text: &str) -> Result<Settings, String> {
     actions::validate_allowlist(&s.custom_commands)?;
     script::check_all(&s.script_sensors)?;
     s.extra_sensors.check()?;
+    crate::tray_value::check(&s.tray_values)?;
     if !SENSOR_INTERVAL_RANGE.contains(&s.sensor_interval_secs)
         || !FAST_INTERVAL_RANGE.contains(&s.sensor_fast_interval_secs)
     {

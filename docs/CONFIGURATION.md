@@ -325,6 +325,14 @@ Optional (Settings, "Dashboard" page, off by default): a window at the tray icon
 - Resources: while hidden the page is paused (Windows: WebView2 suspended with low memory target; Linux: only hidden). After 30 minutes hidden it is closed completely and loads again on the next open, unless "Keep the dashboard loaded in the background" is on (faster opening, more memory). The window size is remembered.
 - Window style: see "Moving and resizing popups" below. By default there is no title bar and the window cannot be resized.
 
+## Values in the tray
+
+Tray page, "Values in the tray": up to three sensors from Home Assistant appear as numbers next to the clock, for example the solar power or a temperature. Each gets its own icon with a background color you choose. `sensor`, `number` and `input_number` entities work.
+
+An icon has room for about three characters. The app therefore shortens the number: 21.53 becomes 22, and 4235 becomes 4.2 (thousands). A dash means that there is no number, for example because the sensor is unavailable. Point at the icon to see the name, the exact value and the unit. A click opens the quick panel.
+
+Windows 11 hides new icons behind the arrow in the taskbar at first. Drag them out once. On Linux many desktops show no tooltip, and a click opens the tray menu.
+
 ## Tray menu
 
 Tray page, "Tray menu": untick an entry to hide it in the right-click menu, move it with the arrows. "Settings" cannot be hidden, so you always get back into the app. "Restore default" brings back all entries in the original order. The change applies at once.

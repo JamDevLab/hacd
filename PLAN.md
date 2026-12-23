@@ -67,6 +67,7 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Commands:** default microphone, volume of a single program.
 - **Quick panel:** card that starts an own program without Home Assistant.
 - **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
+- **Tray:** up to three live values as number icons.
 - **Onboarding:** asks which functions the user wants.
 
 Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, update/restart/print/service sensors with Defender on, Wake-on-LAN). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.

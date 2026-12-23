@@ -56,6 +56,7 @@
 
 <style>
   .entity {
+    min-width: 0;
     position: relative;
     display: flex;
     align-items: center;

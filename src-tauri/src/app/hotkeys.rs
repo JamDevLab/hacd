@@ -7,7 +7,7 @@
 use super::overlay::Mode;
 use super::settings::Hotkey;
 use super::util::{lock, require_main};
-use super::{AppState, notifications, overlay, windows};
+use super::{AppState, notifications, overlay, tray_values, windows};
 use crate::ha::entities::{Entity, toggle_service};
 use crate::ha::link::HaLink;
 use crate::ha::push::Notification;
@@ -176,6 +176,7 @@ pub async fn entities_feed(app: AppHandle, link: HaLink) {
     loop {
         link.changed.notified().await;
         windows::emit_ui(&app, super::EVENT_ENTITIES, ());
+        tray_values::refresh(&app);
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
 }

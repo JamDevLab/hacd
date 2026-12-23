@@ -162,6 +162,9 @@ pub struct Settings {
     /// Order and visibility of the tray menu; empty = default.
     #[serde(default)]
     pub tray_menu: Vec<TrayEntry>,
+    /// Extra tray icons that show a sensor value.
+    #[serde(default)]
+    pub tray_values: Vec<crate::tray_value::TrayValue>,
     /// Which sensors are sent; the first three are on by default, all others off.
     #[serde(default)]
     pub sensors: SensorToggles,
@@ -391,6 +394,10 @@ mod tests {
             tray_menu: vec![TrayEntry {
                 id: "quit".into(),
                 on: false,
+            }],
+            tray_values: vec![crate::tray_value::TrayValue {
+                entity_id: "sensor.pv".into(),
+                color: "#03669c".into(),
             }],
             sensors: {
                 let mut t = SensorToggles::default();
