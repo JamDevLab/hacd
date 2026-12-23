@@ -46,8 +46,7 @@
           <!-- mousedown would blur the input before the click lands -->
           <button type="button" class="pick" onmousedown={(e) => e.preventDefault()} onclick={() => pick(m.entity_id)}>
             <Icon path={domainIcon(m.domain)} />
-            <span>{m.name}</span>
-            <small>{m.entity_id} · {stateLabel(m.state)}</small>
+            <span class="text">{m.name}<small>{stateLabel(m.state)} · {m.entity_id}</small></span>
           </button>
         </li>
       {/each}
@@ -87,6 +86,8 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
+    height: auto;
+    padding: var(--space-1) var(--space-2);
     background: transparent;
     color: var(--fg);
     font-weight: 400;
@@ -95,7 +96,13 @@
   .pick:hover {
     background: var(--bg);
   }
-  .pick small {
-    margin-left: auto;
+  /* Wraps instead of cutting off: long ids often differ only at the end. */
+  .text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .text small {
+    display: block;
   }
 </style>
