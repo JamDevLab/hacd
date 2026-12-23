@@ -6,6 +6,7 @@ pub mod audio;
 pub mod audio_devices;
 pub mod awake;
 pub mod battery;
+pub mod break_key;
 #[cfg(windows)]
 mod camera;
 pub mod capture;

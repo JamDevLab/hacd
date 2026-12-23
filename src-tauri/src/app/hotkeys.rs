@@ -11,14 +11,31 @@ use super::{AppState, notifications, overlay, windows};
 use crate::ha::entities::{Entity, toggle_service};
 use crate::ha::link::HaLink;
 use crate::ha::push::Notification;
+use crate::os::break_key::{self, BreakHotkey};
 use std::collections::HashSet;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 /// Holding a key makes the OS repeat the press; one toggle per this window is enough.
 const DEBOUNCE: Duration = Duration::from_millis(500);
+
+/// Ctrl+Pause hotkeys on Windows; the plugin holds all others.
+static BREAK_KEYS: Mutex<Vec<BreakHotkey>> = Mutex::new(Vec::new());
+
+/// True while the Hotkeys page records a key.
+static SUSPENDED: AtomicBool = AtomicBool::new(false);
+
+/// Modifiers besides Ctrl if this is Ctrl+Pause, which Windows reports as a key of its own.
+fn ctrl_pause(s: &Shortcut) -> Option<break_key::Extra> {
+    (s.key == Code::Pause && s.mods.contains(Modifiers::CONTROL)).then(|| break_key::Extra {
+        alt: s.mods.contains(Modifiers::ALT),
+        shift: s.mods.contains(Modifiers::SHIFT),
+        win: s.mods.contains(Modifiers::SUPER),
+    })
+}
 
 /// Every `keys` must parse, be unique (also against the search and Assist keys) and point at a
 /// supported entity domain. An empty search or Assist key means off.
@@ -65,19 +82,45 @@ fn bind(
 ) -> Result<(), String> {
     let shortcut: Shortcut = keys.parse().map_err(|_| "invalid keys".to_string())?;
     let last = Mutex::new(None::<Instant>);
+    let press = move |app: &AppHandle| {
+        let mut last = lock(&last);
+        if last.is_some_and(|t| t.elapsed() < DEBOUNCE) {
+            return;
+        }
+        *last = Some(Instant::now());
+        on_press(app);
+    };
+    if let Some(extra) = ctrl_pause(&shortcut).filter(|_| break_key::NEEDED) {
+        let app = app.clone();
+        let key = BreakHotkey::register(extra, move || press(&app)).map_err(|e| e.to_string())?;
+        lock(&BREAK_KEYS).push(key);
+        return Ok(());
+    }
     app.global_shortcut()
         .on_shortcut(shortcut, move |app, _, event| {
-            if event.state != ShortcutState::Pressed {
-                return;
+            if event.state == ShortcutState::Pressed {
+                press(app);
             }
-            let mut last = lock(&last);
-            if last.is_some_and(|t| t.elapsed() < DEBOUNCE) {
-                return;
-            }
-            *last = Some(Instant::now());
-            on_press(app);
         })
         .map_err(|e| e.to_string())
+}
+
+fn unregister_all(app: &AppHandle) -> Result<(), String> {
+    lock(&BREAK_KEYS).clear();
+    app.global_shortcut()
+        .unregister_all()
+        .map_err(|e| e.to_string())
+}
+
+/// Turns the saved hotkeys back on after recording; does nothing if they are on.
+pub fn resume(app: &AppHandle) {
+    if !SUSPENDED.swap(false, Ordering::SeqCst) {
+        return;
+    }
+    let s = lock(&app.state::<AppState>().settings).clone();
+    if let Err(e) = apply(app, &s.hotkeys, &s.overlay_hotkey, &s.assist_hotkey) {
+        log::warn!("hotkeys: {e}");
+    }
 }
 
 /// Replaces all registered hotkeys with the configured ones. Unparseable entries are skipped.
@@ -87,9 +130,7 @@ pub fn apply(
     overlay: &str,
     assist: &str,
 ) -> Result<(), String> {
-    app.global_shortcut()
-        .unregister_all()
-        .map_err(|e| e.to_string())?;
+    unregister_all(app)?;
     let mut failed = Vec::new();
     for (keys, mode) in [(overlay, Mode::Search), (assist, Mode::Assist)] {
         if !keys.is_empty()
@@ -156,6 +197,22 @@ pub fn get_entities(state: State<'_, AppState>) -> Vec<Entity> {
 #[tauri::command]
 pub fn hotkey_supported(keys: String) -> bool {
     keys.parse::<Shortcut>().is_ok()
+}
+
+/// Off while the page records a key: the OS would swallow a key that is already a hotkey.
+#[tauri::command]
+pub fn suspend_hotkeys(
+    app: AppHandle,
+    window: tauri::WebviewWindow,
+    suspended: bool,
+) -> Result<(), String> {
+    require_main(&window)?;
+    if !suspended {
+        resume(&app);
+        return Ok(());
+    }
+    SUSPENDED.store(true, Ordering::SeqCst);
+    unregister_all(&app)
 }
 
 #[tauri::command]
@@ -230,6 +287,16 @@ mod tests {
         }
         let pause: Shortcut = "Pause".parse().unwrap();
         assert_eq!(pause.mods, Default::default(), "Pause needs no modifier");
+    }
+
+    #[test]
+    fn only_ctrl_with_pause_is_the_break_key() {
+        let extra = |keys: &str| ctrl_pause(&keys.parse().unwrap());
+        assert!(extra("Ctrl+Pause").is_some_and(|e| !e.alt && !e.shift && !e.win));
+        assert!(extra("Ctrl+Shift+Super+Pause").is_some_and(|e| !e.alt && e.shift && e.win));
+        for keys in ["Pause", "Shift+Pause", "Alt+Pause", "Ctrl+KeyL"] {
+            assert!(extra(keys).is_none(), "{keys}");
+        }
     }
 
     #[test]

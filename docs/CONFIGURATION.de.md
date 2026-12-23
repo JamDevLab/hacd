@@ -305,7 +305,7 @@ Auf der Seite Suche kannst du mit dem Entitätsfilter einzelne Entitäten ausble
 
 ## Hotkeys
 
-Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
+Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Während du eine Taste aufnimmst, sind alle Hotkeys aus. So kannst du auch eine bereits belegte Taste drücken, etwa um zwei zu tauschen. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
 
 Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
 

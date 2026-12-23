@@ -186,6 +186,7 @@ pub fn run() {
             hotkeys::get_overlay_hotkeys,
             assist::ask_assist,
             hotkeys::set_hotkeys,
+            hotkeys::suspend_hotkeys,
             popup_geometry::get_popup_styles,
             popup_geometry::set_popup_style,
             popup_geometry::reset_popup_geometry,
@@ -296,6 +297,9 @@ pub fn run() {
             windows::on_popup_event(window, event);
             popup_geometry::on_event(window, event);
             dashboard::on_event(window, event);
+            if matches!(event, tauri::WindowEvent::Destroyed) && window.label() == MAIN_WINDOW {
+                hotkeys::resume(window.app_handle());
+            }
             // Popups are only hidden; the main, toast and dashboard windows really close.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window.label() != MAIN_WINDOW

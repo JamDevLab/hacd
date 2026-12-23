@@ -24,6 +24,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Fixed
 
+- Hotkeys: Ctrl+Pause works on Windows. While you record a key, all hotkeys are off, so a key that is already in use can be recorded too.
 - Linux: "Microphone in use" now also works with Bluetooth headsets (needs `pactl`).
 - Windows: "Microphone in use" and "Camera in use" could stay off during a call, for example in Discord. The app now asks Windows directly whether an input device is recording or a camera is streaming. The registry is only used when Windows does not answer.
 

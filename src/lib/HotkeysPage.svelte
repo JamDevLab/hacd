@@ -22,6 +22,9 @@
   ];
   /** Row index being recorded; negative for the overlays (-1 search, -2 Assist). */
   let recording = $state<number | null>(null);
+  /** The recorded key is still down. Its repeats would trigger the hotkey if it came back on now. */
+  let held = $state(false);
+  const suspended = $derived(recording !== null || held);
   let error = $state("");
   let saved = $state(false);
 
@@ -35,6 +38,18 @@
       .join("+");
   }
 
+  // The OS keeps a registered hotkey to itself, so the page could not record one that is already in use.
+  $effect(() => {
+    if (!suspended) return;
+    invoke("suspend_hotkeys", { suspended: true });
+    return () => void invoke("suspend_hotkeys", { suspended: false });
+  });
+
+  function stopRecording() {
+    recording = null;
+    held = false;
+  }
+
   function record(e: KeyboardEvent) {
     if (recording === null) return;
     e.preventDefault();
@@ -46,8 +61,10 @@
     // Wait for the real key; a lone modifier is not a hotkey.
     if (/^(Control|Alt|Shift|Meta|OS)(Left|Right)?$/.test(e.code)) return;
     const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"];
-    const keys = [...mods.filter(Boolean), e.code].join("+");
+    // Windows reports Ctrl+Pause as the key "Cancel" (Break) without a usable code.
+    const keys = [...mods.filter(Boolean), e.key === "Cancel" ? "Pause" : e.code].join("+");
     const target = recording;
+    held = true;
     recording = null;
     invoke<boolean>("hotkey_supported", { keys }).then((ok) => {
       error = ok ? "" : t.keyNotSupported(pretty(keys));
@@ -87,7 +104,7 @@
   });
 </script>
 
-<svelte:window onkeydowncapture={record} />
+<svelte:window onkeydowncapture={record} onkeyupcapture={() => (held = false)} onblur={stopRecording} />
 
 <h1>{t.navHotkeys}</h1>
 <section class="card">

@@ -24,6 +24,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Behoben
 
+- Hotkeys: Strg+Pause funktioniert unter Windows. Während du eine Taste aufnimmst, sind alle Hotkeys aus. So lässt sich auch eine bereits belegte Taste aufnehmen.
 - Linux: „Mikrofon in Benutzung“ funktioniert jetzt auch mit Bluetooth-Headsets (braucht `pactl`).
 - Windows: „Mikrofon in Benutzung“ und „Kamera in Benutzung“ konnten während eines Anrufs aus bleiben, zum Beispiel in Discord. Die App fragt Windows jetzt direkt, ob ein Eingabegerät aufnimmt oder eine Kamera läuft. Die Registry nutzt sie nur noch, wenn Windows nicht antwortet.
 
