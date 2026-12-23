@@ -1,6 +1,6 @@
 # HASS.Agent gap analysis
 
-As of 2026-12-22: hacd `main` (0.4.0 plus the unreleased 0.4.1 changes) against HASS.Agent 2.2.1. The 0.4.1 parts are not tested on real Windows yet.
+As of 2026-12-22: hacd `main` (0.4.0 plus the unreleased 0.4.1 changes) against HASS.Agent 2.2.1. What of 0.4.1 is confirmed on real Windows is listed in [PLAN.md](../../PLAN.md).
 
 Sources: the enums `SensorType.cs`, `CommandType.cs` and `HassDomain.cs` in the HASS.Agent source (tag 2.2.1), its README and [docs](https://www.hass-agent.io/2.2/), and for hacd the sensor catalog and command list in the code. HASS.Agent was not run. The issues in section 2 were fetched 2026-12 via `gh` (275 issues of hass-agent/HASS.Agent and the top issues of the archived LAB02-Research/HASS.Agent). The 2.3.0 betas are not covered.
 

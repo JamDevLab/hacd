@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
 ### Hinzugefügt
 
 - Assist: sprechen statt tippen. Halte einen Hotkey gedrückt, solange du redest, oder klicke im Assist-Fenster auf das Mikrofon. Es antwortet dein bevorzugter Sprachassistent in Home Assistant, und die App kann die Antwort vorlesen. Aus, bis du einen Hotkey festlegst oder auf das Mikrofon klickst.
@@ -230,7 +232,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/JamDevLab/hacd/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/JamDevLab/hacd/compare/v0.3.2...v0.3.3

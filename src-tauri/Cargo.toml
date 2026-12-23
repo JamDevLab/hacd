@@ -1,6 +1,6 @@
 [package]
 name = "hacd"
-version = "0.4.0"
+version = "0.4.1"
 description = "Desktop companion app for Home Assistant"
 repository = "https://github.com/JamDevLab/hacd"
 authors = ["JamDevLab"]

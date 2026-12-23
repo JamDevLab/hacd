@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.0 is released (2026-12-22). 0.4.1 is in progress. Last updated 2026-12-23.
+Status: 0.4.0 is released (2026-12-22). 0.4.1 is prepared, not published. Last updated 2026-12-23.
 
 ## Goal
 
