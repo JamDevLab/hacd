@@ -68,3 +68,5 @@ The release workflow turns on `bundle.createUpdaterArtifacts` itself, so local b
 ## Screenshots and social preview
 
 `node tools/make-screenshots.mjs` renders the README screenshots with demo data (vite dev server, headless Chrome, a mocked Tauri API) into `docs/screenshots/{en,de}/` (settings, quick panel, Quick panel settings page, search overlay, dashboard, toast). `light-panel.png` is a capture of the light panel's window (`hacd-light-panel --demo`) and is not made by the script. Edit the `DEMO` data at the top of the script when pages call new commands. `node tools/make-social.mjs` builds `docs/social-preview.png` from them. Set `CHROME` if Chrome is not in a standard place.
+
+`node tools/third-party-notices.mjs` renews the crate table in `THIRD-PARTY-NOTICES.md`. Run it after changing dependencies of the app or the light panel.

@@ -68,3 +68,5 @@ Der Release-Workflow schaltet `bundle.createUpdaterArtifacts` selbst ein, lokale
 ## Screenshots und Social Preview
 
 `node tools/make-screenshots.mjs` erzeugt die README-Screenshots mit Demo-Daten (Vite-Dev-Server, headless Chrome, gemockte Tauri-API) in `docs/screenshots/{en,de}/` (Einstellungen, Schnellzugriff, Seite Schnellzugriff, Suche, Dashboard, Toast). `light-panel.png` ist eine Aufnahme des Fensters vom leichten Schnellzugriff (`hacd-light-panel --demo`) und kommt nicht aus dem Skript. Passe die `DEMO`-Daten oben im Skript an, wenn Seiten neue Befehle aufrufen. `node tools/make-social.mjs` baut daraus `docs/social-preview.png`. Liegt Chrome nicht an einem Standardort, setze `CHROME`.
+
+`node tools/third-party-notices.mjs` erneuert die Crate-Tabelle in `THIRD-PARTY-NOTICES.md`. Starte es, wenn sich Abhängigkeiten der App oder des leichten Schnellzugriffs ändern.
