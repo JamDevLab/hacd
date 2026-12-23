@@ -284,7 +284,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | PC-Befehl | Startet eines deiner eigenen Programme von der Seite „PC-Befehle“ auf diesem PC, ohne Home Assistant. Hat keine Entität. Mit „PC-Befehl hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
-| Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. Kein Videostream. |
+| Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. „Bild drehen“ dreht es um 90, 180 oder 270 Grad. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 
 Im Editor bekommt jede Karte auf Wunsch einen eigenen Namen, eines von 30 Symbolen und eine Farbe für den Zustand „an“. „Entität“ > „Ändern“ tauscht die Entität und behält das Aussehen; passt der Kartentyp nicht zur neuen Entität, gilt deren Standardtyp. X, Esc oder ein zweiter Klick auf die Karte schließt ihre Felder.

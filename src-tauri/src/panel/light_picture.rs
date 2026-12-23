@@ -40,7 +40,8 @@ pub fn picture(card: &Card, entity: &Entity) -> Option<LightPicture> {
     match card.kind {
         CardType::Camera if entity.state != "unavailable" => Some(LightPicture {
             kind: "camera",
-            key: 0,
+            // Turned in the settings: load it again.
+            key: card.rotate.into(),
             seconds: card.interval.max(5),
         }),
         CardType::MediaPlayer => of_path("art"),

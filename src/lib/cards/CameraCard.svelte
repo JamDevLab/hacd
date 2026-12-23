@@ -7,7 +7,7 @@
   let { card, entity, onpopup }: { card: Card; entity: Entity; onpopup?: (cardId: string) => void } = $props();
 </script>
 
-<button type="button" class="pcard cam" aria-label={cardName(card, entity)} onclick={() => onpopup?.(card.id)}>
+<button type="button" class="pcard cam" class:sideways={(card.rotate ?? 0) % 180 !== 0} aria-label={cardName(card, entity)} onclick={() => onpopup?.(card.id)}>
   <CameraView {card} {entity} />
 </button>
 
@@ -16,5 +16,13 @@
     padding: 0;
     overflow: hidden;
     align-items: center;
+  }
+  /* Out of the layout, or the tall picture would stretch the grid rows. */
+  .sideways {
+    position: relative;
+  }
+  .sideways :global(img) {
+    position: absolute;
+    inset: 0;
   }
 </style>

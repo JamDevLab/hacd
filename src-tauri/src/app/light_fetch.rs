@@ -1,7 +1,8 @@
 //! Pictures, history and map tiles for the light panel. It asks by card id; the commands of the
 //! web panel fetch them with their own checks, so the panel needs no token and no network.
 
-use super::{map, panel};
+use super::util::lock;
+use super::{AppState, map, panel};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
@@ -18,12 +19,17 @@ pub enum Fetch {
 
 /// The line to send back. `null` content: not available, the panel tries again later.
 pub async fn answer(app: AppHandle, fetch: Fetch) -> Value {
-    let state = app.state();
+    let state = app.state::<AppState>();
     let picture = |id: String, data: Option<String>| json!({"picture": {"id": id, "data": data}});
     let answer = match fetch {
         Fetch::Camera(id) => {
+            let rotate = {
+                let s = lock(&state.settings);
+                let card = s.panel_layout.as_ref().and_then(|l| l.card(&id));
+                card.map_or(0, |c| c.rotate)
+            };
             let data = panel::get_camera_image(app.clone(), state, id.clone()).await;
-            picture(id, data.ok())
+            json!({"picture": {"id": id, "data": data.ok(), "rotate": rotate}})
         }
         Fetch::Art(id) => {
             let data = panel::get_media_art(app.clone(), state, id.clone()).await;

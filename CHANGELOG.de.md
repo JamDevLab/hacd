@@ -11,6 +11,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
 - Leichter Schnellzugriff: Die letzten 3 Benachrichtigungen stehen unter den Kacheln.
 - Leichter Schnellzugriff: Verlaufsgrafik auf Sensor-Kacheln, Kamerabild, Cover, Profilbilder und die Personenkarte.
+- Kamera-Karten: Das Bild lässt sich um 90, 180 oder 270 Grad drehen.
 - Leichter Schnellzugriff: Eine Kamera öffnet sich auf bis zu einem Viertel des Bildschirms und nach einem weiteren Klick im Vollbild.
 - Leichter Schnellzugriff: Die Größe lässt sich ändern und wird gemerkt, und er kann im Hintergrund geladen bleiben (standardmäßig aus).
 

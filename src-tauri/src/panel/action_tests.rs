@@ -124,6 +124,17 @@ fn camera_card_needs_a_sane_interval_and_has_no_actions() {
         c.interval = secs;
         assert_eq!(c.check().is_ok(), ok, "{secs}");
     }
+    c.interval = 10;
+    for (degrees, ok) in [
+        (0, true),
+        (90, true),
+        (270, true),
+        (45, false),
+        (360, false),
+    ] {
+        c.rotate = degrees;
+        assert_eq!(c.check().is_ok(), ok, "{degrees}");
+    }
 }
 
 #[test]

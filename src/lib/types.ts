@@ -65,6 +65,8 @@ export type Card = {
   command?: string;
   data?: Record<string, string | number | boolean>;
   interval?: number;
+  /** Camera: 0, 90, 180 or 270 degrees clockwise. */
+  rotate?: number;
   hours?: number;
   detail?: boolean;
   presets?: number[];

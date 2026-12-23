@@ -119,6 +119,9 @@ pub enum Answer {
     Picture {
         id: String,
         data: Option<String>,
+        /// Degrees to turn it clockwise.
+        #[serde(default)]
+        rotate: u32,
     },
     History {
         id: String,

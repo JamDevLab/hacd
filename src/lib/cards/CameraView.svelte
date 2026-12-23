@@ -5,6 +5,7 @@
   import { onMount } from "svelte";
   import { t } from "../i18n";
   import { cardName } from "./cards";
+  import { rotated } from "./rotate";
   import type { Card, Entity } from "../types";
 
   let { card, entity, fit = "cover", seconds }: { card: Card; entity: Entity; fit?: "cover" | "contain"; seconds?: number } = $props();
@@ -17,7 +18,7 @@
     if (loading) return;
     loading = true;
     try {
-      src = await invoke<string>("get_camera_image", { cardId: card.id });
+      src = await rotated(await invoke<string>("get_camera_image", { cardId: card.id }), card.rotate);
       failed = false;
     } catch {
       failed = true;

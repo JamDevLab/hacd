@@ -73,9 +73,12 @@ fn message(line: &str) -> Option<Message> {
     if !line.starts_with("{\"answer\"") {
         return protocol::parse(line).ok().map(|s| Message::State(s.into()));
     }
-    let picture = |data: Option<String>| data.as_deref().and_then(decode);
+    let picture = |data: Option<String>| data.as_deref().and_then(|d| decode(d, 0));
     Some(match protocol::parse_answer(line).ok()? {
-        Answer::Picture { id, data } => Message::Picture(id, picture(data)),
+        Answer::Picture { id, data, rotate } => {
+            let turned = data.as_deref().and_then(|d| decode(d, rotate));
+            Message::Picture(id, turned)
+        }
         Answer::History { id, points } => Message::History(id, points),
         Answer::Tiles { zoom, tiles } => {
             let tiles = tiles.into_iter().map(|(x, y, d)| (x, y, picture(d)));
@@ -85,7 +88,7 @@ fn message(line: &str) -> Option<Message> {
 }
 
 /// A data URL with a JPEG, PNG or WebP picture.
-fn decode(url: &str) -> Option<ColorImage> {
+fn decode(url: &str, rotate: u32) -> Option<ColorImage> {
     let (_, data) = url.split_once(";base64,")?;
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(data)
@@ -106,6 +109,12 @@ fn decode(url: &str) -> Option<ColorImage> {
     if picture.width().max(picture.height()) > side {
         picture = picture.thumbnail(side, side);
     }
+    let picture = match rotate {
+        90 => picture.rotate90(),
+        180 => picture.rotate180(),
+        270 => picture.rotate270(),
+        _ => picture,
+    };
     let picture = picture.into_rgba8();
     let size = [picture.width() as usize, picture.height() as usize];
     Some(ColorImage::from_rgba_unmultiplied(size, &picture))
@@ -130,6 +139,8 @@ mod tests {
 
     #[test]
     fn pictures_are_decoded_and_scaled_down() {
+        let decode = |url: &str| super::decode(url, 0);
+        assert_eq!(super::decode(&png(4, 2), 90).unwrap().resolution(), [2, 4]);
         assert_eq!(decode(&png(4, 2)).unwrap().resolution(), [4, 2]);
         assert_eq!(decode(&png(1600, 400)).unwrap().resolution(), [800, 200]);
         let webp = encoded(4, 2, image::ImageFormat::WebP);

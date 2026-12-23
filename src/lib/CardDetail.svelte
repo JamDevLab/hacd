@@ -127,6 +127,11 @@
     <label>{t.sensorHours}<input type="number" min="1" max="168" value={c.hours} onchange={(ev) => onpatch({ hours: ev.currentTarget.valueAsNumber || 24 })} /></label>
   {:else if c.type === "camera"}
     <label>{t.cameraInterval}<input type="number" min="5" max="300" value={c.interval} onchange={(ev) => onpatch({ interval: ev.currentTarget.valueAsNumber || 10 })} /></label>
+    <label>{t.cameraRotate}
+      <select value={c.rotate ?? 0} onchange={(ev) => onpatch({ rotate: Number(ev.currentTarget.value) })}>
+        {#each [0, 90, 180, 270] as deg}<option value={deg}>{t.cameraRotations[deg]}</option>{/each}
+      </select>
+    </label>
   {/if}
 </section>
 

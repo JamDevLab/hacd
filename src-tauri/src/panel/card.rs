@@ -61,6 +61,9 @@ pub struct Card {
     /// Camera: seconds between reloads.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub interval: u32,
+    /// Camera: degrees to turn the picture clockwise.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rotate: u32,
     /// Sensor: hours of history in the graph.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub hours: u32,
@@ -115,6 +118,7 @@ impl Card {
             data: Map::new(),
             command: String::new(),
             interval: 0,
+            rotate: 0,
             hours: 0,
             detail: false,
             presets: Vec::new(),
@@ -211,6 +215,9 @@ impl Card {
             return Err(format!(
                 "Presets: at most {MAX_PRESETS} values from 0 to 100."
             ));
+        }
+        if ![0, 90, 180, 270].contains(&self.rotate) {
+            return Err("Rotation must be 0, 90, 180 or 270 degrees.".into());
         }
         match self.kind {
             CardType::Camera if !CAMERA_INTERVAL.contains(&self.interval) => Err(format!(
