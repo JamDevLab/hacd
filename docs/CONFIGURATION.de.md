@@ -311,9 +311,19 @@ Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland.
 
 ## Assist
 
-Ein kleines Fenster, in das du einen Satz tippst, zum Beispiel „Schalte das Küchenlicht aus“. Home Assistant führt ihn aus und antwortet. Du öffnest es mit „Assist fragen“ im Tray-Menü, indem du „assist“ in die Entitätensuche tippst, über eine Assist-Karte im Schnellzugriff oder per Hotkey (Seite Hotkeys, standardmäßig aus). Enter sendet, Escape schließt; Rückfragen gehören zum selben Gespräch, solange das Fenster offen ist.
+Ein kleines Fenster, in das du einen Satz tippst oder sprichst, zum Beispiel „Schalte das Küchenlicht aus“. Home Assistant führt ihn aus und antwortet. Du öffnest es mit „Assist fragen“ im Tray-Menü, indem du „assist“ in die Entitätensuche tippst, über eine Assist-Karte im Schnellzugriff oder per Hotkey (Seite Hotkeys, standardmäßig aus). Enter sendet, Escape schließt; Rückfragen gehören zum selben Gespräch, solange das Fenster offen ist.
 
-Es antwortet der eingebaute Agent von Home Assistant. Er arbeitet lokal und erreicht nur Entitäten, die du für Assist freigegeben hast. Ein anderer Agent, den du für einen Sprachassistenten gewählt hast, wird hier nicht benutzt: Die Schnittstelle für Companion-Apps lässt keine Auswahl zu. Die Sprache ist auf einem deutschen System Deutsch, sonst Englisch. Eine Spracheingabe gibt es nicht.
+Auf getippte Sätze antwortet der eingebaute Agent von Home Assistant. Er arbeitet lokal und erreicht nur Entitäten, die du für Assist freigegeben hast. Ein anderer Agent, den du für einen Sprachassistenten gewählt hast, wird hier nicht benutzt: Die Schnittstelle für Companion-Apps lässt keine Auswahl zu. Die Sprache ist auf einem deutschen System Deutsch, sonst Englisch.
+
+Zum Sprechen klickst du im Fenster auf das Mikrofon oder legst einen Hotkey dafür fest (Seite Hotkeys, standardmäßig aus):
+
+- Halte den Hotkey gedrückt, solange du redest, und lass ihn am Ende los. Oder drücke ihn einmal und hör am Ende einfach auf zu reden, Home Assistant erkennt die Pause. Ein zweiter Druck beendet den Satz ebenfalls. `Strg+Pause` funktioniert nur mit einmal Drücken.
+- Es antwortet dein bevorzugter Sprachassistent in Home Assistant (Einstellungen → Sprachassistenten) in der dort eingestellten Sprache. Er braucht eine Spracherkennung (Speech-to-Text).
+- „Antworten auf gesprochene Fragen vorlesen“ im Fenster spielt die Antwort an diesem PC ab. Dafür braucht der Sprachassistent eine Sprachausgabe (Text-to-Speech).
+- Das Mikrofon ist nur offen, solange im Fenster „Ich höre zu …“ steht, höchstens 30 Sekunden. Die App schickt die Aufnahme an dein Home Assistant und speichert nichts. Was dort damit passiert, hängt von der Spracherkennung ab: Ein Cloud-Dienst bekommt die Aufnahme. Schließt du das Fenster, wird die Frage verworfen.
+- Der Sensor „Mikrofon in Benutzung“ geht auch an, während du mit Assist sprichst.
+
+Die App nimmt das Standard-Mikrofon auf. Unter Linux braucht sie dafür `parecord` (Paket `pulseaudio-utils`) oder `arecord` (`alsa-utils`).
 
 ## Dashboard
 

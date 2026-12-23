@@ -6,10 +6,12 @@ use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 
+pub type Ws = tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>;
+
 /// Minimal fake HA: runs `script` against the first client that connects.
-async fn fake_ha<F, Fut>(script: F) -> Url
+pub async fn fake_ha<F, Fut>(script: F) -> Url
 where
-    F: FnOnce(tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>) -> Fut + Send + 'static,
+    F: FnOnce(Ws) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = ()> + Send,
 {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -22,7 +24,7 @@ where
     Url::parse(&format!("http://{addr}")).unwrap()
 }
 
-async fn recv_json(ws: &mut tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>) -> Value {
+pub async fn recv_json(ws: &mut Ws) -> Value {
     loop {
         if let Message::Text(t) = ws.next().await.unwrap().unwrap() {
             return serde_json::from_str(t.as_str()).unwrap();
@@ -30,7 +32,7 @@ async fn recv_json(ws: &mut tokio_tungstenite::WebSocketStream<tokio::net::TcpSt
     }
 }
 
-async fn send_json(ws: &mut tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>, v: Value) {
+pub async fn send_json(ws: &mut Ws, v: Value) {
     ws.send(Message::text(v.to_string())).await.unwrap();
 }
 

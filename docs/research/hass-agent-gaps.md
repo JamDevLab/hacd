@@ -28,7 +28,7 @@ Legend: have / partial / missing, seen from hacd. "Script sensor" means a sensor
 | MonitorPowerState | have |
 | Display, Screenshot | missing |
 | ProcessActive | have |
-| WindowsUpdates, Printers, ServiceState | script sensor with a ready-made example |
+| WindowsUpdates, Printers, ServiceState | Windows: own sensors through the Windows APIs. Linux: script sensor with a ready-made example |
 | BluetoothDevices, BluetoothLeDevices | missing |
 | ActiveDesktop, AccentColor | missing |
 | GeoLocation | partial: home or away only, no coordinates |

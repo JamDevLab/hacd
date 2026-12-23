@@ -14,13 +14,14 @@
 
   let rows = $state<Row[]>([]);
   let entities = $state<Entity[]>([]);
-  /** Keys of the two overlays: search, Assist. Empty = off. */
-  let popupKeys = $state(["", ""]);
+  /** Keys that open a window: search, Assist, speaking to Assist. Empty = off. */
+  let popupKeys = $state(["", "", ""]);
   const popups = [
     { label: t.overlayHotkey, clear: t.clearOverlayHotkey },
     { label: t.assistHotkey, clear: t.clearAssistHotkey },
+    { label: t.voiceHotkey, clear: t.clearVoiceHotkey },
   ];
-  /** Row index being recorded; negative for the overlays (-1 search, -2 Assist). */
+  /** Row index being recorded; negative for `popups` (-1 is the first). */
   let recording = $state<number | null>(null);
   /** The recorded key is still down. Its repeats would trigger the hotkey if it came back on now. */
   let held = $state(false);
@@ -80,7 +81,7 @@
     error = "";
     saved = false;
     try {
-      await invoke("set_hotkeys", { hotkeys: rows, overlayHotkey: popupKeys[0], assistHotkey: popupKeys[1] });
+      await invoke("set_hotkeys", { hotkeys: rows, popupKeys });
       guard.mark();
       saved = true;
       return true;
@@ -122,6 +123,7 @@
     </div>
   {/each}
   <p class="hint">{t.assistHint}</p>
+  <p class="hint">{t.voiceHint}</p>
   {#if entities.length === 0}
     <p class="hint" role="status">{t.hotkeysNoEntities}</p>
   {/if}

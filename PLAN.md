@@ -67,10 +67,11 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Commands:** default microphone, volume of a single program.
 - **Quick panel:** card that starts an own program without Home Assistant.
 - **Integration:** wake button (Wake-on-LAN), the app reports its MAC address.
+- **Assist:** voice input by hotkey or button (`assist_pipeline/run`), answer read aloud on request.
 - **Tray:** up to three live values as number icons.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, update/restart/print/service sensors with Defender on, Wake-on-LAN). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
+Open before the release: a test on real Windows (monitor wake and state, microphone, app volume, GPU counters, update/restart/print/service sensors with Defender on, Wake-on-LAN, live tray values, recording for Assist with a real Home Assistant). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
 
 The background service (see Open) is large and gets its own design first.
 
@@ -87,7 +88,7 @@ The background service (see Open) is large and gets its own design first.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Replace the web view quick panel with the light panel once it has camera, map, history graph, notifications and popups.
 - macOS.
-- Later: live number in the tray icon (rendered icon; only half a feature on Linux/ksni), voice input for Assist (push to talk through HA's `assist_pipeline/run`, planned next), Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
+- Later: Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
 - Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.

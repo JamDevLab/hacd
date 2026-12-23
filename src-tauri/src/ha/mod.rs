@@ -17,6 +17,7 @@ pub mod services;
 pub mod tile_fetch;
 pub mod tiles;
 pub mod tts;
+pub mod voice;
 pub mod webhook;
 pub mod ws;
 pub mod ws_client;

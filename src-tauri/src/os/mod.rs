@@ -22,6 +22,7 @@ pub mod locale;
 pub mod media;
 #[cfg(windows)]
 pub mod media_keys;
+pub mod mic;
 pub mod monitor;
 pub mod network;
 pub mod notify;

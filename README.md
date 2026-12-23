@@ -47,7 +47,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 - **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
-- **Assist**: type a sentence in a small window, Home Assistant runs it and answers. Opens from the tray menu, the search, a card or a hotkey.
+- **Assist**: type or speak a sentence in a small window, Home Assistant runs it and answers. Opens from the tray menu, the search, a card or a hotkey.
 - **Home or away**: the PC can fill its `device_tracker` (off by default, no coordinates).
 - **Backup**: save all settings to a file and restore them, without the token.
 - **Dashboard**: your Home Assistant dashboard in a small tray window, optional, without access to the app.
@@ -59,7 +59,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 - No ads, no tracking, no analytics. The app talks only to your Home Assistant server and, for update checks, to GitHub (switch it off under General). Two opt-in features contact others: the external IP sensor asks `api.ipify.org`, and the person map loads OpenStreetMap tiles.
 - The token and webhook id are stored in the OS keyring, never in a file.
-- Sensors beyond CPU, memory and last boot are off by default. Camera and microphone report only "in use", never content. Details: [Configuration](docs/CONFIGURATION.md#sensors-and-privacy).
+- Sensors beyond CPU, memory and last boot are off by default. Camera and microphone report only "in use", never content. The app records sound only while you talk to Assist, and sends it only to your Home Assistant. Details: [Configuration](docs/CONFIGURATION.md#sensors-and-privacy).
 - With an `http://` address the token travels unencrypted. The app warns you if that address is not this PC.
 
 ## Quick start

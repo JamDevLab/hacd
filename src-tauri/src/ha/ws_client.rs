@@ -4,13 +4,13 @@ use super::link::{HaLink, ServiceCall};
 use super::push::{Push, RecentIds, parse_push};
 use super::ws::{self, Incoming};
 use crate::sync::lock;
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{SinkExt, Stream, StreamExt};
 use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, timeout};
-use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
+use tokio_tungstenite::tungstenite::{self, Message};
 
 /// The first `subscribe_entities` event of a big HA instance is several MiB; the default
 /// limit (64 MiB) would let a bad server fill our memory.
@@ -41,9 +41,58 @@ pub enum PushStatus {
 }
 
 #[derive(Debug, PartialEq)]
-enum SessionEnd {
+pub(super) enum SessionEnd {
     Fatal(String),
     Retry(String),
+}
+
+pub(super) type WsStream =
+    tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+/// Opens a connection and signs in.
+pub(super) async fn connect(base: &Url, token: &str) -> Result<WsStream, SessionEnd> {
+    let retry = |msg: &str| SessionEnd::Retry(msg.into());
+    let url = ws::websocket_url(base);
+    // `true` turns Nagle off: it would hold back a second small command until the first is acknowledged.
+    let connecting =
+        tokio_tungstenite::connect_async_with_config(url.as_str(), Some(ws_config()), true);
+    let (mut stream, _) = timeout(CONNECT_TIMEOUT, connecting)
+        .await
+        .map_err(|_| retry("connect timed out"))?
+        .map_err(|e| retry(&format!("connect failed: {e}")))?;
+
+    // Handshake: auth_required -> auth -> auth_ok | auth_invalid.
+    match timeout(CONNECT_TIMEOUT, next_msg(&mut stream)).await {
+        Ok(Some(Incoming::AuthRequired)) => {}
+        _ => return Err(retry("no auth_required from HA")),
+    }
+    let sent = stream.send(Message::text(ws::auth(token))).await;
+    sent.map_err(|_| retry("connection lost while sending"))?;
+    match timeout(CONNECT_TIMEOUT, next_msg(&mut stream)).await {
+        Ok(Some(Incoming::AuthOk)) => Ok(stream),
+        // Retrying a bad token can get our IP banned by HA.
+        Ok(Some(Incoming::AuthInvalid { message })) => {
+            Err(SessionEnd::Fatal(format!("token rejected: {message}")))
+        }
+        _ => Err(retry("no auth answer from HA")),
+    }
+}
+
+/// Reads the next text frame as an HA message; `None` means the connection is gone.
+pub(super) async fn next_msg(
+    read: &mut (impl Stream<Item = Result<Message, tungstenite::Error>> + Unpin),
+) -> Option<Incoming> {
+    loop {
+        match read.next().await? {
+            Ok(Message::Text(t)) => {
+                if let Ok(m) = ws::parse(t.as_str()) {
+                    return Some(m);
+                }
+            }
+            Ok(Message::Close(_)) | Err(_) => return None,
+            Ok(_) => {}
+        }
+    }
 }
 
 pub struct PushChannel {
@@ -88,56 +137,18 @@ impl PushChannel {
         seen: &mut RecentIds,
         status: &impl Fn(PushStatus),
     ) -> SessionEnd {
-        let url = ws::websocket_url(&self.base_url);
-        // `true` turns Nagle off: it would hold back a second small command until the first is acknowledged.
-        let stream = match timeout(
-            CONNECT_TIMEOUT,
-            tokio_tungstenite::connect_async_with_config(url.as_str(), Some(ws_config()), true),
-        )
-        .await
-        {
-            Ok(Ok((s, _))) => s,
-            Ok(Err(e)) => return SessionEnd::Retry(format!("connect failed: {e}")),
-            Err(_) => return SessionEnd::Retry("connect timed out".into()),
+        let stream = match connect(&self.base_url, &self.token).await {
+            Ok(stream) => stream,
+            Err(end) => return end,
         };
         let (mut write, mut read) = stream.split();
 
-        // Reads the next text frame as an HA message; None means the connection is gone.
-        macro_rules! next_msg {
-            () => {
-                loop {
-                    match read.next().await {
-                        Some(Ok(Message::Text(t))) => match ws::parse(t.as_str()) {
-                            Ok(m) => break Some(m),
-                            Err(_) => continue,
-                        },
-                        Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break None,
-                        Some(Ok(_)) => continue,
-                    }
-                }
-            };
-        }
         macro_rules! send {
             ($text:expr) => {
                 if write.send(Message::text($text)).await.is_err() {
                     return SessionEnd::Retry("connection lost while sending".into());
                 }
             };
-        }
-
-        // Handshake: auth_required -> auth -> auth_ok | auth_invalid.
-        match timeout(CONNECT_TIMEOUT, async { next_msg!() }).await {
-            Ok(Some(Incoming::AuthRequired)) => {}
-            _ => return SessionEnd::Retry("no auth_required from HA".into()),
-        }
-        send!(ws::auth(&self.token));
-        match timeout(CONNECT_TIMEOUT, async { next_msg!() }).await {
-            Ok(Some(Incoming::AuthOk)) => {}
-            Ok(Some(Incoming::AuthInvalid { message })) => {
-                // Retrying a bad token can get our IP banned by HA.
-                return SessionEnd::Fatal(format!("token rejected: {message}"));
-            }
-            _ => return SessionEnd::Retry("no auth answer from HA".into()),
         }
 
         send!(ws::push_channel(PUSH_SUBSCRIPTION_ID, &self.webhook_id));
@@ -175,7 +186,7 @@ impl PushChannel {
                     pending.insert(next_id, call.reply);
                     next_id += 1;
                 }
-                msg = async { next_msg!() } => match msg {
+                msg = next_msg(&mut read) => match msg {
                     None => return SessionEnd::Retry("connection closed".into()),
                     Some(Incoming::Pong { .. }) => pong_deadline = None,
                     Some(Incoming::Result { id: ENTITIES_SUBSCRIPTION_ID, success: false, error }) => {
@@ -229,4 +240,4 @@ impl PushChannel {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -51,6 +51,8 @@ panic = "abort"
 strip = true
 
 [target."cfg(windows)".dependencies]
+# Same version as in Cargo.lock (via rodio); recording for Assist.
+cpal = "0.18.2"
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "flac", "mp3", "vorbis", "wav"] }
 tauri-winrt-notification = "0.8"
 # Same versions as tauri/wry in Cargo.lock; pausing the hidden dashboard webview.

@@ -123,6 +123,12 @@ pub struct Settings {
     /// Opens the Assist box; empty = off.
     #[serde(default)]
     pub assist_hotkey: String,
+    /// Talks to Assist: hold it, or press it once; empty = off.
+    #[serde(default)]
+    pub voice_hotkey: String,
+    /// Have HA speak the answer to a spoken question.
+    #[serde(default)]
+    pub assist_speak: bool,
     /// The tray dashboard window; never created while off.
     #[serde(default)]
     pub dashboard_enabled: bool,
@@ -237,6 +243,15 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Hotkeys that open a window: search, Assist, speaking to Assist.
+    pub fn popup_keys(&self) -> [&str; 3] {
+        [
+            &self.overlay_hotkey,
+            &self.assist_hotkey,
+            &self.voice_hotkey,
+        ]
+    }
+
     pub fn path(config_dir: &Path) -> PathBuf {
         config_dir.join("settings.json")
     }
@@ -372,6 +387,8 @@ mod tests {
             search_filter_entities: vec!["light.kitchen_*".into()],
             overlay_hotkey: String::new(),
             assist_hotkey: "Ctrl+Shift+KeyA".into(),
+            voice_hotkey: "Ctrl+Shift+KeyV".into(),
+            assist_speak: true,
             dashboard_enabled: true,
             dashboard_url: "?kiosk".into(),
             dashboard_size: Some((800, 600)),

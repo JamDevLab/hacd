@@ -47,7 +47,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 - **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
 - **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
-- **Assist**: Satz in ein kleines Fenster tippen, Home Assistant führt ihn aus und antwortet. Öffnet sich über Tray-Menü, Suche, Karte oder Hotkey.
+- **Assist**: Satz in ein kleines Fenster tippen oder sprechen, Home Assistant führt ihn aus und antwortet. Öffnet sich über Tray-Menü, Suche, Karte oder Hotkey.
 - **Zuhause oder abwesend**: Der PC kann seinen `device_tracker` füllen (standardmäßig aus, ohne Koordinaten).
 - **Sicherung**: alle Einstellungen in eine Datei speichern und wiederherstellen, ohne den Token.
 - **Dashboard**: dein Home-Assistant-Dashboard in einem kleinen Tray-Fenster, optional und ohne Zugriff auf die App.
@@ -59,7 +59,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 - Keine Werbung, kein Tracking, keine Analyse. Die App spricht nur mit deinem Home-Assistant-Server und für die Update-Prüfung mit GitHub (unter Allgemein abschaltbar). Zwei optionale Funktionen kontaktieren andere: der Sensor „Externe IP“ fragt `api.ipify.org`, und die Personenkarte lädt OpenStreetMap-Kacheln.
 - Token und Webhook-ID liegen im Schlüsselbund des Betriebssystems, nie in einer Datei.
-- Sensoren außer CPU, Speicher und letztem Start sind standardmäßig aus. Kamera und Mikrofon melden nur „in Benutzung“, nie Inhalte. Details: [Konfiguration](docs/CONFIGURATION.de.md#sensoren-und-datenschutz).
+- Sensoren außer CPU, Speicher und letztem Start sind standardmäßig aus. Kamera und Mikrofon melden nur „in Benutzung“, nie Inhalte. Ton nimmt die App nur auf, während du mit Assist sprichst, und schickt ihn nur an dein Home Assistant. Details: [Konfiguration](docs/CONFIGURATION.de.md#sensoren-und-datenschutz).
 - Bei einer `http://`-Adresse läuft das Token unverschlüsselt durchs Netz. Die App warnt, wenn die Adresse nicht dieser PC ist.
 
 ## Schnellstart

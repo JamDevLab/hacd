@@ -13,6 +13,8 @@ static TOGGLE: Mutex<()> = Mutex::new(());
 pub enum Mode {
     Search,
     Assist,
+    /// Assist, listening from the start.
+    Voice,
 }
 
 /// Hotkey handler: runs off the main thread (creating a window there can deadlock on Windows).
@@ -25,14 +27,19 @@ pub fn open_async(app: &AppHandle, mode: Mode) {
     });
 }
 
-fn toggle(app: &AppHandle, mode: Mode) -> Result<(), String> {
+/// Not on the main thread, see `open_async`.
+pub fn toggle(app: &AppHandle, mode: Mode) -> Result<(), String> {
     let _serialized = lock(&TOGGLE);
     if let Some(w) = app.get_webview_window(OVERLAY_WINDOW) {
         let _ = w.destroy();
         return Ok(());
     }
     let window = builder(app, OVERLAY_WINDOW)?
-        .initialization_script(format!("window.__HACD_ASSIST = {};", mode == Mode::Assist))
+        .initialization_script(format!(
+            "window.__HACD_ASSIST = {}; window.__HACD_VOICE = {};",
+            mode != Mode::Search,
+            mode == Mode::Voice
+        ))
         .visible(false)
         .build()
         .map_err(|e| e.to_string())?;

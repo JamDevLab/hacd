@@ -311,9 +311,19 @@ On Linux, global hotkeys work on X11 only, not on Wayland.
 
 ## Assist
 
-A small window where you type a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu, by typing "assist" in the entity search, with an Assist card in the quick panel or with a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
+A small window where you type or speak a sentence, for example "Turn off the kitchen light", and Home Assistant runs it and answers. Open it with "Ask Assist" in the tray menu, by typing "assist" in the entity search, with an Assist card in the quick panel or with a hotkey (Hotkeys page, off by default). Enter sends, Escape closes; follow-up questions belong to the same conversation while the window is open.
 
-The built-in agent of Home Assistant answers. It works locally and reaches only the entities you exposed to Assist. Another agent that you chose for a voice assistant is not used here: the interface for companion apps does not allow choosing one. The language is German on a German system, otherwise English. There is no voice input.
+The built-in agent of Home Assistant answers typed sentences. It works locally and reaches only the entities you exposed to Assist. Another agent that you chose for a voice assistant is not used here: the interface for companion apps does not allow choosing one. The language is German on a German system, otherwise English.
+
+To speak, click the microphone in the window or set a hotkey for it (Hotkeys page, off by default):
+
+- Hold the hotkey while you talk and let go at the end, or press it once and just stop talking. Home Assistant notices the pause. A second press also ends the sentence. `Ctrl+Pause` only works by pressing it once.
+- Your preferred voice assistant in Home Assistant answers (Settings → Voice assistants), in the language set there. It needs a speech-to-text engine.
+- "Read answers to spoken questions aloud" in the window plays the answer on this PC. The voice assistant needs a text-to-speech engine for that.
+- The microphone is only open while the window shows "Listening …", for at most 30 seconds. The app sends the recording to your Home Assistant and stores nothing. What happens to it there depends on the engine: a cloud engine gets the recording. Closing the window discards the question.
+- The sensor "Microphone in use" also turns on while you talk to Assist.
+
+The app records the default microphone. On Linux this needs `parecord` (package `pulseaudio-utils`) or `arecord` (`alsa-utils`).
 
 ## Dashboard
 

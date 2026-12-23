@@ -8,6 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Added
 
+- Assist: speak instead of typing. Hold a hotkey while you talk or click the microphone in the Assist window. Your preferred voice assistant in Home Assistant answers, and the app can read the answer aloud. Off until you set a hotkey or click the microphone.
 - Values in the tray: up to three sensors from Home Assistant as numbers, each with its own icon and color.
 - PC command `command_monitor_on` wakes the screens (Windows), and the sensor "Monitor on" shows whether a screen is on. The sensor is off by default.
 - Sensors for more drives, network adapters and running programs and Windows services, up to 10 of each kind.

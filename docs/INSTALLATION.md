@@ -8,7 +8,7 @@ Installers are on the [releases page](https://github.com/JamDevLab/hacd/releases
 
 - Home Assistant with the `mobile_app` integration (part of the default setup) and a long-lived access token.
 - Windows 10 or 11 (WebView2 is part of Windows 11 and installed by the installer on Windows 10), or Linux with GTK 3, WebKitGTK 4.1 and a running Secret Service (for example gnome-keyring or KWallet) for the token.
-- Linux: global hotkeys work on X11 only. Media keys need `playerctl`, volume needs PipeWire (`wpctl`). The sound commands (play a sound from HA) need one of `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` installed (only ffplay and mpv play mp3 reliably). A tray icon needs an AppIndicator or StatusNotifier host (GNOME: the AppIndicator extension).
+- Linux: global hotkeys work on X11 only. Media keys need `playerctl`, volume needs PipeWire (`wpctl`). The sound commands (play a sound from HA) need one of `ffplay`, `mpv`, `paplay`, `pw-play` or `aplay` installed (only ffplay and mpv play mp3 reliably). Speaking to Assist needs `parecord` or `arecord`. A tray icon needs an AppIndicator or StatusNotifier host (GNOME: the AppIndicator extension).
 
 ## Download and verify
 

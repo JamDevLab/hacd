@@ -363,6 +363,16 @@ to echo it back.
 - Access tokens are short-lived, so the app turns it into a long-lived token over the WebSocket: `{"id":1,"type":"auth/long_lived_access_token","client_name":"..","lifespan":3650}` (days). The page says the result is the token; our parser expects a string in `result`. Long-lived tokens are valid for 10 years.
 - Unverified locally: the exact `result` shape (string assumed), loopback redirects on a real HA.
 
+## 7. Voice through the Assist pipeline
+
+Source: `homeassistant/components/assist_pipeline/{websocket_api,pipeline}.py` (core 2026.10.4). Works without admin rights.
+
+- `{"id","type":"assist_pipeline/run","start_stage":"stt","end_stage":"intent"|"tts","input":{"sample_rate":16000}}`, optional `pipeline` (default: the preferred one), `conversation_id`, `device_id`, `timeout` (300 s). HA converts other sample rates to 16 kHz without a filter.
+- What is missing is answered as a failed `result` (`stt-provider-missing`, `tts-not-supported`, `pipeline-not-found`, ...). Otherwise `result` success, then `event`s with `{type, data}`.
+- `run-start`: `data.runner_data.stt_binary_handler_id`. Audio goes out as binary messages: this id as one byte, then 16-bit mono PCM. The id alone ends the audio.
+- `stt-vad-end` comes only when HA itself hears the end (0.7 s of silence, 15 s at most). `stt-end`: `data.stt_output.text`. `intent-end`: `data.intent_output`, the same shape as a conversation answer. `tts-end`: `data.tts_output.url`, relative (`/api/tts_proxy/...`).
+- `error`: `data.{code,message}` (for example `stt-no-text-recognized`), then `run-end`. On a timeout `run-end` comes first. Closing the connection cancels the run.
+
 ## Text to speech over REST
 
 Source: `homeassistant/components/tts/__init__.py` (core 2026.10.4).

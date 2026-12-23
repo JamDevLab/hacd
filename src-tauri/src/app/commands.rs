@@ -172,7 +172,7 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
 }
 
 /// Fetches the audio file from HA (same host only, size and type checked) and plays it.
-async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
+pub(super) async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String> {
     let (client, token, _) = conn_parts(app).ok_or("not connected")?;
     let audio = client
         .fetch_audio(&token, url)

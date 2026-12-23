@@ -32,6 +32,7 @@ mod tray_values;
 mod ui_commands;
 mod updater;
 mod util;
+mod voice;
 mod windows;
 
 use crate::ha::client::HaClient;
@@ -189,6 +190,10 @@ pub fn run() {
             hotkeys::hotkey_supported,
             hotkeys::get_overlay_hotkeys,
             assist::ask_assist,
+            voice::ask_by_voice,
+            voice::stop_listening,
+            voice::get_assist_speak,
+            voice::set_assist_speak,
             hotkeys::set_hotkeys,
             hotkeys::suspend_hotkeys,
             popup_geometry::get_popup_styles,
@@ -264,12 +269,7 @@ pub fn run() {
             });
 
             tray_values::refresh(app.handle());
-            if let Err(e) = hotkeys::apply(
-                app.handle(),
-                &settings.hotkeys,
-                &settings.overlay_hotkey,
-                &settings.assist_hotkey,
-            ) {
+            if let Err(e) = hotkeys::apply(app.handle(), &settings.hotkeys, settings.popup_keys()) {
                 log::warn!("hotkeys: {e}");
             }
 
@@ -304,6 +304,11 @@ pub fn run() {
             dashboard::on_event(window, event);
             if matches!(event, tauri::WindowEvent::Destroyed) && window.label() == MAIN_WINDOW {
                 hotkeys::resume(window.app_handle());
+            }
+            if matches!(event, tauri::WindowEvent::Destroyed)
+                && window.label() == windows::OVERLAY_WINDOW
+            {
+                voice::cancel();
             }
             // Popups are only hidden; the main, toast and dashboard windows really close.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
