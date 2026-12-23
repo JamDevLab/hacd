@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-const TITLE: f32 = 34.0;
+pub const TITLE: f32 = 34.0;
 const CONTROL: f32 = 32.0;
 
 pub struct Detail {
@@ -204,16 +204,22 @@ pub fn title(ui: &mut egui::Ui, card: &Card, back: &str, p: &Palette) -> bool {
     button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, back));
     let at = area.min + vec2(40.0, -1.0);
     let room = area.max.x - at.x;
-    tile::line(ui, at, room, &card.title, 15.0, p.text);
-    tile::line(ui, at + vec2(0.0, 19.0), room, &card.state, 12.0, p.muted);
+    tile::line(ui, at, room, &card.title, fonts::strong(15.0), p.text);
+    tile::line(
+        ui,
+        at + vec2(0.0, 19.0),
+        room,
+        &card.state,
+        egui::FontId::proportional(12.0),
+        p.muted,
+    );
     button.on_hover_text(back).clicked()
 }
 
-/// The camera fills the width; a cover is smaller, so the controls stay in view.
-pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle, wide: bool) {
+/// A cover stays small, so the controls are in view.
+pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle) {
     let size = picture.resolution_vec2();
-    let limit = if wide { 440.0 } else { 150.0 };
-    let scale = (ui.available_width() / size.x).min(limit / size.y);
+    let scale = (ui.available_width() / size.x).min(150.0 / size.y);
     let (row, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), size.y * scale), Sense::hover());
     let place = egui::Rect::from_center_size(row.center(), size * scale);

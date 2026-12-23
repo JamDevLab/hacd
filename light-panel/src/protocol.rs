@@ -23,6 +23,8 @@ pub struct State {
     #[serde(default)]
     pub back_label: String,
     #[serde(default)]
+    pub fullscreen_label: String,
+    #[serde(default)]
     pub notifications_label: String,
     /// Newest first.
     #[serde(default)]

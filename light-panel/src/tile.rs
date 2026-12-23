@@ -129,8 +129,22 @@ pub fn draw(
     } else {
         0.0
     };
-    let cut = line(ui, at, room - corner, &card.title, 14.0, text);
-    let cut = line(ui, at + vec2(0.0, 19.0), room, &state, 12.0, muted) || cut;
+    let cut = line(
+        ui,
+        at,
+        room - corner,
+        &card.title,
+        fonts::strong(14.0),
+        text,
+    );
+    let cut = line(
+        ui,
+        at + vec2(0.0, 19.0),
+        room,
+        &state,
+        FontId::proportional(12.0),
+        muted,
+    ) || cut;
     let full = if card.short.is_empty() {
         &state
     } else {
@@ -223,10 +237,9 @@ pub fn line(
     at: egui::Pos2,
     room: f32,
     text: &str,
-    size: f32,
+    font: FontId,
     color: Color32,
 ) -> bool {
-    let font = FontId::proportional(size);
     let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, color);
     job.wrap = egui::text::TextWrapping::truncate_at_width(room);
     let galley = ui.painter().layout_job(job);

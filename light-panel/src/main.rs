@@ -3,6 +3,7 @@
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod camera;
 mod content;
 mod detail;
 mod fonts;
@@ -25,6 +26,7 @@ use protocol::{Event, State};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::Write;
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 use theme::Palette;
@@ -112,6 +114,7 @@ impl Panel {
             return;
         }
         (self.detail, self.map) = (None, None);
+        self.window.shrink(ctx);
         self.local.clear();
         self.shown = false;
         ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -122,7 +125,7 @@ impl Panel {
         let (area, _) =
             ui.allocate_exact_size(vec2(ui.available_width(), HEADER), egui::Sense::hover());
         let paint = ui.painter();
-        let title = egui::FontId::proportional(15.0);
+        let title = fonts::strong(15.0);
         let left = egui::Align2::LEFT_TOP;
         paint.text(area.min, left, "HA Companion Desktop", title, p.text);
         let dot = match self.state.status.as_str() {
@@ -187,6 +190,10 @@ impl Panel {
                     None,
                 ),
                 Input::Detail => {
+                    // Before the window grows: a size just dragged would be lost.
+                    if let Some(size) = self.window.new_size(true) {
+                        send(&Event::Size(size));
+                    }
                     self.detail = Some(Detail::new(card.id.clone()));
                     // Else the view waits for the next poll or mouse move.
                     ui.ctx().request_repaint();
@@ -226,9 +233,16 @@ impl Panel {
             self.detail = None;
             return false;
         };
-        let back = detail::title(ui, card, &self.state.back_label, p);
         self.contents.want(card, card.is_camera());
         let picture = self.contents.picture(&card.id);
+        if card.is_camera() {
+            if camera::show(ui, card, &self.state, picture, &mut self.window, p) {
+                self.detail = None;
+                ui.ctx().request_repaint();
+            }
+            return true;
+        }
+        let back = detail::title(ui, card, &self.state.back_label, p);
         let (sent, height) = if let Some(at) = card.map.as_ref().filter(|_| card.opens()) {
             let map = self.map.get_or_insert_with(Map::new);
             map.show(ui, card, at, picture, p);
@@ -236,7 +250,7 @@ impl Panel {
         } else {
             let shown = egui::ScrollArea::vertical().show(ui, |ui| {
                 if let Some(picture) = picture {
-                    detail::picture(ui, picture, card.is_camera());
+                    detail::picture(ui, picture);
                 }
                 detail.show(ui, card, p)
             });
@@ -289,9 +303,13 @@ impl eframe::App for Panel {
         // Closes like the web panel: Escape or focus loss (not before it had focus once).
         let focused = ctx.input(|i| i.focused);
         self.seen_focus |= focused;
-        // Escape leaves the detail view first.
-        let escape =
-            ctx.input(|i| i.key_pressed(egui::Key::Escape)) && self.detail.take().is_none();
+        // Escape leaves the full screen first, then the detail view.
+        let mut escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        if escape && self.window.full {
+            self.window.set_full(ctx, false);
+            escape = false;
+        }
+        escape = escape && self.detail.take().is_none();
         if escape || (self.seen_focus && !focused) {
             self.hide(ctx);
         }
@@ -299,6 +317,7 @@ impl eframe::App for Panel {
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         let p = theme::palette(ui.ctx());
+        input::BIG.store(self.window.is_big(), Ordering::Relaxed);
         self.window.edges(ui.ctx());
         // Tooltips cannot leave the window.
         let tooltip = ui.ctx().content_rect().width() - 40.0;

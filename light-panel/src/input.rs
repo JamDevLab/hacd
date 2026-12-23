@@ -6,10 +6,14 @@ use base64::Engine;
 use eframe::egui::{self, ColorImage};
 use std::io::BufRead;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 
 /// Larger pictures are scaled down: twice the window width is sharp on every screen.
 const MAX_SIDE: u32 = 800;
+const MAX_SIDE_BIG: u32 = 1920;
+/// The big camera view is open.
+pub static BIG: AtomicBool = AtomicBool::new(false);
 const MAX_SOURCE_SIDE: u32 = 8192;
 
 pub type Tile = (u32, u32, Option<ColorImage>);
@@ -94,8 +98,13 @@ fn decode(url: &str) -> Option<ColorImage> {
     limits.max_image_height = Some(MAX_SOURCE_SIDE);
     reader.limits(limits);
     let mut picture = reader.decode().ok()?;
-    if picture.width().max(picture.height()) > MAX_SIDE {
-        picture = picture.thumbnail(MAX_SIDE, MAX_SIDE);
+    let side = if BIG.load(Ordering::Relaxed) {
+        MAX_SIDE_BIG
+    } else {
+        MAX_SIDE
+    };
+    if picture.width().max(picture.height()) > side {
+        picture = picture.thumbnail(side, side);
     }
     let picture = picture.into_rgba8();
     let size = [picture.width() as usize, picture.height() as usize];

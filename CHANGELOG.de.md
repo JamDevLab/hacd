@@ -11,10 +11,12 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
 - Leichter Schnellzugriff: Die letzten 3 Benachrichtigungen stehen unter den Kacheln.
 - Leichter Schnellzugriff: Verlaufsgrafik auf Sensor-Kacheln, Kamerabild, Cover, Profilbilder und die Personenkarte.
+- Leichter Schnellzugriff: Eine Kamera öffnet sich auf bis zu einem Viertel des Bildschirms und nach einem weiteren Klick im Vollbild.
 - Leichter Schnellzugriff: Die Größe lässt sich ändern und wird gemerkt, und er kann im Hintergrund geladen bleiben (standardmäßig aus).
 
 ### Geändert
 
+- Leichter Schnellzugriff: Namen sind halbfett, und der Text nutzt die Systemschrift von Windows 11.
 - Leichter Schnellzugriff: Eine Heizung mit nur einem Feld zeigt aktuelle und Zieltemperatur mit größeren Knöpfen und ist beim Heizen orange, beim Kühlen blau.
 
 ### Behoben

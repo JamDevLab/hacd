@@ -16,6 +16,7 @@ pub struct LightState {
     pub empty: &'static str,
     pub settings_label: &'static str,
     pub back_label: &'static str,
+    pub fullscreen_label: &'static str,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -85,6 +86,7 @@ pub fn state(layout: &PanelLayout, entities: &[Entity], de: bool) -> LightState 
         },
         settings_label: if de { "Einstellungen" } else { "Settings" },
         back_label: if de { "Zurück" } else { "Back" },
+        fullscreen_label: if de { "Vollbild" } else { "Full screen" },
     }
 }
 

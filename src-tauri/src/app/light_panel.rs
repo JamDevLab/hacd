@@ -215,6 +215,7 @@ fn area(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> serde_
         "width": logical(size.0),
         "max_height": logical(size.1),
         "at_top": at_top,
+        "screen": ([work.x, work.y, work.w, work.h].map(logical)),
         "fixed": saved.is_some(),
         "resizable": style.resizable,
     })

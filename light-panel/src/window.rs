@@ -26,6 +26,8 @@ pub struct Place {
     /// The user chose this size: use all of it.
     pub fixed: bool,
     pub resizable: bool,
+    /// The usable part of the screen: x, y, width, height.
+    pub screen: Option<[f32; 4]>,
 }
 
 impl Default for Place {
@@ -38,6 +40,7 @@ impl Default for Place {
             at_top: false,
             fixed: false,
             resizable: false,
+            screen: None,
         }
     }
 }
@@ -51,6 +54,9 @@ pub struct Window {
     /// Set once the user grabbed an edge: the last size seen.
     dragged: Option<egui::Vec2>,
     changed: Option<Instant>,
+    /// While the big camera view is open: its place, and the window before it.
+    big: Option<(egui::Rect, egui::Rect)>,
+    pub full: bool,
 }
 
 impl Window {
@@ -61,6 +67,8 @@ impl Window {
             now: 0.0,
             dragged: None,
             changed: None,
+            big: None,
+            full: false,
         };
         w.now = w.height(None);
         w
@@ -129,7 +137,76 @@ impl Window {
         ctx.send_viewport_cmd(ViewportCommand::InnerSize(size));
     }
 
+    /// The place of a picture of this shape, up to a quarter of the screen, at the panel's corner.
+    fn quarter(&self, picture: egui::Vec2, around: egui::Vec2) -> egui::Rect {
+        let [left, top, w, h] = self.place.screen.unwrap_or([0.0, 0.0, 1280.0, 720.0]);
+        let room = vec2(w, h) / 2.0 - around;
+        let scale = (room.x / picture.x).min(room.y / picture.y);
+        let size = (picture * scale + around).max(MIN);
+        let x = self.place.x.unwrap_or(left) + self.place.width - size.x;
+        let y = self.place.y.unwrap_or(top);
+        let y = if self.place.at_top {
+            y
+        } else {
+            y + self.place.max_height - size.y
+        };
+        let at = egui::pos2(x.max(left + crate::GAP), y.max(top + crate::GAP));
+        egui::Rect::from_min_size(at, size)
+    }
+
+    /// Makes room for the camera picture; `fit` and `shrink` go back.
+    pub fn enlarge(&mut self, ctx: &egui::Context, picture: egui::Vec2, around: egui::Vec2) {
+        let new = self.quarter(picture, around);
+        let before = match self.big {
+            Some((now, _)) if self.full || (now.size() - new.size()).abs().max_elem() < 1.0 => {
+                return;
+            }
+            Some((_, before)) => before,
+            None => {
+                let at = ctx.input(|i| i.viewport().outer_rect).map(|r| r.min);
+                let at = at.or(self.position()).unwrap_or_default();
+                egui::Rect::from_min_size(at, ctx.content_rect().size())
+            }
+        };
+        self.big = Some((new, before));
+        // Only the user's own drags count as a new size.
+        self.dragged = None;
+        self.move_to(ctx, new);
+    }
+
+    pub fn is_big(&self) -> bool {
+        self.big.is_some()
+    }
+
+    pub fn set_full(&mut self, ctx: &egui::Context, full: bool) {
+        self.full = full;
+        ctx.send_viewport_cmd(ViewportCommand::Fullscreen(full));
+        if let Some((now, _)) = self.big.filter(|_| !full) {
+            self.move_to(ctx, now);
+        }
+    }
+
+    /// Ends the big view.
+    pub fn shrink(&mut self, ctx: &egui::Context) {
+        let Some((_, before)) = self.big.take() else {
+            return;
+        };
+        if self.full {
+            self.set_full(ctx, false);
+        }
+        self.now = before.height();
+        self.move_to(ctx, before);
+    }
+
+    fn move_to(&self, ctx: &egui::Context, to: egui::Rect) {
+        if self.position().is_some() {
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(to.min));
+        }
+        ctx.send_viewport_cmd(ViewportCommand::InnerSize(to.size()));
+    }
+
     pub fn fit(&mut self, ctx: &egui::Context, detail: Option<f32>) {
+        self.shrink(ctx);
         let height = self.height(detail);
         if self.place.fixed || (height - self.now).abs() < 1.0 {
             return;
@@ -140,7 +217,7 @@ impl Window {
 
     /// Resizes at the edges; the window has no frame that would do it.
     pub fn edges(&mut self, ctx: &egui::Context) {
-        if !self.place.resizable {
+        if !self.place.resizable || self.big.is_some() {
             return;
         }
         let area = ctx.content_rect();
@@ -217,6 +294,32 @@ mod tests {
         let w = Window::new(at_top, 300.0);
         assert_eq!(w.position(), Some(egui::pos2(10.0, 20.0)));
         assert_eq!(Window::new(Place::default(), 300.0).position(), None);
+    }
+
+    #[test]
+    fn camera_gets_up_to_a_quarter_of_the_screen_at_the_same_corner() {
+        let screen = Some([0.0, 0.0, 1920.0, 1040.0]);
+        let place = Place {
+            x: Some(1572.0),
+            y: Some(392.0),
+            max_height: 640.0,
+            screen,
+            ..Place::default()
+        };
+        let around = vec2(24.0, 66.0);
+        let r = Window::new(place.clone(), 300.0).quarter(vec2(1600.0, 900.0), around);
+        assert_eq!((r.max, r.height()), (egui::pos2(1912.0, 1032.0), 520.0));
+        assert!(r.width() <= 960.0);
+        // Portrait picture, tray at the top left.
+        let place = Place {
+            x: Some(8.0),
+            y: Some(8.0),
+            at_top: true,
+            ..place
+        };
+        let r = Window::new(place, 300.0).quarter(vec2(900.0, 1600.0), around);
+        assert_eq!((r.min.y, r.height()), (8.0, 520.0));
+        assert!(r.min.x >= 8.0);
     }
 
     #[test]
