@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
 ### Hinzugefügt
 
 - Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
@@ -17,6 +19,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Geändert
 
+- Neue Installationen nutzen den leichten Schnellzugriff. Nach einem Update bleibt dein bisheriger; umschalten kannst du unter Schnellzugriff > „Leichter Schnellzugriff“.
+- Kann der leichte Schnellzugriff sein Fenster nicht öffnen (kein OpenGL 2, etwa in manchen virtuellen Maschinen), öffnet die App stattdessen den als Web-View.
 - Leichter Schnellzugriff: Namen sind halbfett, und der Text nutzt die Systemschrift von Windows 11.
 - Leichter Schnellzugriff: Eine Heizung mit nur einem Feld zeigt aktuelle und Zieltemperatur mit größeren Knöpfen und ist beim Heizen orange, beim Kühlen blau.
 
@@ -253,7 +257,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/JamDevLab/hacd/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JamDevLab/hacd/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4

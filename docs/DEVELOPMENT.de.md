@@ -54,7 +54,7 @@ Für Code, der nur unter Windows läuft, prüfe das Windows-Ziel von Linux aus: 
 
 ## Release
 
-1. Erhöhe die Version in `package.json`, `src-tauri/Cargo.toml` und `src-tauri/tauri.conf.json` und verschiebe `[Unreleased]` in beiden Changelogs unter die neue Version.
+1. Erhöhe die Version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` und `custom_components/hacd/manifest.json` und verschiebe `[Unreleased]` in beiden Changelogs unter die neue Version.
 2. Committe `Release X.Y.Z` und setze den Tag `vX.Y.Z`. Der Push des Tags startet `.github/workflows/release.yml`. Der Workflow prüft, dass der Tag zu allen drei Versionen passt, führt die Tests aus, baut die Installer, signiert sie für den Updater und veröffentlicht das Release mit `SHA256SUMS.txt` und `latest.json`.
 
 Einmalige Einrichtung der Update-Signatur:

@@ -18,7 +18,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 <p align="center">
   <img src="docs/screenshots/en/settings.png" width="520" alt="Settings window, sensors page">
-  <img src="docs/screenshots/en/panel.png" width="200" alt="Quick panel at the tray icon">
+  <img src="docs/screenshots/en/light-panel.png" width="200" alt="Quick panel at the tray icon">
   <img src="docs/screenshots/en/dashboard.png" width="420" alt="Dashboard window (demo content)">
 </p>
 <p align="center"><sub>Settings window · Quick panel with typed cards · Dashboard: your Home Assistant web UI in a tray popup (webview, demo content)</sub></p>
@@ -28,14 +28,14 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 <p align="center">
   <img src="docs/screenshots/en/quick-panel-settings.png" width="420" alt="Quick panel settings page with the card editor">
-  <img src="docs/screenshots/en/light-panel.png" width="200" alt="Light quick panel, a native window (experimental)">
+  <img src="docs/screenshots/en/panel.png" width="200" alt="The larger quick panel as a web view">
   <img src="docs/screenshots/en/overlay.png" width="420" alt="Search overlay">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Notification with action buttons">
 </p>
 
 </details>
 
-> **Status: work in progress.** The app is usable, but under active development (0.x): features and settings can still change, and there are rough edges. The light quick panel and the Home Assistant integration are experimental. Feedback and bug reports are welcome. See [PLAN.md](PLAN.md) for what works and what is open.
+> **Status: work in progress.** The app is usable, but under active development (0.x): features and settings can still change, and there are rough edges. The Home Assistant integration is experimental, and the light quick panel is still new. Feedback and bug reports are welcome. See [PLAN.md](PLAN.md) for what works and what is open.
 
 > **Note:** commands that Home Assistant sends to the PC (lock, shutdown, your own programs) are off by default. Enabling a command trusts every Home Assistant user who may call `notify` for this PC. See [Disclaimer](#disclaimer).
 
@@ -44,7 +44,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 - **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on. Your own programs can report script sensors too.
 - **Notifications**: with images, action buttons and a reply text field, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
 - **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play a sound file from HA, read a text aloud (speech made by HA), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
-- **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page; the popup can optionally be moved and resized.
+- **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page. The panel is a small native window; a larger web view panel is available as an option.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
 - **Hotkeys**: one key calls one fixed service on one entity.
 - **Assist**: type or speak a sentence in a small window, Home Assistant runs it and answers. Opens from the tray menu, the search, a card or a hotkey.
@@ -69,7 +69,7 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 Linux needs a running Secret Service (gnome-keyring or KWallet) for the token, and global hotkeys work on X11 only.
 
-Memory: the app itself is small (about 50 MB on Windows 11). The windows are web views (WebView2 on Windows, WebKitGTK on Linux), and those use much more RAM, a few hundred MB while a window is open. The quick panel is kept loaded in the background by default so that it opens at once; turn that off under Quick panel to get back to about 50 MB when idle (it then opens in 1 to 2 seconds). Other windows are closed completely when you close them.
+Memory: on Windows 11 the app uses about 30 MB while no window is open, and the light quick panel about 50 MB more while it is open. It ends when you close it; if you keep it loaded in the background, it opens at once and the 50 MB stay in use. All other windows are web views (WebView2 on Windows, WebKitGTK on Linux) and need a few hundred MB while they are open. They end when you close them, except for windows you keep loaded. After an update from 0.4.1 or older you still have the web view quick panel, which stays loaded by default; switch to the light one under Quick panel.
 
 The PC now appears under Settings → Devices & services → Mobile App. The `device_tracker.<pc>` that Home Assistant creates for every Mobile App device stays `unknown` until you switch on [Home or away](docs/CONFIGURATION.md#home-or-away).
 

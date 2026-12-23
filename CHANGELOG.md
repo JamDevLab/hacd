@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
 ### Added
 
 - Light quick panel: the "…" on a light, thermostat, cover or media player tile opens its details (brightness and colour, target temperature and modes, position, volume and place in the title).
@@ -17,6 +19,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Changed
 
+- New installs use the light quick panel. After an update your current panel stays; switch over under Quick panel > "Light quick panel".
+- If the light quick panel cannot open its window (no OpenGL 2, as in some virtual machines), the app opens the web view panel instead.
 - Light quick panel: names are semibold and the text uses the Windows 11 system font.
 - Light quick panel: a thermostat in one cell shows current and target temperature with bigger buttons, and is orange while heating or blue while cooling.
 
@@ -253,7 +257,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/JamDevLab/hacd/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JamDevLab/hacd/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/JamDevLab/hacd/compare/v0.3.3...v0.3.4

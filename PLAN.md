@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats, covers and media players, the last notifications, history graph, camera, cover art, person map, resizing and staying loaded are done and tested by the maintainer on Windows with a real HA. Last updated 2026-12-23.
+Status: 0.4.1 is released (2026-12-23), 0.5.0 is prepared: the light quick panel is the default for new installs. The maintainer still has to test the camera view, the update from 0.4.1 and a fresh install on Windows, and the light panel on Ubuntu. Last updated 2026-12-23.
 
 ## Goal
 
@@ -75,6 +75,11 @@ Not yet confirmed on real Windows (monitor wake and state, choosing the micropho
 
 The background service (see Open) is large and gets its own design first.
 
+## Done (0.5.0)
+
+- **Light quick panel:** details of lights, thermostats, covers and media players, last notifications, history graph, camera (quarter and full screen), cover art, person map, resizing, staying loaded, Windows 11 font. Default for new installs, falls back to the web view panel without OpenGL 2.
+- **Camera cards:** rotation.
+
 ## Known gaps
 
 - Windows-only code (idle time, battery, camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
@@ -86,7 +91,7 @@ The background service (see Open) is large and gets its own design first.
 ## Open
 
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
-- Replace the web view quick panel with the light panel once the Windows tests of 0.5.0 are done.
+- Remove the web view quick panel once the light one has proved itself as the default (it cannot be moved yet, and needs OpenGL 2).
 - macOS.
 - Later: Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
 - Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.

@@ -28,7 +28,7 @@ const CONFIG = {
   stack: [
     { image: 'docs/screenshots/en/settings.png', title: 'Settings', x: 650, y: 40, w: 470 },
     { image: 'docs/screenshots/en/dashboard.png', title: 'Dashboard', x: 760, y: 230, w: 380 },
-    { image: 'docs/screenshots/en/panel.png', x: 1040, y: 250, w: 200 },
+    { image: 'docs/screenshots/en/light-panel.png', x: 1040, y: 250, w: 200 },
   ],
   terminal: { file: 'docs/social-terminal.txt', title: 'bash' },
   chips: ['Sensors', 'Notifications', 'PC commands'],

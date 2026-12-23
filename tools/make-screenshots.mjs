@@ -51,7 +51,7 @@ const CARDS = [
   { id: 'c8', type: 'camera', entity: 'camera.front_door', w: 3, h: 2, interval: 10 },
 ];
 const DEMO = {
-  get_status: { ha_url: 'http://homeassistant.local:8123', device_name: 'Desktop-PC', language: 'auto', flyout_enabled: true, flyout_keep_loaded: true, notification_style: 'system', autostart: true,
+  get_status: { ha_url: 'http://homeassistant.local:8123', device_name: 'Desktop-PC', language: 'auto', flyout_enabled: true, flyout_keep_loaded: true, flyout_light: true, flyout_light_keep_loaded: false, notification_style: 'system', autostart: true,
     check_updates_on_start: true, allow_external_images: false, dashboard_enabled: true, tray_click: 'panel', tray_icon: 'color',
     configured: true, notify_connection_errors: true, notification_sound: 'system', dashboard_keep_loaded: false, status: { sensors: { state: 'ok' }, push: { state: 'ok' } } },
   get_sensors: { sent_at: now - 20, sensors: Object.entries(demoValues).map(([unique_id, [state, unit_of_measurement, device_class]]) =>

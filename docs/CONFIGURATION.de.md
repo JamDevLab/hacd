@@ -293,7 +293,7 @@ Lampen-, Rollladen- und Klimakarten können 1x1 sein: Ein Klick auf die Kachel s
 
 Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst, Entität und Daten kommen aus der gespeicherten Karte. Eine PC-Befehl-Karte startet nur das Programm, das auf diesem PC unter ihrer ID gespeichert ist. Jeder Dienstaufruf (auch Eigene Aktionen und Hotkeys) muss auf einer festen Liste stehen: light, switch, fan, input_boolean, automation (umschalten), lock, vacuum, humidifier, alarm_control_panel, cover, climate (Temperatur, Modus, Lüfter, Lamellen, Voreinstellung), scene, script, button, input_button, Grundfunktionen von media_player sowie `homeassistant.toggle/turn_on/turn_off`. Die Daten dürfen kein anderes Ziel nennen (`entity_id`, `device_id`, `area_id`). Kamerabilder kommen nur vom selben HA-Server (Typ und Größe werden wie bei Benachrichtigungsbildern geprüft).
 
-„Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View). Die Kacheln haben dieselben Größen, Farben und Lücken wie im Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf.
+„Leichter Schnellzugriff“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View). Die Kacheln haben dieselben Größen, Farben und Lücken wie im Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf.
 
 Das „…“ in der Ecke einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details im selben Fenster: Helligkeit und Farbe, Zieltemperatur mit Modus, Lüfter, Lamellen und Voreinstellung, Position mit den Schnellpositionen oder Stelle im Titel, Lautstärke und Stummschaltung. Escape oder der Pfeil führt zurück zu den Kacheln.
 
@@ -306,6 +306,8 @@ Unter den Kacheln stehen die letzten 3 Benachrichtigungen. Zeigst du mit der Mau
 Der leichte Schnellzugriff öffnet immer am Tray-Symbol und ist so hoch, wie deine Karten es brauchen, höchstens 640 Pixel. Mit „Größe änderbar (merkt sich die Größe)“ auf derselben Seite ziehst du an einem Rand oder einer Ecke, und er behält diese Größe bis „Größe zurücksetzen“.
 
 „Schnellzugriff im Hintergrund geladen halten“ ist für den leichten Schnellzugriff eine eigene Einstellung und standardmäßig aus. Ist sie an, versteckt er sich nach dem ersten Mal nur und öffnet dann sofort, sein Speicher bleibt dafür belegt. Unter Linux mit Wayland startet er immer neu.
+
+Neue Installationen nutzen den leichten Schnellzugriff. Nach einem Update von 0.4.1 oder älter bleibt der bisherige, bis du umschaltest. Der leichte braucht OpenGL 2. Kann er sein Fenster nicht öffnen, etwa in einer virtuellen Maschine ohne Grafiktreiber, öffnet die App den bisherigen und versucht es nach einem Neustart wieder mit dem leichten.
 
 Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
 

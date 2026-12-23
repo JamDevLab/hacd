@@ -54,7 +54,7 @@ For Windows-only code, check the Windows target from Linux: `cd src-tauri && car
 
 ## Releasing
 
-1. Raise the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, and move `[Unreleased]` in both changelogs to the new version.
+1. Raise the version in `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` and `custom_components/hacd/manifest.json`, and move `[Unreleased]` in both changelogs to the new version.
 2. Commit `Release X.Y.Z` and tag `vX.Y.Z`. Pushing the tag starts `.github/workflows/release.yml`. It checks that the tag matches all three versions, runs the tests, builds the installers, signs them for the updater, and publishes the release with `SHA256SUMS.txt` and `latest.json`.
 
 One-time setup for the update signature:

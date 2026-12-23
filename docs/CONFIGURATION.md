@@ -293,7 +293,7 @@ Light, cover and climate cards can be 1x1: a click on the tile switches, a corne
 
 Safety: the panel only sends a card id and one value; the service, entity and data come from the saved card. A PC command card starts only the program saved under its id on this PC. Every service call (also custom cards and hotkeys) must be on a fixed list: light, switch, fan, input_boolean, automation toggles, cover, lock, vacuum, humidifier, alarm_control_panel, climate (temperature, mode, fan, swing, preset), scene, script, button, input_button, media_player basics and `homeassistant.toggle/turn_on/turn_off`. Data cannot name another target (`entity_id`, `device_id`, `area_id`). Camera images come from the same HA server only (type and size checked like notification images).
 
-"Light quick panel (experimental)" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view). The tiles have the same sizes, colours and gaps as in the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it.
+"Light quick panel" on the same page shows the cards as a small native window (separate program `hacd-light-panel`, no web view). The tiles have the same sizes, colours and gaps as in the web panel, light or dark like the system. A click switches; cards that are wide enough get sliders and buttons. Icons (the card icon, else the entity icon, else the type default) are drawn from a bundled icon font. If the dashboard is enabled, a button in the header opens it.
 
 The "…" in the corner of a light, thermostat, cover or media player tile opens its details in the same window: brightness and colour, target temperature with mode, fan, swing and preset, position with the quick positions, or place in the title, volume and mute. Escape or the arrow goes back to the tiles.
 
@@ -306,6 +306,8 @@ The last 3 notifications are under the tiles; hover one for the full text (up to
 The light panel always opens at the tray icon and is as high as your cards need, up to 640 pixels. With "Resizable (remembers the size)" on the same page you drag an edge or a corner, and it keeps that size until "Reset size".
 
 "Keep the quick panel loaded in the background" is a separate setting for the light panel and off by default. When it is on, the panel only hides after the first time and then opens at once, but its memory stays in use. On Linux with Wayland it always starts again.
+
+New installs use the light panel. After an update from 0.4.1 or older the web panel stays until you switch over. The light panel needs OpenGL 2. If it cannot open its window, for example in a virtual machine without a graphics driver, the app opens the web panel instead and tries the light one again after a restart.
 
 It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
 

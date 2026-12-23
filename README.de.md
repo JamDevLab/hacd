@@ -18,7 +18,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 <p align="center">
   <img src="docs/screenshots/de/settings.png" width="520" alt="Einstellungsfenster, Seite Sensoren">
-  <img src="docs/screenshots/de/panel.png" width="200" alt="Schnellzugriff am Tray-Icon">
+  <img src="docs/screenshots/de/light-panel.png" width="200" alt="Schnellzugriff am Tray-Icon">
   <img src="docs/screenshots/de/dashboard.png" width="420" alt="Dashboard-Fenster (Demo-Inhalt)">
 </p>
 <p align="center"><sub>Einstellungen · Schnellzugriff mit Karten · Dashboard: deine Home-Assistant-Oberfläche als Tray-Popup (Webview, Demo-Inhalt)</sub></p>
@@ -28,14 +28,14 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 <p align="center">
   <img src="docs/screenshots/de/quick-panel-settings.png" width="420" alt="Seite Schnellzugriff mit Karten-Editor">
-  <img src="docs/screenshots/de/light-panel.png" width="200" alt="Leichter Schnellzugriff, ein natives Fenster (experimentell)">
+  <img src="docs/screenshots/de/panel.png" width="200" alt="Der größere Schnellzugriff als Web-View">
   <img src="docs/screenshots/de/overlay.png" width="420" alt="Suche">
   <img src="docs/screenshots/en/toast.png" width="300" alt="Benachrichtigung mit Aktionsbuttons">
 </p>
 
 </details>
 
-> **Stand: in Arbeit.** Die App ist benutzbar, wird aber aktiv weiterentwickelt (0.x): Funktionen und Einstellungen können sich noch ändern, und es gibt Ecken und Kanten. Der leichte Schnellzugriff und die Home-Assistant-Integration sind experimentell. Rückmeldungen und Fehlerberichte sind willkommen. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
+> **Stand: in Arbeit.** Die App ist benutzbar, wird aber aktiv weiterentwickelt (0.x): Funktionen und Einstellungen können sich noch ändern, und es gibt Ecken und Kanten. Die Home-Assistant-Integration ist experimentell, der leichte Schnellzugriff noch neu. Rückmeldungen und Fehlerberichte sind willkommen. Was funktioniert und was offen ist, steht in [PLAN.md](PLAN.md).
 
 > **Hinweis:** Befehle, die Home Assistant an den PC schickt (Sperren, Herunterfahren, eigene Programme), sind standardmäßig aus. Wer einen Befehl aktiviert, vertraut jedem Home-Assistant-Nutzer, der `notify` für diesen PC aufrufen darf. Siehe [Haftungsausschluss](#haftungsausschluss).
 
@@ -44,7 +44,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 - **Sensoren**: CPU- und Speicherauslastung und letzter Start sind standardmäßig an. Datenträger, Temperaturen, Akku, Netzwerk, WLAN, Latenz zu HA, externe IP, VPN, Leerlaufzeit, Kamera und Mikrofon in Benutzung, Audio läuft, aktives Fenster, Lautstärke und Wiedergabe sind optional und aus, bis du sie einschaltest. Eigene Programme können außerdem Skript-Sensoren melden.
 - **Benachrichtigungen**: mit Bildern, Aktionsbuttons und Textfeld zum Antworten, als Systembenachrichtigung oder im eigenen Toast-Fenster der App. Ton: ein Systemton nach Namen, lautlos oder eine eigene Datei.
 - **PC-Befehle**: Sperren, Ruhezustand, Herunterfahren (mit Countdown), Lautstärke, Medientasten, URL öffnen, eine Sounddatei von HA abspielen, einen Text vorlesen (Sprache erzeugt HA) und eigene Programme. Es laufen nur Befehle, die du aktivierst, und Home Assistant schickt nie Programmtext.
-- **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff; das Popup lässt sich optional verschieben und skalieren.
+- **Schnellzugriff**: Karten auf einem Raster mit 2 bis 6 Spalten am Tray-Symbol: Entität, Button, Schalter, Person, Licht (Helligkeit, Farbe), Rollladen, Klima, Kamera, Schloss, Staubsauger, Luftbefeuchter, Alarmanlage, Wetter, Mediaplayer (Cover, Spulen, Lautstärke), Sensor mit Verlaufsgrafik und eigener Dienstaufruf, jeweils mit frei wählbarem Symbol. Bearbeiten per Drag and Drop auf der Seite Schnellzugriff. Der Schnellzugriff ist ein kleines natives Fenster; einen größeren als Web-View gibt es als Option.
 - **Suche**: ein Hotkey, der alle Entitäten durchsucht, mit optionalem Entitätsfilter.
 - **Hotkeys**: Eine Taste ruft einen festen Dienst für eine Entität auf.
 - **Assist**: Satz in ein kleines Fenster tippen oder sprechen, Home Assistant führt ihn aus und antwortet. Öffnet sich über Tray-Menü, Suche, Karte oder Hotkey.
@@ -69,7 +69,7 @@ HA Companion Desktop (`hacd`) ist ein inoffizielles Community-Projekt: eine klei
 
 Unter Linux muss für das Token ein Secret Service laufen (gnome-keyring oder KWallet), und globale Hotkeys funktionieren nur mit X11.
 
-Speicher: Die App selbst ist klein (unter Windows 11 etwa 50 MB). Die Fenster sind Webviews (WebView2 unter Windows, WebKitGTK unter Linux), und die brauchen deutlich mehr RAM, einige hundert MB, solange ein Fenster offen ist. Der Schnellzugriff bleibt standardmäßig im Hintergrund geladen, damit er sofort öffnet; unter Schnellzugriff lässt sich das ausschalten, dann sind es im Ruhezustand wieder etwa 50 MB (er öffnet dann in 1 bis 2 Sekunden). Alle anderen Fenster werden beim Schließen ganz beendet.
+Speicher: Unter Windows 11 braucht die App etwa 30 MB, solange kein Fenster offen ist, und der leichte Schnellzugriff etwa 50 MB zusätzlich, solange er offen ist. Beim Schließen wird er beendet; hältst du ihn im Hintergrund geladen, öffnet er sofort, und die 50 MB bleiben belegt. Alle anderen Fenster sind Webviews (WebView2 unter Windows, WebKitGTK unter Linux) und brauchen einige hundert MB, solange sie offen sind. Sie werden beim Schließen beendet, außer du hältst sie geladen. Nach einem Update von 0.4.1 oder älter hast du noch den Schnellzugriff als Web-View, der standardmäßig geladen bleibt; auf den leichten wechselst du unter Schnellzugriff.
 
 Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App. Der `device_tracker.<pc>`, den Home Assistant für jedes Mobile-App-Gerät anlegt, bleibt `unknown`, bis du [Zuhause oder abwesend](docs/CONFIGURATION.de.md#zuhause-oder-abwesend) einschaltest.
 
