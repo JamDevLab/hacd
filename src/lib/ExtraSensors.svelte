@@ -5,9 +5,11 @@
   import { onMount } from "svelte";
   import Icon from "./Icon.svelte";
   import { t } from "./i18n";
-  import type { ExtraConfig, ExtraSensors } from "./types";
+  import { targetSlug } from "./sensorId";
+  import { sensorText } from "./sensorValue";
+  import type { ExtraConfig, ExtraSensors, SensorValue } from "./types";
 
-  let { active = $bindable(false) }: { active: boolean } = $props();
+  let { values, active = $bindable(false) }: { values: Map<string, SensorValue>; active: boolean } = $props();
   let config = $state<ExtraConfig | null>(null);
   let drafts = $state({ processes: "", services: "" });
   let error = $state("");
@@ -22,6 +24,12 @@
         ] as const)
       : [],
   );
+
+  const PREFIX = { disks: "disk_usage", processes: "process", services: "service" };
+  function valueOf(key: keyof ExtraSensors, name: string): string {
+    const get = (prefix: string) => sensorText(values.get(`${prefix}_${targetSlug(name)}`));
+    return key === "interfaces" ? `↓ ${get("network_received")} · ↑ ${get("network_sent")}` : get(PREFIX[key]);
+  }
 
   function count(c: ExtraSensors) {
     active = c.disks.length + c.interfaces.length + c.processes.length + c.services.length > 0;
@@ -67,6 +75,7 @@
     {#each config!.chosen[key] as name (name)}
       <div class="program">
         <span>{name}</span>
+        <small>{valueOf(key, name)}</small>
         <button
           type="button"
           class="secondary"
@@ -105,7 +114,8 @@
                 if (!(await toggle(k.key, name, box.checked))) box.checked = !box.checked;
               }}
             />
-            {name}
+            <span>{name}</span>
+            {#if config.chosen[k.key].includes(name)}<small>{valueOf(k.key, name)}</small>{/if}
           </label>
         {/each}
       </fieldset>
@@ -138,10 +148,16 @@
   .program {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    margin-top: var(--space-2);
   }
-  .program span,
+  .check {
+    flex-wrap: nowrap;
+  }
+  span,
   .program input {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 </style>

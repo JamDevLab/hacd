@@ -61,12 +61,18 @@ impl Registrations {
         self.enabled.clear();
     }
 
-    /// Latest values of the switched-on sensors in catalog order, for the UI.
+    /// Latest values of the switched-on sensors for the UI: catalog order, then the ones the user added.
     pub fn current(&self, toggles: &SensorToggles) -> Vec<Sensor> {
+        let added = self
+            .enabled
+            .iter()
+            .filter(|id| **id != CAPABILITIES_ID && !CATALOG.iter().any(|d| d.id == **id))
+            .filter_map(|id| self.latest.get(id).cloned());
         CATALOG
             .iter()
             .filter(|d| toggles.is_on(d.id))
             .filter_map(|d| self.latest.get(d.id).cloned())
+            .chain(added)
             .collect()
     }
 
@@ -173,6 +179,9 @@ mod tests {
         for p in r.plan(&built, &SensorToggles::default(), &NONE) {
             r.confirm(&p);
         }
+        let shown = r.current(&SensorToggles::default());
+        let shown: Vec<_> = shown.iter().map(|s| s.unique_id).collect();
+        assert_eq!(shown, ["cpu_usage", "script_abc"], "same choice for the UI");
         let mut off = r.unavailable();
         off.sort_by_key(|s| s.unique_id);
         let ids: Vec<_> = off.iter().map(|s| s.unique_id).collect();

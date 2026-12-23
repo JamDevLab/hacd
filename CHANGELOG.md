@@ -22,6 +22,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ### Changed
 
+- Sensors page: the drives, adapters, programs, services and script sensors you added show their current value.
 - Connection page: you switch between signing in with the browser and with a token, and only the fields for that way are shown. The current connection is at the top.
 
 ### Fixed

@@ -10,7 +10,8 @@
   import ScriptSensors from "./ScriptSensors.svelte";
   import MediaPlayerYaml from "./MediaPlayerYaml.svelte";
   import { t } from "./i18n";
-  import type { SensorEntry, SensorTargets, SensorValue, Sensors } from "./types";
+  import { sensorText } from "./sensorValue";
+  import type { SensorEntry, SensorTargets, Sensors } from "./types";
 
   let { sensors, deviceName }: { sensors: Sensors | null; deviceName: string } = $props();
 
@@ -65,13 +66,6 @@
     } catch (err) {
       error = String(err);
     }
-  }
-
-  function show(s: SensorValue | undefined): string {
-    if (!s || s.state === null) return "–";
-    if (typeof s.state === "boolean") return s.state ? t.yes : t.no;
-    if (s.device_class === "timestamp") return new Date(s.state).toLocaleString();
-    return `${s.state}${s.unit_of_measurement ? " " + s.unit_of_measurement : ""}`;
   }
 
   function note(e: SensorEntry): string {
@@ -130,7 +124,7 @@
             </select>
           {/if}
         </span>
-        <small class="value">{e.enabled ? (note(e) || show(values.get(e.id))) : note(e)}</small>
+        <small class="value">{e.enabled ? (note(e) || sensorText(values.get(e.id))) : note(e)}</small>
       </label>
       {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
     {/each}
@@ -138,8 +132,8 @@
 {/each}
 <!-- Hidden, not removed: unsaved input must survive a search. -->
 <div hidden={!locationShown}><LocationCard bind:enabled={locationOn} /></div>
-<div hidden={!extraShown}><ExtraSensors bind:active={extraOn} /></div>
-<div hidden={!scriptsShown}><ScriptSensors bind:active={scriptsOn} /></div>
+<div hidden={!extraShown}><ExtraSensors {values} bind:active={extraOn} /></div>
+<div hidden={!scriptsShown}><ScriptSensors {values} bind:active={scriptsOn} /></div>
 <details class="card" hidden={!advancedShown}>
   <summary>{t.advanced}</summary>
   <label>

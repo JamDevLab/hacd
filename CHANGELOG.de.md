@@ -22,6 +22,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Geändert
 
+- Seite Sensoren: Selbst hinzugefügte Laufwerke, Adapter, Programme, Dienste und Skript-Sensoren zeigen ihren aktuellen Wert.
 - Seite Verbindung: Du schaltest zwischen Anmeldung per Browser und per Token um und siehst nur die Felder dafür. Die aktuelle Verbindung steht oben.
 
 ### Behoben

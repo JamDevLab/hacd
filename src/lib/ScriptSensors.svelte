@@ -5,12 +5,14 @@
   import { joinArgs, parseArgs } from "./args";
   import { t } from "./i18n";
   import { examplesFor, type ScriptExample } from "./scriptExamples";
+  import { sensorText } from "./sensorValue";
+  import type { SensorValue } from "./types";
   import { guardUnsaved } from "./unsaved.svelte";
 
   type Script = { id: string; name: string; program: string; args: string[]; interval_secs: number; unit: string; enabled: boolean };
   type Row = Script & { argLine: string; fresh: boolean };
 
-  let { active = $bindable(false) }: { active: boolean } = $props();
+  let { values, active = $bindable(false) }: { values: Map<string, SensorValue>; active: boolean } = $props();
   let rows = $state<Row[]>([]);
   // Tells the page whether any of them is switched on.
   $effect(() => {
@@ -70,7 +72,7 @@
   <p class="hint">{t.scriptSensorsHint}</p>
   {#each rows as r, i}
     <div class="script">
-      <label class="check"><input type="checkbox" bind:checked={r.enabled} />{t.scriptEnabled}</label>
+      <label class="check"><input type="checkbox" bind:checked={r.enabled} />{t.scriptEnabled}{#if r.enabled && !r.fresh}<small>{sensorText(values.get(`script_${r.id}`))}</small>{/if}</label>
       <input bind:value={r.name} placeholder={t.scriptName} aria-label={t.scriptName} oninput={() => { if (r.fresh) r.id = slug(r.name) + (rows.some((o, j) => j !== i && o.id === slug(r.name)) ? `_${i + 1}` : ""); }} />
       <input bind:value={r.program} placeholder={t.scriptProgram} aria-label={t.scriptProgram} />
       <input bind:value={r.argLine} placeholder={t.scriptArgs} aria-label={t.scriptArgs} />
@@ -97,6 +99,9 @@
 </details>
 
 <style>
+  .check small {
+    margin-left: auto;
+  }
   .script {
     display: flex;
     flex-direction: column;
