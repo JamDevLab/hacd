@@ -7,7 +7,8 @@ use crate::os::{
     process::{Processes, SystemProcesses},
 };
 use crate::sensors::extra::ExtraSensors;
-use crate::sensors::script::{ScriptSensor, check_all};
+use crate::sensors::script::{ScriptSensor, check_all, check_program};
+use crate::sensors::script_runner::{TestRun, test_run};
 use std::collections::BTreeSet;
 use tauri::State;
 
@@ -30,6 +31,20 @@ pub fn set_script_sensors(
         .map_err(|e| format!("could not save settings: {e}"))?;
     state.sensor_wake.notify_one();
     Ok(())
+}
+
+/// Runs the entry once as it stands in the form, saved or not.
+#[tauri::command]
+pub async fn test_script_sensor(
+    window: tauri::WebviewWindow,
+    program: String,
+    args: Vec<String>,
+) -> Result<TestRun, String> {
+    require_main(&window)?;
+    check_program(&program, &args)?;
+    tauri::async_runtime::spawn_blocking(move || test_run(&program, &args))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// The chosen targets and what this PC offers right now.

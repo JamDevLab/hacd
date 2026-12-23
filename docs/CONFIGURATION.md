@@ -33,7 +33,7 @@ Where the values come from:
 - Latency: how long a TCP connection to your HA host takes.
 - External IP: asked from `api.ipify.org` at most every 10 minutes. That service sees your IP address, as with any request, and nothing else. Leave the sensor off if you do not want that.
 
-Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit. On Linux, "Add an example …" fills in a finished entry that you can change before saving: pending updates (needs `apt`), restart required, the status of a service or the uptime in hours.
+Script sensors (Sensors page → "Sensors from your own programs") run a program of yours on a schedule and send its output to Home Assistant. You give a name, the full path of the program, arguments, an interval (10 s to 24 h) and an optional unit. "Test" runs the program once, also before you save, and shows the value or why there is none. On Linux, "Add an example …" fills in a finished entry that you can change before saving: pending updates (needs `apt`), restart required, the status of a service or the uptime in hours.
 
 - The program is started directly, never through a shell, with a 10 second limit. Only entries you typed in this window are ever run; Home Assistant cannot add or change them.
 - On Windows, avoid `powershell.exe` as the program. hacd starts it without a window, and Microsoft Defender can take that for malware and stop the app.
@@ -369,4 +369,4 @@ Not in the file: the Home Assistant token, the webhook id and the device id. The
 
 ## Reset all settings
 
-Info page, "Reset all settings" (with a confirmation): sets every setting back to its default and restarts the app. The Home Assistant URL, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.
+Info page, "Reset all settings" (with a confirmation): sets every setting back to its default, restarts the app and shows the setup steps again. The Home Assistant URL, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.

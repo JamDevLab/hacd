@@ -27,6 +27,7 @@ export type Info = {
   tray_icon: TrayIconStyle;
   language: "auto" | "de" | "en";
   configured: boolean;
+  setup_again: boolean;
   status: Status;
 };
 export type SensorValue = {

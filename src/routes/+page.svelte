@@ -26,11 +26,12 @@
   let info = $state<Info | null>(null);
   let page = $state<PageId>("overview");
   let sensors = $state<Sensors | null>(null);
-  // Only on a new install: a saved address means the app was connected before.
+  // On a new install (a saved address means the app was connected before) and after "Reset all settings".
   let onboarding = $state(false);
   const ONBOARDED = "hacd-onboarded";
 
-  function finishOnboarding(p: PageId) {
+  async function finishOnboarding(p: PageId) {
+    if (info?.setup_again) await invoke("finish_setup").catch(console.error);
     localStorage.setItem(ONBOARDED, "1");
     go(p).finally(() => (onboarding = false));
   }
@@ -57,7 +58,7 @@
   onMount(() => {
     loadInfo().then((i) => {
       page = i.configured ? "overview" : "connection";
-      onboarding = !i.configured && !i.ha_url && !localStorage.getItem(ONBOARDED);
+      onboarding = i.setup_again || (!i.configured && !i.ha_url && !localStorage.getItem(ONBOARDED));
     });
     invoke<Sensors | null>("get_sensors").then((s) => (sensors = s));
     invoke<NotificationEntry[]>("get_notifications").then((n) => (notifications = n));

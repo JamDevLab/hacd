@@ -31,6 +31,7 @@ pub struct StatusView {
     allow_external_images: bool,
     /// A registration exists (the services were started).
     configured: bool,
+    setup_again: bool,
     status: Status,
 }
 
@@ -98,6 +99,7 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
         notify_connection_errors: s.notify_connection_errors,
         notification_sound: s.notification_sound.clone(),
         allow_external_images: s.allow_external_images,
+        setup_again: s.setup_again,
         configured: lock(&state.conn).is_some(),
         status: lock(&state.status).clone(),
     }

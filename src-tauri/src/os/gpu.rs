@@ -45,40 +45,10 @@ const NVIDIA_SMI_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5
 
 /// Stdout of a successful run, or `None` on failure or timeout (a hung driver must not stall sensors).
 pub(super) fn output_with_timeout(
-    mut cmd: std::process::Command,
+    cmd: std::process::Command,
     limit: std::time::Duration,
 ) -> Option<String> {
-    use std::io::Read;
-    use std::process::Stdio;
-    let mut child = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut stdout = child.stdout.take()?;
-    // Reading in a thread keeps a full pipe from blocking the child while we poll.
-    let reader = std::thread::spawn(move || {
-        let mut out = String::new();
-        let _ = (&mut stdout).take(64 * 1024).read_to_string(&mut out);
-        out
-    });
-    let start = std::time::Instant::now();
-    let ok = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status.success(),
-            Ok(None) if start.elapsed() < limit => {
-                std::thread::sleep(std::time::Duration::from_millis(50));
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break false;
-            }
-        }
-    };
-    let out = reader.join().unwrap_or_default();
-    ok.then_some(out)
+    super::capture::output(cmd, limit).ok()
 }
 
 #[derive(Default)]

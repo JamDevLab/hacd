@@ -2,10 +2,43 @@
 
 use super::script::{ScriptSensor, parse_output, to_sensor};
 use crate::ha::webhook::Sensor;
+use crate::os::capture::{RunError, run};
+use serde::Serialize;
+use serde_json::Value;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 const RUN_LIMIT: Duration = Duration::from_secs(10);
+
+/// Result of a single run for the "Test" button.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(tag = "result", rename_all = "snake_case")]
+pub enum TestRun {
+    Ok {
+        state: Value,
+    },
+    /// The program ran, but printed nothing that can become a state.
+    NoValue,
+    NotFound,
+    NotStarted {
+        reason: String,
+    },
+    Failed {
+        code: Option<i32>,
+    },
+    Timeout,
+}
+
+/// Runs the program once, like a round would. Blocks.
+pub fn test_run(program: &str, args: &[String]) -> TestRun {
+    match run(program, args, RUN_LIMIT) {
+        Ok(out) => parse_output(&out).map_or(TestRun::NoValue, |(state, _)| TestRun::Ok { state }),
+        Err(RunError::NotFound) => TestRun::NotFound,
+        Err(RunError::NotStarted(reason)) => TestRun::NotStarted { reason },
+        Err(RunError::Failed(code)) => TestRun::Failed { code },
+        Err(RunError::Timeout) => TestRun::Timeout,
+    }
+}
 
 #[derive(Default)]
 pub struct ScriptRunner {
@@ -43,5 +76,25 @@ impl ScriptRunner {
             out.extend(self.last.get(&def.id).and_then(|(_, s)| s.clone()));
         }
         out
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn test_run_reports_value_or_reason() {
+        assert_eq!(
+            test_run("echo", &["42".into()]),
+            TestRun::Ok { state: json!(42.0) }
+        );
+        assert_eq!(test_run("true", &[]), TestRun::NoValue);
+        assert_eq!(
+            serde_json::to_value(test_run("false", &[])).unwrap(),
+            json!({"result": "failed", "code": 1})
+        );
+        assert_eq!(test_run("definitely-not-a-program", &[]), TestRun::NotFound);
     }
 }

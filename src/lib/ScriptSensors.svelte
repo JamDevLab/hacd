@@ -23,6 +23,34 @@
   let open = $state(false);
   const guard = guardUnsaved(() => rows, save);
 
+  // Mirrors `TestRun` (sensors/script_runner.rs).
+  type TestRun =
+    | { result: "ok"; state: SensorValue["state"] }
+    | { result: "no_value" | "not_found" | "timeout" }
+    | { result: "not_started"; reason: string }
+    | { result: "failed"; code: number | null };
+  /** Last test; without `text` it is still running. */
+  let test = $state<{ row: Row; text?: string; ok?: boolean } | null>(null);
+
+  function testText(r: TestRun, unit: string): string {
+    switch (r.result) {
+      case "ok": return t.scriptTestOk(`${r.state}${unit ? " " + unit : ""}`);
+      case "not_started": return t.scriptTestNotStarted(r.reason);
+      case "failed": return t.scriptTestFailed(r.code);
+      default: return t.scriptTestErrors[r.result];
+    }
+  }
+
+  async function runTest(row: Row) {
+    test = { row };
+    try {
+      const r = await invoke<TestRun>("test_script_sensor", { program: row.program, args: parseArgs(row.argLine) });
+      test = { row, text: testText(r, row.unit), ok: r.result === "ok" };
+    } catch (e) {
+      test = { row, text: String(e), ok: false };
+    }
+  }
+
   onMount(async () => {
     const list = await invoke<Script[]>("get_script_sensors");
     rows = list.map((s) => ({ ...s, argLine: joinArgs(s.args), fresh: false }));
@@ -80,8 +108,10 @@
       <div class="line">
         <label>{t.scriptInterval}<input type="number" min="10" max="86400" bind:value={r.interval_secs} /></label>
         <label>{t.scriptUnit}<input bind:value={r.unit} maxlength="16" /></label>
+        <button type="button" class="secondary" disabled={!r.program || (test !== null && !test.text)} onclick={() => runTest(r)}>{t.scriptTest}</button>
         <button type="button" class="secondary" onclick={() => rows.splice(i, 1)}>{t.scriptRemove}</button>
       </div>
+      <p class={test?.ok === false ? "error-text" : "hint"} role="status">{test?.row === r ? (test.text ?? t.scriptTestRunning) : ""}</p>
     </div>
   {/each}
   <div class="line">
@@ -102,6 +132,13 @@
 <style>
   .check small {
     margin-left: auto;
+  }
+  .script p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .script p:empty {
+    display: none;
   }
   .script {
     display: flex;

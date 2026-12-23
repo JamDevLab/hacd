@@ -163,6 +163,7 @@ pub fn run() {
             map::get_person_avatar,
             map::get_map_tiles,
             reset::reset_settings,
+            reset::finish_setup,
             backup::export_settings,
             backup::check_backup,
             backup::restore_settings,
@@ -214,6 +215,7 @@ pub fn run() {
             connect::discover_ha,
             script_sensors::get_script_sensors,
             script_sensors::set_script_sensors,
+            script_sensors::test_script_sensor,
             script_sensors::get_extra_sensors,
             script_sensors::set_extra_sensors,
             connect::login_with_browser,
@@ -292,6 +294,9 @@ pub fn run() {
             sign_off::watch_shutdown(&handle);
             updater::check_on_start(&handle);
             flyout::prewarm(&handle);
+            if settings.setup_again {
+                show_main(&handle);
+            }
             // Dev builds: some Linux desktops have no tray area, so the window is the only visible sign of life.
             if cfg!(debug_assertions) {
                 show_main(&handle);

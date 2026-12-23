@@ -12,6 +12,7 @@ fn reset(old: &Settings) -> Settings {
         ha_url: old.ha_url.clone(),
         device_name: old.device_name.clone(),
         device_id: old.device_id.clone(),
+        setup_again: true,
         ..Settings::default()
     }
 }
@@ -35,6 +36,19 @@ pub fn reset_settings(
     Ok(())
 }
 
+/// The user finished or skipped the setup steps.
+#[tauri::command]
+pub fn finish_setup(
+    window: tauri::WebviewWindow,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    require_main(&window)?;
+    let mut s = lock(&state.settings);
+    s.setup_again = false;
+    s.save(&state.settings_path)
+        .map_err(|e| format!("could not save settings: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,6 +68,7 @@ mod tests {
         assert_eq!(fresh.ha_url, old.ha_url);
         assert_eq!(fresh.device_name, "PC");
         assert_eq!(fresh.device_id, "abc");
+        assert!(fresh.setup_again, "the setup steps show again");
         assert!(!fresh.dashboard_enabled && !fresh.dashboard_keep_loaded);
         assert_eq!(fresh.overlay_hotkey, Settings::default().overlay_hotkey);
     }

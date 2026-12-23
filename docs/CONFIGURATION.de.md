@@ -33,7 +33,7 @@ Woher die Werte kommen:
 - Latenz: wie lange eine TCP-Verbindung zu deinem HA-Rechner dauert.
 - Externe IP: wird höchstens alle 10 Minuten bei `api.ipify.org` erfragt. Dieser Dienst sieht deine IP-Adresse, wie bei jeder Anfrage, und sonst nichts. Lass den Sensor aus, wenn du das nicht willst.
 
-Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. Unter Linux füllt „Beispiel hinzufügen …“ einen fertigen Eintrag aus, den du vor dem Speichern ändern kannst: ausstehende Updates (braucht `apt`), Neustart nötig, den Status eines Dienstes oder die Laufzeit in Stunden.
+Skript-Sensoren (Seite Sensoren → „Sensoren aus eigenen Programmen“) starten ein eigenes Programm nach Zeitplan und senden seine Ausgabe an Home Assistant. Du gibst Name, vollständigen Pfad des Programms, Argumente, ein Intervall (10 s bis 24 h) und optional eine Einheit an. „Testen“ startet das Programm einmal, auch vor dem Speichern, und zeigt den Wert oder den Grund, warum es keinen gibt. Unter Linux füllt „Beispiel hinzufügen …“ einen fertigen Eintrag aus, den du vor dem Speichern ändern kannst: ausstehende Updates (braucht `apt`), Neustart nötig, den Status eines Dienstes oder die Laufzeit in Stunden.
 
 - Das Programm wird direkt gestartet, nie über eine Shell, mit 10 Sekunden Limit. Es laufen nur Einträge, die du in diesem Fenster selbst angelegt hast; Home Assistant kann sie weder anlegen noch ändern.
 - Nimm unter Windows besser nicht `powershell.exe` als Programm. hacd startet es ohne Fenster, und Microsoft Defender kann das für Schadsoftware halten und die App beenden.
@@ -369,4 +369,4 @@ Nicht in der Datei: der Token von Home Assistant, die Webhook-ID und die Geräte
 
 ## Alle Einstellungen zurücksetzen
 
-Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück und startet die App neu. Die Home-Assistant-URL, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.
+Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück, startet die App neu und zeigt wieder die Einrichtung. Die Home-Assistant-URL, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.

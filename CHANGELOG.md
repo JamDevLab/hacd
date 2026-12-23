@@ -20,10 +20,12 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - GPU load for AMD and Intel on Windows (experimental, no temperature).
 - Integration: button that turns the PC on over the network (Wake-on-LAN). For this the app reports the PC's MAC address to Home Assistant.
 - Ready-made examples for script sensors on Linux, for instance pending updates or the status of a service.
+- "Test" button for script sensors: runs the program once and shows the value or the error.
 - The setup on first start asks which functions you want to use.
 
 ### Changed
 
+- "Reset all settings" shows the setup steps again after the restart.
 - Sensors page: the drives, adapters, programs, services and script sensors you added show their current value.
 - Connection page: you switch between signing in with the browser and with a token, and only the fields for that way are shown. The current connection is at the top.
 

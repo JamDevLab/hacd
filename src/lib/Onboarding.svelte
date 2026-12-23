@@ -33,7 +33,7 @@
     <header>
       <img src={icon} alt="" width="40" height="40" />
       <small>{t.onboardingStep(step + 1, 4)}</small>
-      {#if step < 3}<button type="button" class="secondary" onclick={() => onfinish(step < 2 ? "connection" : "overview")}>{t.onboardingSkip}</button>{/if}
+      {#if step < 3}<button type="button" class="secondary" onclick={() => onfinish(step < 2 && !info.configured ? "connection" : "overview")}>{t.onboardingSkip}</button>{/if}
     </header>
 
     {#if step === 0}
@@ -42,7 +42,7 @@
       <ul>
         {#each t.onboardingPoints as point}<li>{point}</li>{/each}
       </ul>
-      <button type="button" onclick={() => (step = 1)}>{t.onboardingStart}</button>
+      <button type="button" onclick={() => (step = info.configured ? 2 : 1)}>{t.onboardingStart}</button>
     {:else if step === 1}
       <ConnectionPage {info} onconnected={connected} />
       <button type="button" class="secondary" onclick={() => (step = 0)}>{t.onboardingBack}</button>

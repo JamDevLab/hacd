@@ -71,7 +71,7 @@ From the [HASS.Agent comparison](docs/research/hass-agent-gaps.md):
 - **Tray:** up to three live values as number icons.
 - **Onboarding:** asks which functions the user wants.
 
-Open before the release: a test on real Windows (monitor wake and state, choosing the microphone, app volume, GPU counters, script sensors, Wake-on-LAN, start menu search for "hacd" on a fresh install). Confirmed on real Windows by the maintainer: update/restart/print/service sensors with Defender on, live tray values, speaking to Assist and its spoken answers, hotkeys (Ctrl+Pause, quick presses, `#` on a German keyboard). Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
+Open before the release: a test on real Windows (monitor wake and state, choosing the microphone, app volume, GPU counters, script sensors, Wake-on-LAN). Confirmed on real Windows by the maintainer: update/restart/print/service sensors with Defender on, live tray values, speaking to Assist and its spoken answers, hotkeys (Ctrl+Pause, quick presses, `#` on a German keyboard), start menu search for "hacd" on a fresh install. Camera and microphone in use work on Windows 11 (build 26300), on Linux the microphone check through the sound server works with a virtual microphone (PulseAudio 16.1). Still open on Linux: a real microphone, a Bluetooth headset, PipeWire and the camera.
 
 The background service (see Open) is large and gets its own design first.
 

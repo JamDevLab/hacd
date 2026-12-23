@@ -31,11 +31,24 @@ fn yes() -> bool {
     true
 }
 
+fn plain(s: &str, max: usize) -> bool {
+    !s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
+}
+
+pub fn check_program(program: &str, args: &[String]) -> Result<(), String> {
+    if !plain(program, 260)
+        || args.len() > 20
+        || args
+            .iter()
+            .any(|a| a.chars().count() > 500 || a.contains('\0'))
+    {
+        return Err("Script sensor program or arguments are not valid.".into());
+    }
+    Ok(())
+}
+
 impl ScriptSensor {
     pub fn check(&self) -> Result<(), String> {
-        let plain = |s: &str, max: usize| {
-            !s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
-        };
         if !(1..=32).contains(&self.id.len())
             || !self
                 .id
@@ -47,15 +60,7 @@ impl ScriptSensor {
         if !plain(&self.name, 40) {
             return Err("Script sensor name: 1 to 40 characters.".into());
         }
-        if !plain(&self.program, 260)
-            || self.args.len() > 20
-            || self
-                .args
-                .iter()
-                .any(|a| a.chars().count() > 500 || a.contains('\0'))
-        {
-            return Err("Script sensor program or arguments are not valid.".into());
-        }
+        check_program(&self.program, &self.args)?;
         if !INTERVAL_SECS.contains(&self.interval_secs) {
             return Err(format!(
                 "Script sensor interval: {} to {} seconds.",

@@ -204,6 +204,9 @@ pub struct Settings {
     /// Seconds between rounds while a fast sensor (camera, microphone, now playing, audio) is on.
     #[serde(default = "default_fast_interval")]
     pub sensor_fast_interval_secs: u32,
+    /// Show the setup steps although a connection exists; set by "Reset all settings".
+    #[serde(default)]
+    pub setup_again: bool,
     /// Report home/away to the device_tracker of this PC; see `sensors::home`.
     #[serde(default)]
     pub report_location: bool,
@@ -432,6 +435,7 @@ mod tests {
             sensor_interval_secs: 60,
             script_sensors: vec![],
             sensor_fast_interval_secs: 10,
+            setup_again: true,
             report_location: true,
             home_wifi: vec!["Home".into()],
         };

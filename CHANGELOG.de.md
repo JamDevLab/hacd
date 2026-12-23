@@ -20,10 +20,12 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - GPU-Auslastung für AMD und Intel unter Windows (experimentell, ohne Temperatur).
 - Integration: Button, der den PC über das Netzwerk einschaltet (Wake-on-LAN). Dafür meldet die App die MAC-Adresse des PCs an Home Assistant.
 - Fertige Beispiele für Skript-Sensoren unter Linux, etwa ausstehende Updates oder der Status eines Dienstes.
+- Knopf „Testen“ für Skript-Sensoren: startet das Programm einmal und zeigt den Wert oder den Fehler.
 - Die Einrichtung beim ersten Start fragt, welche Funktionen du nutzen willst.
 
 ### Geändert
 
+- „Alle Einstellungen zurücksetzen“ zeigt nach dem Neustart wieder die Einrichtung.
 - Seite Sensoren: Selbst hinzugefügte Laufwerke, Adapter, Programme, Dienste und Skript-Sensoren zeigen ihren aktuellen Wert.
 - Seite Verbindung: Du schaltest zwischen Anmeldung per Browser und per Token um und siehst nur die Felder dafür. Die aktuelle Verbindung steht oben.
 
