@@ -8,7 +8,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ### Hinzugefügt
 
-- Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs- oder Rollladen-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position).
+- Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
 
 ## [0.4.1] - 2026-12-23
 

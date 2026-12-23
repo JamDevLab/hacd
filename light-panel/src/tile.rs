@@ -206,6 +206,10 @@ fn icon_button(ui: &mut egui::Ui, size: egui::Vec2, glyph: Option<char>, label: 
 }
 
 pub fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
+    // The slider rounds to its steps and reports that as a change, which would send an action.
+    value = (c.min + ((value - c.min) / c.step).round() * c.step)
+        .max(c.min)
+        .min(c.max);
     ui.spacing_mut().slider_width = ui.available_width();
     let range = c.min..=c.max;
     let slider = egui::Slider::new(&mut value, range)
@@ -238,4 +242,31 @@ pub fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Opt
         _ => return None,
     };
     Some(Input::Set(c.action.clone(), next))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lights report colours like 28.395, and showing one must not send it back.
+    #[test]
+    fn slider_sends_nothing_without_input() {
+        for value in [28.395, -3.0, 400.0] {
+            let control = Control {
+                stepper: false,
+                action: "color".into(),
+                value,
+                min: 0.0,
+                max: 360.0,
+                step: 1.0,
+            };
+            let mut input = None;
+            let ctx = egui::Context::default();
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                input = slider(ui, &control, value);
+            });
+            out.textures_delta.clear();
+            assert!(input.is_none(), "{value}");
+        }
+    }
 }

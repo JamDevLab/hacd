@@ -27,7 +27,7 @@ pub fn iso_utc(secs: i64) -> String {
 }
 
 /// Unix seconds of an RFC 3339 timestamp such as `2026-12-12T10:11:12.5+00:00`.
-fn parse_iso(s: &str) -> Option<f64> {
+pub fn parse_iso(s: &str) -> Option<f64> {
     let num = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
     let (y, m, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
     let (h, min, sec) = (num(11..13)?, num(14..16)?, num(17..19)?);

@@ -6,7 +6,7 @@ use super::{Card, CardType};
 use crate::ha::entities::{Entity, toggle_service};
 
 /// Off, standby or unreachable: play/pause would do nothing (same rule as `media.ts`).
-const MEDIA_OFF: [&str; 4] = ["off", "standby", "unavailable", "unknown"];
+pub const MEDIA_OFF: [&str; 4] = ["off", "standby", "unavailable", "unknown"];
 
 /// Action of a click on the card and, when it needs a second click, the question for it.
 pub fn tap(card: &Card, state: &str, de: bool) -> Option<(&'static str, Option<&'static str>)> {

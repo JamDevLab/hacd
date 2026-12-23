@@ -7,6 +7,7 @@ mod labels;
 pub mod light;
 mod light_controls;
 mod light_detail;
+mod light_media;
 
 pub use actions::request;
 pub use card::{Card, CardType};

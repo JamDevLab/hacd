@@ -295,9 +295,9 @@ Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst,
 
 „Leichter Schnellzugriff (experimentell)“ auf derselben Seite zeigt die Karten als kleines natives Fenster (eigenes Programm `hacd-light-panel`, keine Web-View). Die Kacheln haben dieselben Größen, Farben und Lücken wie im Web-Panel, hell oder dunkel wie das System. Ein Klick schaltet; Karten, die breit genug sind, haben Regler und Knöpfe. Symbole (Karten-Symbol, sonst Entity-Symbol, sonst Standard des Typs) kommen aus einer mitgelieferten Symbolschrift. Ist das Dashboard aktiviert, öffnet es ein Knopf im Kopf.
 
-Das „…“ in der Ecke einer Licht-, Heizungs- oder Rollladen-Kachel öffnet die Details im selben Fenster: Helligkeit und Farbe, Zieltemperatur mit Modus, Lüfter, Lamellen und Voreinstellung oder die Position mit den Schnellpositionen. Escape oder der Pfeil führt zurück zu den Kacheln.
+Das „…“ in der Ecke einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details im selben Fenster: Helligkeit und Farbe, Zieltemperatur mit Modus, Lüfter, Lamellen und Voreinstellung, Position mit den Schnellpositionen oder Stelle im Titel, Lautstärke und Stummschaltung. Escape oder der Pfeil führt zurück zu den Kacheln.
 
-Der leichte Schnellzugriff zeigt kein Kamerabild, keine Karte, keine Verlaufsgrafik, keine Benachrichtigungen und kein Mediaplayer-Popup, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
+Der leichte Schnellzugriff zeigt kein Kamerabild, keine Karte, keine Verlaufsgrafik, kein Albumcover und keine Benachrichtigungen, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
 
 ## Suche
 

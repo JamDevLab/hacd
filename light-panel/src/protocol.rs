@@ -83,6 +83,13 @@ pub enum DetailRow {
         max: f64,
         step: f64,
     },
+    /// Seconds, action "seek"; `since` (Unix seconds) is set while the title plays.
+    Seek {
+        label: String,
+        position: f64,
+        duration: f64,
+        since: Option<f64>,
+    },
     Choice {
         label: String,
         options: Vec<DetailOption>,
@@ -94,6 +101,11 @@ pub struct DetailOption {
     pub action: String,
     pub value: Value,
     pub label: String,
+    /// Drawn in place of the label when set.
+    #[serde(default)]
+    pub icon: String,
+    #[serde(skip)]
+    pub glyph: Option<char>,
     pub on: bool,
 }
 
@@ -151,6 +163,13 @@ pub fn parse(line: &str) -> Result<State, serde_json::Error> {
         card.glyph = crate::icons::glyph(&card.icon);
         for b in &mut card.buttons {
             b.glyph = crate::icons::glyph(&b.icon);
+        }
+        for row in &mut card.detail {
+            if let DetailRow::Choice { options, .. } = row {
+                for o in options {
+                    o.glyph = crate::icons::glyph(&o.icon);
+                }
+            }
         }
     }
     Ok(state)

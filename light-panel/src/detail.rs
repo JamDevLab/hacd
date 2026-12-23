@@ -7,7 +7,7 @@ use crate::{GAP, HOLD, fonts, icons};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, vec2};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const TITLE: f32 = 34.0;
 const CONTROL: f32 = 32.0;
@@ -108,6 +108,31 @@ impl Detail {
                 }
                 out
             }
+            DetailRow::Seek {
+                label,
+                position,
+                duration,
+                since,
+            } => {
+                // Whole seconds like the slider's steps.
+                let duration = duration.floor();
+                let now = SystemTime::now().duration_since(UNIX_EPOCH);
+                let now = now.map_or(0.0, |t| t.as_secs_f64());
+                let value = self.known("seek").and_then(Value::as_f64);
+                let value = value.unwrap_or_else(|| playback(*position, duration, *since, now));
+                let shown = format!("{} / {}", clock(value), clock(duration));
+                caption(ui, label, Some(&shown), p);
+                let control = crate::protocol::Control {
+                    stepper: false,
+                    action: "seek".into(),
+                    value,
+                    min: 0.0,
+                    max: duration,
+                    step: 1.0,
+                };
+                let input = strip(ui, p, |ui| tile::slider(ui, &control, value));
+                change(input, |v| json!(v))
+            }
             DetailRow::Choice { label, options } => {
                 if !label.is_empty() {
                     caption(ui, label, None, p);
@@ -137,7 +162,11 @@ impl Detail {
                 } else {
                     (p.surface, p.text)
                 };
-                let button = egui::Button::new(RichText::new(&o.label).size(13.0).color(text))
+                let face = match o.glyph {
+                    Some(glyph) => RichText::new(glyph).font(fonts::icon(18.0)),
+                    None => RichText::new(&o.label).size(13.0),
+                };
+                let button = egui::Button::new(face.color(text))
                     .fill(fill)
                     .stroke(Stroke::new(1.0, if on { p.accent } else { p.border }))
                     .corner_radius(14.0);
@@ -145,6 +174,11 @@ impl Detail {
                 button.widget_info(|| {
                     egui::WidgetInfo::selected(egui::Role::Button, true, on, &o.label)
                 });
+                let button = if o.glyph.is_some() {
+                    button.on_hover_text(&o.label)
+                } else {
+                    button
+                };
                 if button.clicked() {
                     out = Some(Change {
                         action: o.action.clone(),
@@ -173,6 +207,17 @@ pub fn title(ui: &mut egui::Ui, card: &Card, back: &str, p: &Palette) -> bool {
     tile::line(ui, at, room, &card.title, 15.0, p.text);
     tile::line(ui, at + vec2(0.0, 19.0), room, &card.state, 12.0, p.muted);
     button.on_hover_text(back).clicked()
+}
+
+/// Seconds into the title at `now`; while it plays it moves on from the last report.
+fn playback(position: f64, duration: f64, since: Option<f64>, now: f64) -> f64 {
+    let moved = since.map_or(0.0, |at| (now - at).max(0.0));
+    (position + moved).min(duration)
+}
+
+fn clock(seconds: f64) -> String {
+    let s = seconds as u64;
+    format!("{}:{:02}", s / 60, s % 60)
 }
 
 /// Both targets after one changed; the other one moves along so that low stays below high.
@@ -293,6 +338,15 @@ mod tests {
         assert_eq!(hsl(120.0, 1.0), Color32::from_rgb(0, 255, 0));
         assert_eq!(hsl(240.0, 1.0), Color32::from_rgb(0, 0, 255));
         assert_eq!(hsl(200.0, 0.0), Color32::from_rgb(128, 128, 128));
+    }
+
+    #[test]
+    fn playback_moves_on_while_playing_and_stops_at_the_end() {
+        assert_eq!(playback(10.0, 200.0, None, 99.0), 10.0);
+        assert_eq!(playback(10.0, 200.0, Some(60.0), 65.0), 15.0);
+        assert_eq!(playback(10.0, 200.0, Some(60.0), 50.0), 10.0);
+        assert_eq!(playback(10.0, 200.0, Some(60.0), 999.0), 200.0);
+        assert_eq!(clock(125.9), "2:05");
     }
 
     #[test]

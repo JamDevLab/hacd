@@ -28,6 +28,13 @@ pub enum DetailRow {
         max: f64,
         step: f64,
     },
+    /// Seconds in a title; `since` (Unix seconds) is set while it plays, so the panel can move it on.
+    Seek {
+        label: &'static str,
+        position: f64,
+        duration: f64,
+        since: Option<f64>,
+    },
     Choice {
         label: &'static str,
         options: Vec<DetailOption>,
@@ -39,6 +46,8 @@ pub struct DetailOption {
     pub action: &'static str,
     pub value: Value,
     pub label: String,
+    /// Shown in place of the label when set.
+    pub icon: &'static str,
     pub on: bool,
 }
 
@@ -88,6 +97,7 @@ pub fn detail(card: &Card, entity: &Entity, on: bool, de: bool) -> Vec<DetailRow
                         action: b.action,
                         value: Value::Null,
                         label: b.label.into(),
+                        icon: b.icon,
                         on: false,
                     })
                     .collect(),
@@ -105,6 +115,7 @@ pub fn detail(card: &Card, entity: &Entity, on: bool, de: bool) -> Vec<DetailRow
                             action: "position",
                             value: json!(p),
                             label: format!("{p} %"),
+                            icon: "",
                             on: now == Some(f64::from(*p)),
                         })
                         .collect(),
@@ -112,6 +123,7 @@ pub fn detail(card: &Card, entity: &Entity, on: bool, de: bool) -> Vec<DetailRow
             }
         }
         CardType::Climate => climate(entity, control(tr("Target", "Ziel")), de, &mut rows),
+        CardType::MediaPlayer => rows = super::light_media::rows(card, entity, de),
         _ => {}
     }
     rows
@@ -164,6 +176,7 @@ fn climate(entity: &Entity, target: Option<DetailRow>, de: bool, rows: &mut Vec<
                 } else {
                     pretty(name)
                 },
+                icon: "",
                 on: current == Some(name),
             })
             .collect();
@@ -180,6 +193,7 @@ impl DetailRow {
         match self {
             Self::Control { control, .. } => vec![(control.action, Some(json!(control.value)))],
             Self::Color { value, .. } => vec![("color", Some(json!(value)))],
+            Self::Seek { position, .. } => vec![("seek", Some(json!(position)))],
             Self::Range { value, .. } => vec![("range", Some(json!(value)))],
             Self::Choice { options, .. } => options
                 .iter()

@@ -286,7 +286,8 @@ mod tests {
         ];
         let attrs = json!({"brightness": 128, "current_position": 40, "temperature": 21,
             "humidity": 50, "volume_level": 0.5, "supported_color_modes": ["hs"],
-            "hvac_modes": ["off", "heat", "fan_only"], "fan_modes": ["Low 1", "auto"]});
+            "hvac_modes": ["off", "heat", "fan_only"], "fan_modes": ["Low 1", "auto"],
+            "media_position": 10, "media_duration": 200});
         for (kind, id, st) in kinds {
             let json = json!({"id": "c1", "type": kind, "entity": id, "w": 2, "h": 2});
             let card: Card = serde_json::from_value(json.clone()).unwrap();
