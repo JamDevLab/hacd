@@ -230,13 +230,13 @@ pub fn toggle_async(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)
         if super::light_panel::toggle(app, click) {
             return;
         }
-        log::warn!("light panel not found, using the web panel");
+        log::warn!("light panel not available, using the web panel");
     }
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || toggle(&app, click));
 }
 
-fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
+pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) {
     let _serialized = lock(&TOGGLE);
     let existing = app.get_webview_window(FLYOUT_WINDOW);
     if existing

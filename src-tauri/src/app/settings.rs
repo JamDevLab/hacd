@@ -262,6 +262,15 @@ impl Settings {
         config_dir.join("settings.json")
     }
 
+    /// For a new install and "Reset all settings". The light panel is not a serde default: a file
+    /// from before 0.4.0 has no `flyout_light`, and an update must not swap the panel.
+    pub fn fresh() -> Self {
+        Self {
+            flyout_light: true,
+            ..Self::default()
+        }
+    }
+
     /// Missing file gives defaults with a fresh device id. An unparseable file is copied to
     /// `settings.json.bak` first, because the caller saves the defaults over it.
     pub fn load(path: &Path) -> Self {
@@ -276,7 +285,7 @@ impl Settings {
                     log::error!("could not read settings: {e}; moving the file to .bak");
                     let _ = std::fs::rename(path, path.with_extension("json.bak"));
                 }
-                Settings::default()
+                Settings::fresh()
             }
         };
         if s.device_id.is_empty() {
@@ -345,6 +354,7 @@ mod tests {
         let s = Settings::load(Path::new("/nonexistent/settings.json"));
         assert_eq!(s.ha_url, "");
         assert_eq!(s.device_id.len(), 36);
+        assert!(s.flyout_light, "new installs get the light panel");
     }
 
     #[test]
@@ -474,6 +484,7 @@ mod tests {
         let s = Settings::load(&path);
         let layout = s.panel_layout.clone().unwrap();
         assert_eq!(layout.cards.len(), 2);
+        assert!(!s.flyout_light, "an update keeps the web panel");
         s.save(&path).unwrap();
         let mut again = Settings::load(&path);
         assert_eq!(again.panel_layout.as_ref(), Some(&layout));

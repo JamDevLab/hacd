@@ -28,9 +28,16 @@ const PUSH_EVERY: Duration = Duration::from_millis(1000);
 /// A tray click first takes the focus (so the panel closes itself); that click must not reopen it.
 const REOPEN_GUARD: Duration = Duration::from_millis(400);
 
+/// A panel that ends with an error this soon could not open its window (no OpenGL 2, as in many VMs).
+const START_LIMIT: Duration = Duration::from_secs(10);
+/// It could not open its window: use the web panel until the app restarts or the setting is changed.
+static BROKEN: AtomicBool = AtomicBool::new(false);
+
 static PANEL: Mutex<Option<Panel>> = Mutex::new(None);
 /// When the panel last closed or hid itself.
 static LAST_EXIT: Mutex<Option<Instant>> = Mutex::new(None);
+
+type Click = Option<(PhysicalPosition<f64>, Rect)>;
 
 struct Panel {
     child: Child,
@@ -97,15 +104,19 @@ pub fn close() -> bool {
     open
 }
 
-/// Ends the panel, also a hidden one.
+/// Ends the panel, also a hidden one. The next one may try again after a failed start.
 pub fn unload() {
+    BROKEN.store(false, Ordering::SeqCst);
     if let Some(p) = lock(&PANEL).take() {
         p.kill();
     }
 }
 
 /// Closes the panel if it is open, else opens it. False: not available, use the web panel.
-pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> bool {
+pub fn toggle(app: &AppHandle, click: Click) -> bool {
+    if BROKEN.load(Ordering::SeqCst) {
+        return false;
+    }
     if close() || (click.is_some() && just_closed()) {
         return true;
     }
@@ -114,8 +125,11 @@ pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> 
         return true;
     }
     let Some(path) = binary() else { return false };
-    match spawn(app, &path, &place) {
-        Ok(p) => *lock(&PANEL) = Some(p),
+    let keep = lock(&app.state::<AppState>().settings).flyout_light_keep_loaded;
+    // Held while starting, so that `fall_back` finds the panel even if it ends at once.
+    let mut panel = lock(&PANEL);
+    match spawn(app, &path, &place, keep, click) {
+        Ok(p) => *panel = Some(p),
         Err(e) => {
             log::error!("could not start the light panel: {e}");
             return false;
@@ -141,8 +155,37 @@ fn reveal(app: &AppHandle, place: &serde_json::Value) -> bool {
     false
 }
 
-fn spawn(app: &AppHandle, path: &PathBuf, place: &serde_json::Value) -> std::io::Result<Panel> {
-    let keep = lock(&app.state::<AppState>().settings).flyout_light_keep_loaded;
+/// Opens the web panel if the light one ended with an error right after its start.
+fn fall_back(app: &AppHandle, started: Instant, click: Click) {
+    // Its output is closed, the process itself ends a moment later.
+    std::thread::sleep(Duration::from_millis(100));
+    let code = {
+        let mut panel = lock(&PANEL);
+        // Gone: we ended it ourselves.
+        let Some(p) = panel.as_mut() else { return };
+        // Still running: a newer panel.
+        match p.child.try_wait() {
+            Ok(Some(status)) if failed(status.success(), started.elapsed()) => status,
+            _ => return,
+        }
+    };
+    log::error!("the light panel could not open its window ({code}), using the web panel");
+    BROKEN.store(true, Ordering::SeqCst);
+    super::flyout::toggle(app, click);
+}
+
+fn failed(success: bool, ran: Duration) -> bool {
+    !success && ran < START_LIMIT
+}
+
+fn spawn(
+    app: &AppHandle,
+    path: &PathBuf,
+    place: &serde_json::Value,
+    keep: bool,
+    click: Click,
+) -> std::io::Result<Panel> {
+    let started = Instant::now();
     let mut child = Command::new(path)
         .args(["--place", &place.to_string()])
         .args(keep.then_some("--keep"))
@@ -162,6 +205,7 @@ fn spawn(app: &AppHandle, path: &PathBuf, place: &serde_json::Value) -> std::io:
     std::thread::spawn(move || {
         listen(&listen_app, stdout, &listen_in, &listen_open);
         closed.store(true, Ordering::Relaxed);
+        fall_back(&listen_app, started, click);
     });
     Ok(Panel {
         child,
@@ -173,7 +217,7 @@ fn spawn(app: &AppHandle, path: &PathBuf, place: &serde_json::Value) -> std::io:
 
 /// The free area next to the tray icon (bottom right without a click), in logical pixels. The
 /// panel fits its height into it and sits at the edge near the icon, or fills a remembered size.
-fn area(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> serde_json::Value {
+fn area(app: &AppHandle, click: Click) -> serde_json::Value {
     let style = style_of(app, FLYOUT_WINDOW);
     let saved = style.size.filter(|_| style.resizable);
     let (width, height) = saved.map_or(MAX_SIZE, |(w, h)| (f64::from(w), f64::from(h)));
@@ -384,4 +428,16 @@ fn listen(
         }
     }
     *lock(&LAST_EXIT) = Some(Instant::now());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_an_early_error_counts_as_a_failed_start() {
+        assert!(failed(false, Duration::from_secs(1)));
+        assert!(!failed(true, Duration::from_secs(1)), "closed by the user");
+        assert!(!failed(false, Duration::from_secs(60)), "ended later");
+    }
 }

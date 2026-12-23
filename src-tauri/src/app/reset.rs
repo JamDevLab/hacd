@@ -13,7 +13,7 @@ fn reset(old: &Settings) -> Settings {
         device_name: old.device_name.clone(),
         device_id: old.device_id.clone(),
         setup_again: true,
-        ..Settings::default()
+        ..Settings::fresh()
     }
 }
 
