@@ -1,4 +1,4 @@
-//! Detail view of one card (light, thermostat, cover): takes the place of the grid while open.
+//! Detail view of one card (controls, cover art, camera): takes the place of the grid while open.
 
 use crate::protocol::{Card, DetailOption, DetailRow};
 use crate::theme::Palette;
@@ -207,6 +207,17 @@ pub fn title(ui: &mut egui::Ui, card: &Card, back: &str, p: &Palette) -> bool {
     tile::line(ui, at, room, &card.title, 15.0, p.text);
     tile::line(ui, at + vec2(0.0, 19.0), room, &card.state, 12.0, p.muted);
     button.on_hover_text(back).clicked()
+}
+
+/// The camera fills the width; a cover is smaller, so the controls stay in view.
+pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle, wide: bool) {
+    let size = picture.resolution_vec2();
+    let limit = if wide { 440.0 } else { 150.0 };
+    let scale = (ui.available_width() / size.x).min(limit / size.y);
+    let (row, _) =
+        ui.allocate_exact_size(vec2(ui.available_width(), size.y * scale), Sense::hover());
+    let place = egui::Rect::from_center_size(row.center(), size * scale);
+    crate::content::cover(ui, place, picture, 6.0);
 }
 
 /// Seconds into the title at `now`; while it plays it moves on from the last report.

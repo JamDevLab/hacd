@@ -1,5 +1,6 @@
 //! Draws one card and reports what the user did with it.
 
+use crate::content::{self, Contents};
 use crate::fonts;
 use crate::protocol::{Card, Control};
 use crate::theme::{Palette, card_colors};
@@ -35,11 +36,13 @@ pub fn draw(
     ui: &mut egui::Ui,
     card: &Card,
     local: Local,
+    contents: &Contents,
     p: &Palette,
     rect: Rect,
 ) -> Option<Input> {
     let (fill, text, muted) = card_colors(p, card);
-    let sense = if card.tap.is_some() {
+    let clickable = card.tap.is_some() || card.opens();
+    let sense = if clickable {
         egui::Sense::click()
     } else {
         egui::Sense::hover()
@@ -48,9 +51,9 @@ pub fn draw(
     let body = ui.interact(rect, ui.scope_id().with(&card.id), sense);
     body.widget_info(|| {
         let label = format!("{}, {}", card.title, card.state);
-        egui::WidgetInfo::labeled(egui::Role::Button, card.tap.is_some(), label)
+        egui::WidgetInfo::labeled(egui::Role::Button, clickable, label)
     });
-    let active = card.tap.is_some() && (body.hovered() || body.has_focus());
+    let active = clickable && (body.hovered() || body.has_focus());
     let border = if active { p.accent } else { p.border };
     let width = if body.has_focus() { 2.0 } else { 1.0 };
     ui.painter().rect(
@@ -61,13 +64,38 @@ pub fn draw(
         StrokeKind::Inside,
     );
 
+    let picture = contents.picture(&card.id);
+    if let Some(picture) = picture.filter(|_| card.is_camera()) {
+        content::cover(ui, rect.shrink(width), picture, 7.0);
+        let clicked = body.on_hover_text(&card.title).clicked();
+        return clicked.then_some(Input::Detail);
+    }
+    let graph = contents.graph(&card.id).filter(|_| card.graph);
+
     let strips = usize::from(card.control.is_some()) + usize::from(!card.buttons.is_empty());
     // Icon beside the text when the card is wide or its lower part is taken, else above it.
-    let beside = card.w > 1 || strips > 0;
+    let beside = card.w > 1 || strips > 0 || graph.is_some();
     let mut at = rect.min + vec2(PAD + 1.0, PAD);
     // One cell with a corner button is too narrow for icon and name side by side.
-    let cramped = beside && card.w == 1 && !card.detail.is_empty();
-    if let Some(glyph) = card.glyph.filter(|_| !cramped) {
+    let cramped = beside && card.w == 1 && (!card.detail.is_empty() || graph.is_some());
+    if let Some(picture) = picture.filter(|_| !cramped) {
+        // Beside the text it may use the empty part above the strips.
+        let free = rect.height() - PAD - 6.0 - strips as f32 * (STRIP + 2.0);
+        let side = if beside { free.clamp(30.0, 80.0) } else { 24.0 };
+        let round = card.picture.as_ref().is_some_and(|p| p.kind == "avatar");
+        let radius = if round { side / 2.0 } else { 5.0 };
+        content::cover(
+            ui,
+            Rect::from_min_size(at, vec2(side, side)),
+            picture,
+            radius,
+        );
+        at += if beside {
+            vec2(side + 9.0, 0.0)
+        } else {
+            vec2(0.0, side + 1.0)
+        };
+    } else if let Some(glyph) = card.glyph.filter(|_| !cramped) {
         let size = 22.0;
         let pos = if beside { at + vec2(0.0, 5.0) } else { at };
         ui.painter()
@@ -79,8 +107,19 @@ pub fn draw(
         };
     }
     let room = rect.max.x - PAD - at.x;
+    let narrow = card.w == 1;
     let state = match (local, &card.confirm, &card.control) {
         (Local { asking: true, .. }, Some(question), _) => question.clone(),
+        // No room for the target between the buttons.
+        (Local { value, .. }, _, Some(c)) if narrow && c.stepper => {
+            let target = degrees(value.unwrap_or(c.value));
+            if card.short.is_empty() {
+                target
+            } else {
+                format!("{} › {target}", card.short)
+            }
+        }
+        _ if narrow && !card.short.is_empty() => card.short.clone(),
         (Local { value: Some(v), .. }, _, Some(c)) if !c.stepper => format!("{v:.0} %"),
         _ => card.state.clone(),
     };
@@ -92,15 +131,30 @@ pub fn draw(
     };
     let cut = line(ui, at, room - corner, &card.title, 14.0, text);
     let cut = line(ui, at + vec2(0.0, 19.0), room, &state, 12.0, muted) || cut;
-    let hover = format!("{}\n{state}", card.title);
-    let body = if cut { body.on_hover_text(hover) } else { body };
+    let full = if card.short.is_empty() {
+        &state
+    } else {
+        &card.state
+    };
+    let hover = format!("{}\n{full}", card.title);
+    let body = if cut || (narrow && !card.short.is_empty()) {
+        body.on_hover_text(hover)
+    } else {
+        body
+    };
 
     let mut input = None;
     if body.clicked() {
         input = match (&card.confirm, &card.tap) {
             (Some(_), _) if !local.asking => Some(Input::Ask),
+            (_, None) if card.opens() => Some(Input::Detail),
             (_, tap) => tap.clone().map(Input::Run),
         };
+    }
+    if let Some(points) = graph {
+        let min = pos2(rect.min.x + PAD, rect.min.y + 48.0);
+        let area = Rect::from_min_max(min, rect.max - vec2(PAD, 6.0));
+        content::graph(ui, area, points, p);
     }
     if !card.detail.is_empty() {
         let min = pos2(rect.max.x - CORNER - 2.0, rect.min.y + 2.0);
@@ -131,7 +185,9 @@ pub fn draw(
         let done = ui
             .scope_builder(on_strip, |ui| {
                 tint(ui, fill, text);
-                if c.stepper {
+                if c.stepper && narrow {
+                    halves(ui, c, value)
+                } else if c.stepper {
                     stepper(ui, c, value, text)
                 } else {
                     slider(ui, c, value)
@@ -223,6 +279,37 @@ pub fn slider(ui: &mut egui::Ui, c: &Control, mut value: f64) -> Option<Input> {
     }
 }
 
+fn degrees(value: f64) -> String {
+    format!("{}°", (value * 10.0).round() / 10.0)
+}
+
+fn step(c: &Control, value: f64, up: bool) -> Input {
+    let next = if up { value + c.step } else { value - c.step };
+    Input::Set(c.action.clone(), next.max(c.min).min(c.max))
+}
+
+/// − and + share the whole width of a narrow tile.
+fn halves(ui: &mut egui::Ui, c: &Control, value: f64) -> Option<Input> {
+    let area = ui.max_rect();
+    let size = vec2((area.width() - 4.0) / 2.0, area.height());
+    let mut out = None;
+    for (min, icon, up) in [
+        (area.min, "minus", false),
+        (pos2(area.max.x - size.x, area.min.y), "plus", true),
+    ] {
+        let place = egui::UiBuilder::new().max_rect(Rect::from_min_size(min, size));
+        let next = degrees((if up { value + c.step } else { value - c.step }).clamp(c.min, c.max));
+        let glyph = crate::icons::glyph(icon);
+        if ui
+            .scope_builder(place, |ui| icon_button(ui, size, glyph, &next))
+            .inner
+        {
+            out = Some(step(c, value, up));
+        }
+    }
+    out
+}
+
 pub fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Option<Input> {
     let area = ui.max_rect();
     let size = vec2(STRIP, area.height());
@@ -236,12 +323,7 @@ pub fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Opt
     let label = format!("{value:.1}°");
     ui.painter()
         .text(area.center(), Align2::CENTER_CENTER, label, font, text);
-    let next = match (minus, plus) {
-        (true, _) => (value - c.step).max(c.min),
-        (_, true) => (value + c.step).min(c.max),
-        _ => return None,
-    };
-    Some(Input::Set(c.action.clone(), next))
+    (minus || plus).then(|| step(c, value, plus))
 }
 
 #[cfg(test)]

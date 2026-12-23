@@ -297,9 +297,13 @@ Safety: the panel only sends a card id and one value; the service, entity and da
 
 The "…" in the corner of a light, thermostat, cover or media player tile opens its details in the same window: brightness and colour, target temperature with mode, fan, swing and preset, position with the quick positions, or place in the title, volume and mute. Escape or the arrow goes back to the tiles.
 
+Sensor tiles show the history graph, camera tiles the still image and media player tiles the cover art. A click on a camera opens it bigger and reloads it every second. A click on a person opens the map if "Show a map on person cards" is on: drag to move, mouse wheel or + and − to zoom. Pictures must be JPEG or PNG; with other formats the tile keeps its icon.
+
+A thermostat in one cell shows the current and the target temperature ("20.5° › 21°"). It is orange while heating and blue while cooling, unless the card has its own colour.
+
 The last 3 notifications are under the tiles; hover one for the full text (up to 300 characters). They are gone after a restart of the app.
 
-The light panel has no camera image, map, history graph or cover art, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
+The light panel always opens at the tray icon and cannot be moved or resized. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
 
 ## Search overlay
 

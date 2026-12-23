@@ -10,6 +10,7 @@ mod favorites;
 mod flyout;
 mod history;
 mod hotkeys;
+mod light_fetch;
 mod light_panel;
 mod map;
 mod migrate;

@@ -44,6 +44,9 @@ pub struct Card {
     pub title: String,
     #[serde(default)]
     pub state: String,
+    /// Replaces `state` in one cell; a stepper adds its target.
+    #[serde(default)]
+    pub short: String,
     #[serde(default)]
     pub on: bool,
     #[serde(default)]
@@ -72,6 +75,57 @@ pub struct Card {
     /// Rows of the detail view; empty = no corner button.
     #[serde(default)]
     pub detail: Vec<DetailRow>,
+    pub picture: Option<Picture>,
+    #[serde(default)]
+    pub graph: bool,
+    pub map: Option<Position>,
+}
+
+impl Card {
+    pub fn is_camera(&self) -> bool {
+        self.picture.as_ref().is_some_and(|p| p.kind == "camera")
+    }
+
+    /// A click opens the big view (map, camera); such cards have no action.
+    pub fn opens(&self) -> bool {
+        self.tap.is_none() && (self.map.is_some() || self.is_camera())
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Picture {
+    /// "camera", "art" or "avatar".
+    pub kind: String,
+    pub key: u64,
+    /// Reload time; 0 = only when `key` changes.
+    #[serde(default)]
+    pub seconds: u64,
+}
+
+/// Fractions of the world map.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Position {
+    pub x: f64,
+    pub y: f64,
+    pub accuracy_m: Option<f64>,
+}
+
+/// stdin: the reply to an `Event::Fetch`, as `{"answer": ...}`. Pictures are data URLs.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Answer {
+    Picture {
+        id: String,
+        data: Option<String>,
+    },
+    History {
+        id: String,
+        points: Option<Vec<[f64; 2]>>,
+    },
+    Tiles {
+        zoom: u8,
+        tiles: Vec<(u32, u32, Option<String>)>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -153,10 +207,24 @@ pub enum Event {
         name: String,
         value: Value,
     },
+    Fetch(Fetch),
+    /// Open the copyright page of OpenStreetMap.
+    Copyright,
     /// Open the settings window of the app.
     Settings,
     /// Open the Home Assistant web view of the app.
     Dashboard,
+}
+
+/// Content the app gets for the card with this id.
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fetch {
+    Camera(String),
+    Art(String),
+    Avatar(String),
+    History(String),
+    Tiles { zoom: u8, tiles: Vec<(u32, u32)> },
 }
 
 fn default_columns() -> usize {
@@ -184,6 +252,14 @@ pub fn parse(line: &str) -> Result<State, serde_json::Error> {
         }
     }
     Ok(state)
+}
+
+pub fn parse_answer(line: &str) -> Result<Answer, serde_json::Error> {
+    #[derive(Deserialize)]
+    struct Line {
+        answer: Answer,
+    }
+    serde_json::from_str::<Line>(line).map(|l| l.answer)
 }
 
 pub fn encode(event: &Event) -> String {

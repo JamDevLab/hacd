@@ -3,23 +3,29 @@
 // No console window on Windows release builds.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod content;
 mod detail;
 mod fonts;
 mod icons;
+mod input;
 mod layout;
+mod map;
 mod notes;
 mod protocol;
 mod theme;
 mod tile;
 mod window;
 
+use content::Contents;
 use detail::Detail;
 use eframe::egui::{self, vec2};
+use input::Message;
+use map::Map;
 use protocol::{Event, State};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::io::{BufRead, Write};
-use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::io::Write;
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 use theme::Palette;
 use tile::{Input, Local};
@@ -60,11 +66,14 @@ fn place(state: &State) -> Vec<(usize, usize, usize, usize)> {
 struct Panel {
     state: State,
     /// `None` in the demo.
-    rx: Option<Receiver<State>>,
+    rx: Option<Receiver<Message>>,
     seen_focus: bool,
     /// Per card id: what the user did, and when. Dropped when the card changes or after `HOLD`.
     local: HashMap<String, (Local, Instant)>,
     detail: Option<Detail>,
+    contents: Contents,
+    /// While the map of a person is open.
+    map: Option<Map>,
     window: Window,
 }
 
@@ -136,9 +145,10 @@ impl Panel {
             let min = area.min + vec2(c * (side + GAP), r * (ROW + GAP));
             let size = vec2(w * (side + GAP) - GAP, h * (ROW + GAP) - GAP);
             let rect = egui::Rect::from_min_size(min, size);
+            self.contents.want(card, false);
             let known = self.local.get(&card.id).filter(|(_, t)| t.elapsed() < HOLD);
             let local = known.map(|(l, _)| *l).unwrap_or_default();
-            let Some(input) = tile::draw(ui, card, local, p, rect) else {
+            let Some(input) = tile::draw(ui, card, local, &self.contents, p, rect) else {
                 continue;
             };
             let (keep, action) = match input {
@@ -183,15 +193,29 @@ impl Panel {
             return false;
         };
         let card = self.state.cards.iter().find(|c| c.id == detail.card);
-        let Some(card) = card.filter(|c| !c.detail.is_empty()) else {
+        let Some(card) = card.filter(|c| c.opens() || !c.detail.is_empty()) else {
             self.detail = None;
             return false;
         };
         let back = detail::title(ui, card, &self.state.back_label, p);
-        let shown = egui::ScrollArea::vertical().show(ui, |ui| detail.show(ui, card, p));
-        let height = detail::window_height(shown.content_size.y);
+        self.contents.want(card, card.is_camera());
+        let picture = self.contents.picture(&card.id);
+        let (sent, height) = if let Some(at) = card.map.as_ref().filter(|_| card.opens()) {
+            let map = self.map.get_or_insert_with(Map::new);
+            map.show(ui, card, at, picture, p);
+            (None, map::HEIGHT)
+        } else {
+            let shown = egui::ScrollArea::vertical().show(ui, |ui| {
+                if let Some(picture) = picture {
+                    detail::picture(ui, picture, card.is_camera());
+                }
+                detail.show(ui, card, p)
+            });
+            (shown.inner, shown.content_size.y)
+        };
+        let height = detail::window_height(height);
         self.window.fit(ui.ctx(), Some(height));
-        if let Some((name, value)) = shown.inner {
+        if let Some((name, value)) = sent {
             let id = card.id.clone();
             send(&Event::Action { id, name, value });
         }
@@ -209,7 +233,14 @@ impl eframe::App for Panel {
         let mut close = false;
         while let Some(rx) = &self.rx {
             match rx.try_recv() {
-                Ok(s) => self.take(s),
+                Ok(Message::State(s)) => self.take(*s),
+                Ok(Message::Picture(id, i)) => self.contents.picture_came(ctx, &id, i),
+                Ok(Message::History(id, h)) => self.contents.history_came(&id, h),
+                Ok(Message::Tiles(zoom, tiles)) => {
+                    if let Some(map) = &mut self.map {
+                        map.tiles_came(ctx, zoom, tiles);
+                    }
+                }
                 Err(TryRecvError::Empty) => break,
                 // The app is gone.
                 Err(TryRecvError::Disconnected) => {
@@ -241,6 +272,7 @@ impl eframe::App for Panel {
             if self.show_detail(ui, p) {
                 return;
             }
+            self.map = None;
             self.window.fit(ui.ctx(), None);
             self.header(ui, p);
             if self.state.cards.is_empty() {
@@ -265,25 +297,12 @@ fn send(event: &Event) {
     let _ = out.flush();
 }
 
-/// The first state (it decides the window height) and the later ones. Bad lines are skipped.
-fn read_states() -> Option<(State, Receiver<State>)> {
-    let (tx, rx) = channel();
-    std::thread::spawn(move || {
-        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            if let Ok(s) = protocol::parse(&line) {
-                let _ = tx.send(s);
-            }
-        }
-    });
-    Some((rx.recv().ok()?, rx))
-}
-
 fn main() -> eframe::Result {
     let (state, rx) = if std::env::args().any(|a| a == "--demo") {
         let demo = protocol::parse(include_str!("demo.json"));
         (demo.expect("demo state is valid"), None)
     } else {
-        let Some((state, rx)) = read_states() else {
+        let Some((state, rx)) = input::read() else {
             return Ok(());
         };
         (state, Some(rx))
@@ -308,6 +327,8 @@ fn main() -> eframe::Result {
         seen_focus: false,
         local: HashMap::new(),
         detail: None,
+        contents: Contents::default(),
+        map: None,
         window: Window {
             grid: height,
             now: height,
@@ -368,6 +389,8 @@ mod tests {
             seen_focus: false,
             local: HashMap::new(),
             detail: None,
+            contents: Contents::default(),
+            map: None,
             window: Window {
                 grid: 300.0,
                 now: 300.0,

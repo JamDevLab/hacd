@@ -3,6 +3,7 @@
 use super::labels::state_label;
 use super::light_controls::{buttons, control, tap};
 use super::light_detail::{DetailRow, detail};
+use super::light_picture::{LightPicture, LightPosition, picture, position};
 use super::{Card, CardType, PanelLayout};
 use crate::ha::entities::Entity;
 use serde::Serialize;
@@ -22,6 +23,8 @@ pub struct LightCard {
     pub id: String,
     pub title: String,
     pub state: String,
+    /// Replaces `state` in one cell; the panel adds the target of a stepper.
+    pub short: String,
     pub on: bool,
     /// Needs attention (alarm triggered, lock jammed).
     pub warn: bool,
@@ -37,6 +40,11 @@ pub struct LightCard {
     pub buttons: Vec<LightButton>,
     /// Everything else the card can do, shown after a click on its corner; empty = no corner.
     pub detail: Vec<DetailRow>,
+    pub picture: Option<LightPicture>,
+    /// History graph under the value.
+    pub graph: bool,
+    /// A click opens the map.
+    pub map: Option<LightPosition>,
 }
 
 /// A slider or a -/+ stepper under the title; the panel sends `action` with the new value back.
@@ -105,6 +113,9 @@ fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
         }
         CardType::Cover => with(percent("current_position")),
         CardType::Climate => with(degrees("current_temperature")),
+        CardType::Person if entity.state != "home" => {
+            with(num(entity, "distance_home_m").map(distance))
+        }
         CardType::Humidifier => with(percent("humidity")),
         CardType::Weather => with(degrees("temperature")),
         CardType::Vacuum => with(percent("battery_level")),
@@ -122,6 +133,41 @@ fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
             format!("{label} {unit}").trim().into()
         }
     }
+}
+
+fn distance(metres: f64) -> String {
+    if metres < 1000.0 {
+        format!("{metres:.0} m")
+    } else {
+        format!("{:.1} km", metres / 1000.0)
+    }
+}
+
+/// What still fits one cell; empty = the whole state.
+fn short(card: &Card, entity: &Entity, stepper: bool, de: bool) -> String {
+    match card.kind {
+        CardType::Climate if stepper => {
+            num(entity, "current_temperature").map_or_else(String::new, |n| format!("{n}°"))
+        }
+        CardType::Person => state_label(&entity.state, de),
+        _ => String::new(),
+    }
+}
+
+/// The card's own colour, else warm or cold for a thermostat that heats or cools.
+fn color(card: &Card, entity: Option<&Entity>) -> String {
+    let Some(e) = entity.filter(|_| card.kind == CardType::Climate && card.color.is_empty()) else {
+        return card.color.clone();
+    };
+    // The action wins over the mode: "auto" alone is neither.
+    match (text(e, "hvac_action"), e.state.as_str()) {
+        (Some("heating"), _) => "orange",
+        (Some("cooling"), _) => "blue",
+        (_, "heat") => "orange",
+        (_, "cool") => "blue",
+        _ => "",
+    }
+    .into()
 }
 
 fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
@@ -152,12 +198,16 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
         spacer: card.kind == CardType::Spacer,
         w: card.w,
         h: card.h,
-        color: card.color.clone(),
+        color: color(card, entity),
         icon: super::icons::name(card, entity.and_then(|e| e.icon.as_deref())),
         tap,
         confirm: confirm.flatten(),
         buttons: buttons(card, raw, control.is_some(), de),
         detail: entity.map_or_else(Vec::new, |e| detail(card, e, on, de)),
+        short: entity.map_or_else(String::new, |e| short(card, e, control.is_some(), de)),
+        picture: entity.and_then(|e| picture(card, e)),
+        graph: card.kind == CardType::Sensor && entity.is_some(),
+        map: entity.and_then(|e| position(card, e)),
         control,
     }
 }
@@ -243,6 +293,25 @@ mod tests {
         let l = serde_json::from_value(json!({"columns": 3, "cards": [card]})).unwrap();
         let e = entity(&id, state_, attrs.as_object().unwrap().clone());
         state(&l, &[e], true).cards.remove(0)
+    }
+
+    #[test]
+    fn thermostat_colour_follows_what_it_does() {
+        let card = |c| json!({"id": "c1", "type": "climate", "entity": "climate.a", "color": c});
+        let attrs = |a| json!({"temperature": 21, "current_temperature": 20.5, "hvac_action": a});
+        let heating = one(card(""), "auto", attrs("heating"));
+        assert_eq!((&*heating.color, &*heating.short), ("orange", "20.5°"));
+        assert_eq!(one(card(""), "auto", attrs("idle")).color, "");
+        assert_eq!(one(card(""), "cool", json!({})).color, "blue");
+        assert_eq!(one(card("pink"), "heat", json!({})).color, "pink");
+    }
+
+    #[test]
+    fn person_shows_the_distance_only_when_away() {
+        let card = json!({"id": "c1", "type": "person", "entity": "person.a"});
+        let at = |s, m| one(card.clone(), s, json!({"distance_home_m": m})).state;
+        assert!(at("not_home", 3240).ends_with(" · 3.2 km"));
+        assert!(!at("home", 12).contains('·'));
     }
 
     #[test]

@@ -1,0 +1,110 @@
+//! Reads the app's lines on its own thread and decodes pictures there, so the window stays smooth.
+
+use crate::protocol::{self, Answer, State};
+use base64::Engine;
+use eframe::egui::ColorImage;
+use std::io::BufRead;
+use std::sync::mpsc::{Receiver, channel};
+
+/// Larger pictures are scaled down: twice the window width is sharp on every screen.
+const MAX_SIDE: u32 = 800;
+const MAX_SOURCE_SIDE: u32 = 8192;
+
+pub type Tile = (u32, u32, Option<ColorImage>);
+
+pub enum Message {
+    State(Box<State>),
+    /// `None`: not available.
+    Picture(String, Option<ColorImage>),
+    History(String, Option<Vec<[f64; 2]>>),
+    Tiles(u8, Vec<Tile>),
+}
+
+/// The first state (it decides the window height) and everything after it. Bad lines are skipped.
+pub fn read() -> Option<(State, Receiver<Message>)> {
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            if let Some(m) = message(&line) {
+                let _ = tx.send(m);
+            }
+        }
+    });
+    match rx.recv().ok()? {
+        Message::State(s) => Some((*s, rx)),
+        _ => None,
+    }
+}
+
+fn message(line: &str) -> Option<Message> {
+    if !line.starts_with("{\"answer\"") {
+        return protocol::parse(line).ok().map(|s| Message::State(s.into()));
+    }
+    let picture = |data: Option<String>| data.as_deref().and_then(decode);
+    Some(match protocol::parse_answer(line).ok()? {
+        Answer::Picture { id, data } => Message::Picture(id, picture(data)),
+        Answer::History { id, points } => Message::History(id, points),
+        Answer::Tiles { zoom, tiles } => {
+            let tiles = tiles.into_iter().map(|(x, y, d)| (x, y, picture(d)));
+            Message::Tiles(zoom, tiles.collect())
+        }
+    })
+}
+
+/// A data URL. shortcut: JPEG and PNG only, add `webp` to the `image` features if users need it.
+fn decode(url: &str) -> Option<ColorImage> {
+    let (_, data) = url.split_once(";base64,")?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data)
+        .ok()?;
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_SOURCE_SIDE);
+    limits.max_image_height = Some(MAX_SOURCE_SIDE);
+    reader.limits(limits);
+    let mut picture = reader.decode().ok()?;
+    if picture.width().max(picture.height()) > MAX_SIDE {
+        picture = picture.thumbnail(MAX_SIDE, MAX_SIDE);
+    }
+    let picture = picture.into_rgba8();
+    let size = [picture.width() as usize, picture.height() as usize];
+    Some(ColorImage::from_rgba_unmultiplied(size, &picture))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn png(w: u32, h: u32) -> String {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::RgbImage::from_pixel(w, h, image::Rgb([255, 0, 0]))
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        let data = base64::engine::general_purpose::STANDARD.encode(out.into_inner());
+        format!("data:image/png;base64,{data}")
+    }
+
+    #[test]
+    fn pictures_are_decoded_and_scaled_down() {
+        assert_eq!(decode(&png(4, 2)).unwrap().resolution(), [4, 2]);
+        assert_eq!(decode(&png(1600, 400)).unwrap().resolution(), [800, 200]);
+        assert!(decode("data:image/png;base64,AAAA").is_none());
+        assert!(decode("http://example.org/a.png").is_none());
+        assert!(decode(&png(9000, 1)).is_none());
+    }
+
+    #[test]
+    fn answers_and_states_are_told_apart() {
+        let m = message(r#"{"answer":{"history":{"id":"c1","points":[[1,2.5]]}}}"#);
+        assert!(matches!(m, Some(Message::History(id, Some(p))) if id == "c1" && p.len() == 1));
+        let m = message(r#"{"answer":{"tiles":{"zoom":3,"tiles":[[1,2,null]]}}}"#);
+        assert!(matches!(m, Some(Message::Tiles(3, t)) if t.len() == 1 && t[0].2.is_none()));
+        assert!(matches!(
+            message(r#"{"cards":[]}"#),
+            Some(Message::State(_))
+        ));
+        assert!(message("nonsense").is_none());
+    }
+}

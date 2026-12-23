@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats, covers and media players, and the last notifications are done; the history graph is open. Last updated 2026-12-23.
+Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats, covers and media players, the last notifications, history graph, camera, cover art and person map are done and need a test on Windows with a real HA. Last updated 2026-12-23.
 
 ## Goal
 
@@ -86,7 +86,7 @@ The background service (see Open) is large and gets its own design first.
 ## Open
 
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
-- Replace the web view quick panel with the light panel once it has camera, map, history graph, notifications and popups.
+- Replace the web view quick panel with the light panel once the Windows tests of 0.5.0 are done.
 - macOS.
 - Later: Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
 - Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.

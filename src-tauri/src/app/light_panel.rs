@@ -3,12 +3,13 @@
 
 use super::AppState;
 use super::flyout::{GAP, place};
+use super::light_fetch::{self, Fetch};
 use super::util::lock;
 use super::windows::{Area, monitor_at};
 use crate::panel;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -98,14 +99,13 @@ fn spawn(
         .spawn()?;
     let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
     let closed = Arc::new(AtomicBool::new(false));
-    if let Some(mut stdin) = stdin {
-        let (app, closed) = (app.clone(), closed.clone());
-        std::thread::spawn(move || feed(&app, &mut stdin, &closed));
-    }
-    if let Some(stdout) = stdout {
+    if let (Some(stdin), Some(stdout)) = (stdin, stdout) {
+        let stdin = Arc::new(Mutex::new(stdin));
+        let (feed_app, feed_in, done) = (app.clone(), stdin.clone(), closed.clone());
+        std::thread::spawn(move || feed(&feed_app, &feed_in, &done));
         let app = app.clone();
         std::thread::spawn(move || {
-            listen(&app, stdout);
+            listen(&app, stdout, &stdin);
             closed.store(true, Ordering::Relaxed);
         });
     }
@@ -153,21 +153,23 @@ fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Ve
 
 /// Sends the card state whenever it changes. A write only fails after a change, so `closed`
 /// ends the thread for a panel that closed while nothing changed.
-fn feed(app: &AppHandle, stdin: &mut std::process::ChildStdin, closed: &AtomicBool) {
+fn feed(app: &AppHandle, stdin: &Mutex<ChildStdin>, closed: &AtomicBool) {
     let mut last = String::new();
     while !closed.load(Ordering::Relaxed) {
         let line = current_state(app);
         if line != last {
-            if writeln!(stdin, "{line}")
-                .and_then(|()| stdin.flush())
-                .is_err()
-            {
+            if write_line(stdin, &line).is_err() {
                 return;
             }
             last = line;
         }
         std::thread::sleep(PUSH_EVERY);
     }
+}
+
+fn write_line(stdin: &Mutex<ChildStdin>, line: &str) -> std::io::Result<()> {
+    let mut stdin = lock(stdin);
+    writeln!(stdin, "{line}").and_then(|()| stdin.flush())
 }
 
 /// Card state plus the header line.
@@ -185,15 +187,20 @@ struct PanelState {
 
 fn current_state(app: &AppHandle) -> String {
     let state = app.state::<AppState>();
-    let (layout, dashboard) = {
+    let (layout, dashboard, map) = {
         let s = lock(&state.settings);
         (
             s.panel_layout.clone().unwrap_or_default(),
             s.dashboard_enabled,
+            s.person_map,
         )
     };
     let (status, status_text) = lock(&state.status).summary();
     let de = crate::os::locale::is_german();
+    let mut light = panel::light::state(&layout, &state.link.entities(), de);
+    if !map {
+        light.cards.iter_mut().for_each(|c| c.map = None);
+    }
     serde_json::to_string(&PanelState {
         status,
         status_text,
@@ -208,15 +215,16 @@ fn current_state(app: &AppHandle) -> String {
             "Recent notifications"
         },
         notifications: super::notifications::latest(&state),
-        light: panel::light::state(&layout, &state.link.entities(), de),
+        light,
     })
     .unwrap_or_default()
 }
 
-/// `"settings"` and `"dashboard"` open that window. `{"action": {id, name, value}}` lines: the card
+/// `"settings"` and `"dashboard"` open that window, `"copyright"` the page of OpenStreetMap.
+/// `{"fetch": ...}` is answered by `light_fetch`. `{"action": {id, name, value}}` lines: the card
 /// comes from the saved layout and the action is checked by `panel::request` like in the web panel,
 /// so the panel never supplies a service call.
-fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
+fn listen(app: &AppHandle, stdout: std::process::ChildStdout, stdin: &Arc<Mutex<ChildStdin>>) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         if line == "\"settings\"" {
             // Off this thread: building a window can wait for the main thread.
@@ -229,10 +237,25 @@ fn listen(app: &AppHandle, stdout: std::process::ChildStdout) {
             super::dashboard::toggle_async(app, None);
             continue;
         }
-        let Some(a) = serde_json::from_str::<serde_json::Value>(&line)
-            .ok()
-            .and_then(|v| v.get("action").cloned())
-        else {
+        if line == "\"copyright\"" {
+            let _ = super::ui_commands::open_osm_copyright();
+            continue;
+        }
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else {
+            continue;
+        };
+        if let Some(fetch) = event.get("fetch") {
+            if let Ok(fetch) = serde_json::from_value::<Fetch>(fetch.clone()) {
+                let (app, stdin) = (app.clone(), stdin.clone());
+                tauri::async_runtime::spawn(async move {
+                    let line = light_fetch::answer(app, fetch).await.to_string();
+                    // A big picture blocks until the panel has read it.
+                    tauri::async_runtime::spawn_blocking(move || write_line(&stdin, &line));
+                });
+            }
+            continue;
+        }
+        let Some(a) = event.get("action").cloned() else {
             continue;
         };
         let (Some(id), Some(name)) = (
