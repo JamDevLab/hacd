@@ -50,6 +50,21 @@ pub fn get_notifications(state: tauri::State<'_, AppState>) -> Vec<NotificationE
     lock(&state.notifications).newest_first()
 }
 
+/// The last three for the light panel, cut to what fits a tooltip.
+pub fn latest(state: &AppState) -> Vec<serde_json::Value> {
+    let entries = lock(&state.notifications).newest_first();
+    let cut = |s: &str| s.chars().take(300).collect::<String>();
+    let note = |n: &NotificationEntry| {
+        let title = if n.title.is_empty() {
+            "HA Companion Desktop"
+        } else {
+            &n.title
+        };
+        serde_json::json!({ "title": cut(title), "message": cut(&n.message) })
+    };
+    entries.iter().take(3).map(note).collect()
+}
+
 fn record(app: &AppHandle, n: &Notification) {
     let entry = NotificationEntry {
         title: n.title.clone(),

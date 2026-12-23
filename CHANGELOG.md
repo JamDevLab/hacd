@@ -9,6 +9,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - Light quick panel: the "…" on a light, thermostat, cover or media player tile opens its details (brightness and colour, target temperature and modes, position, volume and place in the title).
+- Light quick panel: the last 3 notifications are listed under the tiles.
 
 ## [0.4.1] - 2026-12-23
 

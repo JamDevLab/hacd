@@ -297,7 +297,9 @@ Safety: the panel only sends a card id and one value; the service, entity and da
 
 The "…" in the corner of a light, thermostat, cover or media player tile opens its details in the same window: brightness and colour, target temperature with mode, fan, swing and preset, position with the quick positions, or place in the title, volume and mute. Escape or the arrow goes back to the tiles.
 
-The light panel has no camera image, map, history graph, cover art or notifications, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
+The last 3 notifications are under the tiles; hover one for the full text (up to 300 characters). They are gone after a restart of the app.
+
+The light panel has no camera image, map, history graph or cover art, and it always opens at the tray icon. It is part of the installers. When running from source, build it with `npm run build:light-panel` and put it next to the app.
 
 ## Search overlay
 

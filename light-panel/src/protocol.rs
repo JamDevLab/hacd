@@ -22,9 +22,20 @@ pub struct State {
     pub settings_label: String,
     #[serde(default)]
     pub back_label: String,
+    #[serde(default)]
+    pub notifications_label: String,
+    /// Newest first.
+    #[serde(default)]
+    pub notifications: Vec<Note>,
     /// Empty: the dashboard is switched off, no button.
     #[serde(default)]
     pub dashboard_label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Note {
+    pub title: String,
+    pub message: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

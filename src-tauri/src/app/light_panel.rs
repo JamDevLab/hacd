@@ -177,6 +177,8 @@ struct PanelState {
     status_text: String,
     /// Empty: no dashboard button.
     dashboard_label: &'static str,
+    notifications_label: &'static str,
+    notifications: Vec<serde_json::Value>,
     #[serde(flatten)]
     light: panel::light::LightState,
 }
@@ -200,6 +202,12 @@ fn current_state(app: &AppHandle) -> String {
             (true, true) => "Dashboard öffnen",
             (true, false) => "Open dashboard",
         },
+        notifications_label: if de {
+            "Letzte Benachrichtigungen"
+        } else {
+            "Recent notifications"
+        },
+        notifications: super::notifications::latest(&state),
         light: panel::light::state(&layout, &state.link.entities(), de),
     })
     .unwrap_or_default()

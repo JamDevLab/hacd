@@ -9,6 +9,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 ### Hinzugefügt
 
 - Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
+- Leichter Schnellzugriff: Die letzten 3 Benachrichtigungen stehen unter den Kacheln.
 
 ## [0.4.1] - 2026-12-23
 

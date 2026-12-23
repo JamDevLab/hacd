@@ -7,6 +7,7 @@ mod detail;
 mod fonts;
 mod icons;
 mod layout;
+mod notes;
 mod protocol;
 mod theme;
 mod tile;
@@ -45,10 +46,10 @@ fn grid_height(rows: usize) -> f32 {
     rows as f32 * (ROW + GAP) - if rows > 0 { GAP } else { 0.0 }
 }
 
-/// Window height for the cards; more than `max` scrolls.
+/// Window height for the cards and notifications; more than `max` scrolls.
 fn window_height(state: &State, max: f32) -> f32 {
     let rows = layout::rows(&place(state)).max(1);
-    (2.0 * MARGIN + HEADER + GAP + grid_height(rows)).min(max)
+    (2.0 * MARGIN + HEADER + GAP + grid_height(rows) + notes::height(state)).min(max)
 }
 
 fn place(state: &State) -> Vec<(usize, usize, usize, usize)> {
@@ -78,6 +79,7 @@ impl Panel {
             }
         }
         self.state = new;
+        self.window.grid = window_height(&self.state, self.window.max);
     }
 
     fn header(&self, ui: &mut egui::Ui, p: &Palette) {
@@ -243,9 +245,16 @@ impl eframe::App for Panel {
             self.header(ui, p);
             if self.state.cards.is_empty() {
                 ui.label(egui::RichText::new(&self.state.empty).color(p.muted));
-                return;
             }
-            egui::ScrollArea::vertical().show(ui, |ui| self.grid(ui, p));
+            // Only the cards scroll, the notifications stay in view.
+            let cards = ui.available_height() - notes::height(&self.state);
+            egui::ScrollArea::vertical()
+                .max_height(cards)
+                .auto_shrink(false)
+                .show(ui, |ui| self.grid(ui, p));
+            if !self.state.notifications.is_empty() {
+                notes::draw(ui, &self.state, p);
+            }
         });
     }
 }
@@ -315,6 +324,9 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| {
             fonts::install(&cc.egui_ctx);
+            // Tooltips cannot leave the window.
+            cc.egui_ctx
+                .all_styles_mut(|s| s.spacing.tooltip_width = WIDTH - 40.0);
             // Else the system decides; for screenshots.
             if std::env::args().any(|a| a == "--light") {
                 cc.egui_ctx.set_theme(egui::Theme::Light);
@@ -341,6 +353,9 @@ mod tests {
         s.cards.pop();
         s.cards.pop();
         assert_eq!(full - window_height(&s, 2000.0), ROW + GAP);
+        let before = window_height(&s, 2000.0);
+        s.notifications.pop();
+        assert!(window_height(&s, 2000.0) < before);
         s.cards.clear();
         assert!(window_height(&s, 2000.0) > ROW);
     }

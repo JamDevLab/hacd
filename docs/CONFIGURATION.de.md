@@ -297,7 +297,9 @@ Sicherheit: Der Schnellzugriff sendet nur eine Karten-ID und einen Wert; Dienst,
 
 Das „…“ in der Ecke einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details im selben Fenster: Helligkeit und Farbe, Zieltemperatur mit Modus, Lüfter, Lamellen und Voreinstellung, Position mit den Schnellpositionen oder Stelle im Titel, Lautstärke und Stummschaltung. Escape oder der Pfeil führt zurück zu den Kacheln.
 
-Der leichte Schnellzugriff zeigt kein Kamerabild, keine Karte, keine Verlaufsgrafik, kein Albumcover und keine Benachrichtigungen, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
+Unter den Kacheln stehen die letzten 3 Benachrichtigungen. Zeigst du mit der Maus darauf, siehst du den ganzen Text (bis 300 Zeichen). Nach einem Neustart der App ist die Liste leer.
+
+Der leichte Schnellzugriff zeigt kein Kamerabild, keine Karte, keine Verlaufsgrafik und kein Albumcover, und er öffnet immer am Tray-Symbol. Er ist in den Installern enthalten. Beim Start aus dem Quelltext baust du ihn mit `npm run build:light-panel` und legst ihn neben die App.
 
 ## Suche
 

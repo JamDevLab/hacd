@@ -1,4 +1,4 @@
-//! Window size while a detail view is open.
+//! Window size: follows the cards and notifications, and an open detail view.
 
 use crate::WIDTH;
 use eframe::egui::{self, vec2};
