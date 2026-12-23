@@ -56,6 +56,7 @@
     const list = rows.map(({ argLine, fresh, ...r }) => ({ ...r, args: parseArgs(argLine) }));
     try {
       await invoke("set_script_sensors", { list });
+      for (const r of rows) r.fresh = false;
       guard.mark();
       saved = true;
       return true;
