@@ -80,7 +80,7 @@ fn message(line: &str) -> Option<Message> {
     })
 }
 
-/// A data URL. shortcut: JPEG and PNG only, add `webp` to the `image` features if users need it.
+/// A data URL with a JPEG, PNG or WebP picture.
 fn decode(url: &str) -> Option<ColorImage> {
     let (_, data) = url.split_once(";base64,")?;
     let bytes = base64::engine::general_purpose::STANDARD
@@ -107,9 +107,13 @@ mod tests {
     use super::*;
 
     fn png(w: u32, h: u32) -> String {
+        encoded(w, h, image::ImageFormat::Png)
+    }
+
+    fn encoded(w: u32, h: u32, format: image::ImageFormat) -> String {
         let mut out = std::io::Cursor::new(Vec::new());
         image::RgbImage::from_pixel(w, h, image::Rgb([255, 0, 0]))
-            .write_to(&mut out, image::ImageFormat::Png)
+            .write_to(&mut out, format)
             .unwrap();
         let data = base64::engine::general_purpose::STANDARD.encode(out.into_inner());
         format!("data:image/png;base64,{data}")
@@ -119,6 +123,8 @@ mod tests {
     fn pictures_are_decoded_and_scaled_down() {
         assert_eq!(decode(&png(4, 2)).unwrap().resolution(), [4, 2]);
         assert_eq!(decode(&png(1600, 400)).unwrap().resolution(), [800, 200]);
+        let webp = encoded(4, 2, image::ImageFormat::WebP);
+        assert_eq!(decode(&webp).unwrap().resolution(), [4, 2]);
         assert!(decode("data:image/png;base64,AAAA").is_none());
         assert!(decode("http://example.org/a.png").is_none());
         assert!(decode(&png(9000, 1)).is_none());

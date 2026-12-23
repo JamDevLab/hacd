@@ -297,7 +297,7 @@ Safety: the panel only sends a card id and one value; the service, entity and da
 
 The "…" in the corner of a light, thermostat, cover or media player tile opens its details in the same window: brightness and colour, target temperature with mode, fan, swing and preset, position with the quick positions, or place in the title, volume and mute. Escape or the arrow goes back to the tiles.
 
-Sensor tiles show the history graph, camera tiles the still image and media player tiles the cover art. A click on a camera opens it bigger and reloads it every second. A click on a person opens the map if "Show a map on person cards" is on: drag to move, mouse wheel or + and − to zoom. Covers from the internet come from the copy in Home Assistant. Pictures must be JPEG or PNG; with other formats the tile keeps its icon.
+Sensor tiles show the history graph, camera tiles the still image and media player tiles the cover art. A click on a camera opens it bigger and reloads it every second. A click on a person opens the map if "Show a map on person cards" is on: drag to move, mouse wheel or + and − to zoom. Covers from the internet come from the copy in Home Assistant. Pictures must be JPEG, PNG or WebP; with other formats the tile keeps its icon.
 
 A thermostat in one cell shows the current and the target temperature ("20.5° › 21°"). It is orange while heating and blue while cooling, unless the card has its own colour.
 
