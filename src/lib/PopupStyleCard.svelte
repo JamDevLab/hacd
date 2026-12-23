@@ -4,7 +4,7 @@
   import { onMount, type Snippet } from "svelte";
   import { t } from "./i18n";
 
-  let { popup, onreset, children }: { popup: "flyout" | "dashboard"; onreset?: () => void; children?: Snippet } = $props();
+  let { popup, canMove = true, onreset, children }: { popup: "flyout" | "dashboard"; canMove?: boolean; onreset?: () => void; children?: Snippet } = $props();
 
   let style = $state({ movable: false, resizable: false });
   let error = $state("");
@@ -22,18 +22,20 @@
 
 <section class="card" aria-labelledby="win">
   <h2 id="win">{t.popupWindow}</h2>
-  <p class="hint">{t.popupWindowHint}</p>
+  <p class="hint">{canMove ? t.popupWindowHint : t.popupWindowLightHint}</p>
+  {#if canMove}
   <label class="check">
     <input type="checkbox" bind:checked={style.movable} onchange={save} />
     {t.popupMovable}
   </label>
   {#if style.movable}<small>{popup === "flyout" ? t.popupMovableFlyoutHint : t.popupMovableDashboardHint}</small>{/if}
+  {/if}
   <label class="check">
     <input type="checkbox" bind:checked={style.resizable} onchange={save} />
     {t.popupResizable}
   </label>
   {@render children?.()}
-  <div><button type="button" class="secondary" onclick={reset}>{t.popupReset}</button></div>
+  <div><button type="button" class="secondary" onclick={reset}>{canMove ? t.popupReset : t.popupResetSize}</button></div>
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
 

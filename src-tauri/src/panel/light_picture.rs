@@ -27,7 +27,7 @@ pub struct LightPosition {
 }
 
 pub fn picture(card: &Card, entity: &Entity) -> Option<LightPicture> {
-    let path = entity.attrs.get("entity_picture").and_then(|v| v.as_str());
+    let path = entity.picture();
     let of_path = |kind| {
         let mut hasher = DefaultHasher::new();
         path?.hash(&mut hasher);
@@ -95,6 +95,17 @@ mod tests {
         assert_eq!(one, art("/api/x?token=secret&cache=1"));
         assert_ne!(one.key, art("/api/x?token=secret&cache=2").key);
         assert!(!serde_json::to_string(&one).unwrap().contains("secret"));
+    }
+
+    #[test]
+    fn cover_from_the_internet_uses_the_copy_on_ha() {
+        let both =
+            json!({"entity_picture": "https://cdn.example/a", "entity_picture_local": "/api/a"});
+        let (_, e) = case("media_player", "media_player.a", both);
+        assert_eq!(e.picture(), Some("/api/a"));
+        let none = json!({"entity_picture": "/api/b", "entity_picture_local": null});
+        let (_, e) = case("media_player", "media_player.a", none);
+        assert_eq!(e.picture(), Some("/api/b"));
     }
 
     #[test]

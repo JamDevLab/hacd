@@ -108,6 +108,7 @@ pub fn reload(app: &AppHandle) {
     prewarm(app);
 }
 
+/// For the panel in use, web view or light.
 #[tauri::command]
 pub fn set_flyout_keep_loaded(
     window: WebviewWindow,
@@ -118,9 +119,18 @@ pub fn set_flyout_keep_loaded(
     require_main(&window)?;
     {
         let mut s = lock(&state.settings);
-        s.flyout_keep_loaded = keep;
+        let light = s.flyout_light;
+        if light {
+            s.flyout_light_keep_loaded = keep;
+        } else {
+            s.flyout_keep_loaded = keep;
+        }
         s.save(&state.settings_path)
             .map_err(|e| format!("could not save settings: {e}"))?;
+        if light {
+            super::light_panel::unload();
+            return Ok(());
+        }
     }
     if keep {
         prewarm(&app);
@@ -155,7 +165,7 @@ pub fn set_flyout_light(
             let _ = w.destroy();
         }
     } else {
-        super::light_panel::close();
+        super::light_panel::unload();
         prewarm(&app);
     }
     Ok(())
@@ -178,7 +188,10 @@ pub fn set_flyout_enabled(
     }
     if on {
         prewarm(&app);
-    } else if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
+        return Ok(());
+    }
+    super::light_panel::unload();
+    if let Some(w) = app.get_webview_window(FLYOUT_WINDOW) {
         let _ = w.destroy();
     }
     Ok(())

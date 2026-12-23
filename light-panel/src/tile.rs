@@ -256,6 +256,10 @@ pub fn tint(ui: &mut egui::Ui, fill: Color32, text: Color32) {
 
 fn icon_button(ui: &mut egui::Ui, size: egui::Vec2, glyph: Option<char>, label: &str) -> bool {
     let icon = egui::RichText::new(glyph.unwrap_or('•')).font(fonts::icon(18.0));
+    // Else the button is bigger than its place, and grows more under the mouse.
+    ui.spacing_mut().button_padding = egui::Vec2::ZERO;
+    ui.visuals_mut().widgets.hovered.expansion = 0.0;
+    ui.visuals_mut().widgets.active.expansion = 0.0;
     let button = ui.add_sized(size, egui::Button::new(icon));
     button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     button.on_hover_text(label).clicked()

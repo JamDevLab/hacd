@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats, covers and media players, the last notifications, history graph, camera, cover art and person map are done and need a test on Windows with a real HA. Last updated 2026-12-23.
+Status: 0.4.1 is released (2026-12-23). Next is 0.5.0, the light quick panel: details of lights, thermostats, covers and media players, the last notifications, history graph, camera, cover art, person map, resizing and staying loaded are done and need a test on Windows with a real HA. Last updated 2026-12-23.
 
 ## Goal
 

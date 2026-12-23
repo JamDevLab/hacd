@@ -208,6 +208,10 @@ pub enum Event {
         value: Value,
     },
     Fetch(Fetch),
+    /// The user changed the window size (logical pixels).
+    Size([u32; 2]),
+    /// The window is hidden and waits for `show`.
+    Hidden,
     /// Open the copyright page of OpenStreetMap.
     Copyright,
     /// Open the settings window of the app.

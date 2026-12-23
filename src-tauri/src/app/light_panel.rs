@@ -4,8 +4,9 @@
 use super::AppState;
 use super::flyout::{GAP, place};
 use super::light_fetch::{self, Fetch};
+use super::popup_geometry::{save_light_size, style_of};
 use super::util::lock;
-use super::windows::{Area, monitor_at};
+use super::windows::{Area, FLYOUT_WINDOW, monitor_at};
 use crate::panel;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -27,8 +28,30 @@ const PUSH_EVERY: Duration = Duration::from_millis(1000);
 /// A tray click first takes the focus (so the panel closes itself); that click must not reopen it.
 const REOPEN_GUARD: Duration = Duration::from_millis(400);
 
-static CHILD: Mutex<Option<Child>> = Mutex::new(None);
+static PANEL: Mutex<Option<Panel>> = Mutex::new(None);
+/// When the panel last closed or hid itself.
 static LAST_EXIT: Mutex<Option<Instant>> = Mutex::new(None);
+
+struct Panel {
+    child: Child,
+    stdin: Arc<Mutex<ChildStdin>>,
+    /// False while a kept panel is hidden.
+    open: Arc<AtomicBool>,
+    keep: bool,
+}
+
+impl Panel {
+    fn running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    fn kill(mut self) {
+        if self.running() {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
 
 /// Next to the app; in a dev checkout the release build of `light-panel/`.
 fn binary() -> Option<PathBuf> {
@@ -48,9 +71,9 @@ pub fn available() -> bool {
 
 /// True while the panel is open, or closed itself an instant ago (see `flyout::was_open`).
 pub fn was_open() -> bool {
-    lock(&CHILD)
+    lock(&PANEL)
         .as_mut()
-        .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
+        .is_some_and(|p| p.running() && p.open.load(Ordering::SeqCst))
         || just_closed()
 }
 
@@ -58,17 +81,27 @@ fn just_closed() -> bool {
     lock(&LAST_EXIT).is_some_and(|t| t.elapsed() < REOPEN_GUARD)
 }
 
-/// True if a running panel was closed.
+/// Hides a kept panel, ends any other. True if it was open.
 pub fn close() -> bool {
-    let Some(mut c) = lock(&CHILD).take() else {
+    let mut panel = lock(&PANEL);
+    let Some(mut p) = panel.take() else {
         return false;
     };
-    let running = matches!(c.try_wait(), Ok(None));
-    if running {
-        let _ = c.kill();
-        let _ = c.wait();
+    let running = p.running();
+    let open = running && p.open.swap(false, Ordering::SeqCst);
+    if running && p.keep && (!open || write_line(&p.stdin, "\"hide\"").is_ok()) {
+        *panel = Some(p);
+    } else {
+        p.kill();
     }
-    running
+    open
+}
+
+/// Ends the panel, also a hidden one.
+pub fn unload() {
+    if let Some(p) = lock(&PANEL).take() {
+        p.kill();
+    }
 }
 
 /// Closes the panel if it is open, else opens it. False: not available, use the web panel.
@@ -76,9 +109,13 @@ pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> 
     if close() || (click.is_some() && just_closed()) {
         return true;
     }
+    let place = area(app, click);
+    if reveal(app, &place) {
+        return true;
+    }
     let Some(path) = binary() else { return false };
-    match spawn(app, &path, click) {
-        Ok(c) => *lock(&CHILD) = Some(c),
+    match spawn(app, &path, &place) {
+        Ok(p) => *lock(&PANEL) = Some(p),
         Err(e) => {
             log::error!("could not start the light panel: {e}");
             return false;
@@ -87,36 +124,66 @@ pub fn toggle(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> 
     true
 }
 
-fn spawn(
-    app: &AppHandle,
-    path: &PathBuf,
-    click: Option<(PhysicalPosition<f64>, Rect)>,
-) -> std::io::Result<Child> {
+/// Shows the hidden panel with the current state.
+fn reveal(app: &AppHandle, place: &serde_json::Value) -> bool {
+    let state = current_state(app);
+    let show = serde_json::json!({ "show": place }).to_string();
+    let mut panel = lock(&PANEL);
+    let Some(mut p) = panel.take() else {
+        return false;
+    };
+    if p.running() && write_line(&p.stdin, &state).is_ok() && write_line(&p.stdin, &show).is_ok() {
+        p.open.store(true, Ordering::SeqCst);
+        *panel = Some(p);
+        return true;
+    }
+    p.kill();
+    false
+}
+
+fn spawn(app: &AppHandle, path: &PathBuf, place: &serde_json::Value) -> std::io::Result<Panel> {
+    let keep = lock(&app.state::<AppState>().settings).flyout_light_keep_loaded;
     let mut child = Command::new(path)
-        .args(position(app, click))
+        .args(["--place", &place.to_string()])
+        .args(keep.then_some("--keep"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
-    let (stdin, stdout) = (child.stdin.take(), child.stdout.take());
+    let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        return Err(std::io::ErrorKind::BrokenPipe.into());
+    };
+    let stdin = Arc::new(Mutex::new(stdin));
+    let open = Arc::new(AtomicBool::new(true));
     let closed = Arc::new(AtomicBool::new(false));
-    if let (Some(stdin), Some(stdout)) = (stdin, stdout) {
-        let stdin = Arc::new(Mutex::new(stdin));
-        let (feed_app, feed_in, done) = (app.clone(), stdin.clone(), closed.clone());
-        std::thread::spawn(move || feed(&feed_app, &feed_in, &done));
-        let app = app.clone();
-        std::thread::spawn(move || {
-            listen(&app, stdout, &stdin);
-            closed.store(true, Ordering::Relaxed);
-        });
-    }
-    Ok(child)
+    let (feed_app, feed_in, feed_open, done) =
+        (app.clone(), stdin.clone(), open.clone(), closed.clone());
+    std::thread::spawn(move || feed(&feed_app, &feed_in, &feed_open, &done));
+    let (listen_app, listen_in, listen_open) = (app.clone(), stdin.clone(), open.clone());
+    std::thread::spawn(move || {
+        listen(&listen_app, stdout, &listen_in, &listen_open);
+        closed.store(true, Ordering::Relaxed);
+    });
+    Ok(Panel {
+        child,
+        stdin,
+        open,
+        keep,
+    })
 }
 
-/// Arguments for the free area next to the tray icon (bottom right without a click), in logical
-/// pixels. The panel fits its height into it and sits at the edge near the icon.
-fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Vec<String> {
+/// The free area next to the tray icon (bottom right without a click), in logical pixels. The
+/// panel fits its height into it and sits at the edge near the icon, or fills a remembered size.
+fn area(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> serde_json::Value {
+    let style = style_of(app, FLYOUT_WINDOW);
+    let saved = style.size.filter(|_| style.resizable);
+    let (width, height) = saved.map_or(MAX_SIZE, |(w, h)| (f64::from(w), f64::from(h)));
     let Some(monitor) = monitor_at(app, click.as_ref().map(|(p, _)| *p)) else {
-        return Vec::new();
+        return serde_json::json!({
+            "width": width,
+            "max_height": height,
+            "fixed": saved.is_some(),
+            "resizable": style.resizable,
+        });
     };
     let scale = monitor.scale_factor();
     let anchor = click.map(|(_, r)| {
@@ -133,29 +200,35 @@ fn position(app: &AppHandle, click: Option<(PhysicalPosition<f64>, Rect)>) -> Ve
     });
     let work = Area::work_area(&monitor);
     let size = (
-        MAX_SIZE.0 * scale,
-        (MAX_SIZE.1 * scale).min(work.h - 2.0 * GAP),
+        (width * scale).min(work.w - 2.0 * GAP),
+        (height * scale).min(work.h - 2.0 * GAP),
     );
     // A tray at the top opens the panel downwards.
     let at_top = anchor
         .as_ref()
         .is_some_and(|a| a.y + a.h / 2.0 < work.y + work.h / 2.0);
     let (x, y) = place(anchor, size, work);
-    let mut args = Vec::new();
-    for (flag, v) in [("--x", x), ("--y", y), ("--max-height", size.1)] {
-        args.extend([flag.to_string(), ((v / scale) as i32).to_string()]);
-    }
-    if at_top {
-        args.push("--at-top".into());
-    }
-    args
+    let logical = |v: f64| (v / scale) as i32;
+    serde_json::json!({
+        "x": logical(x),
+        "y": logical(y),
+        "width": logical(size.0),
+        "max_height": logical(size.1),
+        "at_top": at_top,
+        "fixed": saved.is_some(),
+        "resizable": style.resizable,
+    })
 }
 
-/// Sends the card state whenever it changes. A write only fails after a change, so `closed`
+/// Sends the card state whenever it changes, not while the panel is hidden. A write only fails after a change, so `closed`
 /// ends the thread for a panel that closed while nothing changed.
-fn feed(app: &AppHandle, stdin: &Mutex<ChildStdin>, closed: &AtomicBool) {
+fn feed(app: &AppHandle, stdin: &Mutex<ChildStdin>, open: &AtomicBool, closed: &AtomicBool) {
     let mut last = String::new();
     while !closed.load(Ordering::Relaxed) {
+        if !open.load(Ordering::SeqCst) {
+            std::thread::sleep(PUSH_EVERY);
+            continue;
+        }
         let line = current_state(app);
         if line != last {
             if write_line(stdin, &line).is_err() {
@@ -221,10 +294,16 @@ fn current_state(app: &AppHandle) -> String {
 }
 
 /// `"settings"` and `"dashboard"` open that window, `"copyright"` the page of OpenStreetMap.
+/// `"hidden"`: a kept panel hid itself. `{"size": [w, h]}`: the user resized it.
 /// `{"fetch": ...}` is answered by `light_fetch`. `{"action": {id, name, value}}` lines: the card
 /// comes from the saved layout and the action is checked by `panel::request` like in the web panel,
 /// so the panel never supplies a service call.
-fn listen(app: &AppHandle, stdout: std::process::ChildStdout, stdin: &Arc<Mutex<ChildStdin>>) {
+fn listen(
+    app: &AppHandle,
+    stdout: std::process::ChildStdout,
+    stdin: &Arc<Mutex<ChildStdin>>,
+    open: &AtomicBool,
+) {
     for line in BufReader::new(stdout).lines().map_while(Result::ok) {
         if line == "\"settings\"" {
             // Off this thread: building a window can wait for the main thread.
@@ -241,9 +320,20 @@ fn listen(app: &AppHandle, stdout: std::process::ChildStdout, stdin: &Arc<Mutex<
             let _ = super::ui_commands::open_osm_copyright();
             continue;
         }
+        if line == "\"hidden\"" {
+            open.store(false, Ordering::SeqCst);
+            *lock(&LAST_EXIT) = Some(Instant::now());
+            continue;
+        }
         let Ok(event) = serde_json::from_str::<serde_json::Value>(&line) else {
             continue;
         };
+        if let Some(size) = event.get("size") {
+            if let Ok((w, h)) = serde_json::from_value(size.clone()) {
+                save_light_size(app, w, h);
+            }
+            continue;
+        }
         if let Some(fetch) = event.get("fetch") {
             if let Ok(fetch) = serde_json::from_value::<Fetch>(fetch.clone()) {
                 let (app, stdin) = (app.clone(), stdin.clone());

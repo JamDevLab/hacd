@@ -22,7 +22,7 @@ pub struct Entity {
 }
 
 /// Attributes the quick panel cards read (names from HA core: light, cover, climate, person).
-const KEPT_ATTRS: [&str; 40] = [
+const KEPT_ATTRS: [&str; 41] = [
     "brightness",
     "hs_color",
     "rgb_color",
@@ -45,6 +45,7 @@ const KEPT_ATTRS: [&str; 40] = [
     "preset_modes",
     "current_humidity",
     "entity_picture",
+    "entity_picture_local",
     "gps_accuracy",
     "target_temp_low",
     "target_temp_high",
@@ -67,6 +68,16 @@ const KEPT_ATTRS: [&str; 40] = [
 
 #[derive(Debug, Default)]
 pub struct Entities(BTreeMap<String, Entity>);
+
+impl Entity {
+    /// Path of the picture on HA itself. For covers from the internet `entity_picture` is the
+    /// external address, which we do not load, and HA adds its own copy as `entity_picture_local`.
+    pub fn picture(&self) -> Option<&str> {
+        ["entity_picture_local", "entity_picture"]
+            .iter()
+            .find_map(|k| self.attrs.get(*k)?.as_str())
+    }
+}
 
 impl Entities {
     /// Applies one event: `a` adds, `c` changes (`+` merges, `-` removes attributes), `r` removes.

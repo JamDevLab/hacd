@@ -11,10 +11,15 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Leichter Schnellzugriff: Das „…“ auf einer Licht-, Heizungs-, Rollladen- oder Mediaplayer-Kachel öffnet die Details (Helligkeit und Farbe, Zieltemperatur und Modi, Position, Lautstärke und Stelle im Titel).
 - Leichter Schnellzugriff: Die letzten 3 Benachrichtigungen stehen unter den Kacheln.
 - Leichter Schnellzugriff: Verlaufsgrafik auf Sensor-Kacheln, Kamerabild, Cover, Profilbilder und die Personenkarte.
+- Leichter Schnellzugriff: Die Größe lässt sich ändern und wird gemerkt, und er kann im Hintergrund geladen bleiben (standardmäßig aus).
 
 ### Geändert
 
 - Leichter Schnellzugriff: Eine Heizung mit nur einem Feld zeigt aktuelle und Zieltemperatur mit größeren Knöpfen und ist beim Heizen orange, beim Kühlen blau.
+
+### Behoben
+
+- Mediaplayer-Karten zeigen Cover aus dem Internet (aus der Kopie in Home Assistant).
 
 ## [0.4.1] - 2026-12-23
 

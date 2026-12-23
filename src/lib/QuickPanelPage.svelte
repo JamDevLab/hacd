@@ -7,13 +7,21 @@
   import { t } from "./i18n";
   import type { Info } from "./types";
 
-  let keepLoaded = $state(true);
+  let keepWeb = $state(true);
+  let keepLight = $state(false);
   let enabled = $state(true);
   let light = $state(false);
   let error = $state("");
+  const setKeep = (e: Event) => {
+    const keep = (e.currentTarget as HTMLInputElement).checked;
+    if (light) keepLight = keep;
+    else keepWeb = keep;
+    invoke("set_flyout_keep_loaded", { keep }).catch((e) => (error = String(e)));
+  };
   onMount(() => {
     invoke<Info>("get_status").then((i) => {
-      keepLoaded = i.flyout_keep_loaded;
+      keepWeb = i.flyout_keep_loaded;
+      keepLight = i.flyout_light_keep_loaded;
       enabled = i.flyout_enabled;
       light = i.flyout_light;
     });
@@ -45,15 +53,13 @@
 </section>
 {#if enabled}
 <PanelCard />
-<!-- The light panel has no map, is not kept loaded and always sits next to the tray icon. -->
-{#if !light}
 <PersonMapCard />
-<PopupStyleCard popup="flyout">
+<!-- The light panel always opens at the tray icon. -->
+<PopupStyleCard popup="flyout" canMove={!light}>
   <label class="check">
-    <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_flyout_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
+    <input type="checkbox" checked={light ? keepLight : keepWeb} onchange={setKeep} />
     {t.flyoutKeepLoaded}
   </label>
-  <small>{t.flyoutKeepLoadedHint}</small>
+  <small>{light ? t.flyoutLightKeepLoadedHint : t.flyoutKeepLoadedHint}</small>
 </PopupStyleCard>
-{/if}
 {/if}

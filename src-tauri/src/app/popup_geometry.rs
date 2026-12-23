@@ -117,6 +117,23 @@ pub fn on_event(window: &Window, event: &WindowEvent) {
     });
 }
 
+fn clamped(w: u32, h: u32) -> (u32, u32) {
+    (w.clamp(MIN_SIZE.0, MAX_SIZE), h.clamp(MIN_SIZE.1, MAX_SIZE))
+}
+
+/// The light panel reports its size itself (logical pixels).
+pub fn save_light_size(app: &AppHandle, w: u32, h: u32) {
+    let state = app.state::<AppState>();
+    let mut s = lock(&state.settings);
+    if !s.flyout_style.resizable {
+        return;
+    }
+    s.flyout_style.size = Some(clamped(w, h));
+    if let Err(e) = s.save(&state.settings_path) {
+        log::warn!("could not save popup geometry: {e}");
+    }
+}
+
 fn save(app: &AppHandle, popup: Popup) {
     let Some(w) = app.get_webview_window(popup.label()) else {
         return;
@@ -140,10 +157,7 @@ fn save(app: &AppHandle, popup: Popup) {
         && let (Ok(size), Ok(scale)) = (w.inner_size(), w.scale_factor())
     {
         let l = size.to_logical::<f64>(scale);
-        st.size = Some((
-            (l.width.round() as u32).clamp(MIN_SIZE.0, MAX_SIZE),
-            (l.height.round() as u32).clamp(MIN_SIZE.1, MAX_SIZE),
-        ));
+        st.size = Some(clamped(l.width.round() as u32, l.height.round() as u32));
     }
     if *st != before
         && let Err(e) = s.save(&state.settings_path)

@@ -103,7 +103,7 @@ pub async fn get_sensor_history(
     Ok(crate::ha::history::points(&body))
 }
 
-/// Cover art of a media player card (its `entity_picture`) as a data URL; same rules as camera images.
+/// Cover art of a media player card (see `Entity::picture`) as a data URL; same rules as camera images.
 #[tauri::command]
 pub async fn get_media_art(
     app: AppHandle,
@@ -122,7 +122,7 @@ pub async fn get_media_art(
         .entities()
         .into_iter()
         .find(|e| e.entity_id == entity)
-        .and_then(|e| e.attrs.get("entity_picture")?.as_str().map(str::to_owned));
+        .and_then(|e| e.picture().map(str::to_owned));
     let Some(path) = picture else {
         return Ok(None);
     };

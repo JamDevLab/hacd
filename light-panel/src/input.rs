@@ -1,9 +1,11 @@
 //! Reads the app's lines on its own thread and decodes pictures there, so the window stays smooth.
 
 use crate::protocol::{self, Answer, State};
+use crate::window::Place;
 use base64::Engine;
-use eframe::egui::ColorImage;
+use eframe::egui::{self, ColorImage};
 use std::io::BufRead;
+use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, channel};
 
 /// Larger pictures are scaled down: twice the window width is sharp on every screen.
@@ -18,6 +20,15 @@ pub enum Message {
     Picture(String, Option<ColorImage>),
     History(String, Option<Vec<[f64; 2]>>),
     Tiles(u8, Vec<Tile>),
+    Show(Place),
+    Hide,
+}
+
+static CONTEXT: OnceLock<egui::Context> = OnceLock::new();
+
+/// From now on every message wakes the window, also while it is hidden.
+pub fn wake(ctx: &egui::Context) {
+    let _ = CONTEXT.set(ctx.clone());
 }
 
 /// The first state (it decides the window height) and everything after it. Bad lines are skipped.
@@ -27,8 +38,13 @@ pub fn read() -> Option<(State, Receiver<Message>)> {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
             if let Some(m) = message(&line) {
                 let _ = tx.send(m);
+                if let Some(ctx) = CONTEXT.get() {
+                    ctx.request_repaint();
+                }
             }
         }
+        // The app is gone.
+        std::process::exit(0);
     });
     match rx.recv().ok()? {
         Message::State(s) => Some((*s, rx)),
@@ -36,7 +52,20 @@ pub fn read() -> Option<(State, Receiver<Message>)> {
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Command {
+    Show(Place),
+    Hide,
+}
+
 fn message(line: &str) -> Option<Message> {
+    if line.starts_with("{\"show\"") || line == "\"hide\"" {
+        return serde_json::from_str(line).ok().map(|c| match c {
+            Command::Show(place) => Message::Show(place),
+            Command::Hide => Message::Hide,
+        });
+    }
     if !line.starts_with("{\"answer\"") {
         return protocol::parse(line).ok().map(|s| Message::State(s.into()));
     }
@@ -105,6 +134,9 @@ mod tests {
             message(r#"{"cards":[]}"#),
             Some(Message::State(_))
         ));
+        assert!(matches!(message("\"hide\""), Some(Message::Hide)));
+        let m = message(r#"{"show":{"x":1,"y":2,"width":400}}"#);
+        assert!(matches!(m, Some(Message::Show(p)) if p.width == 400.0 && p.x == Some(1.0)));
         assert!(message("nonsense").is_none());
     }
 }

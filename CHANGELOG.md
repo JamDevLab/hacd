@@ -11,10 +11,15 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Light quick panel: the "…" on a light, thermostat, cover or media player tile opens its details (brightness and colour, target temperature and modes, position, volume and place in the title).
 - Light quick panel: the last 3 notifications are listed under the tiles.
 - Light quick panel: history graph on sensor tiles, camera image, cover art, profile pictures and the person map.
+- Light quick panel: the size can be changed and is remembered, and the panel can stay loaded in the background (off by default).
 
 ### Changed
 
 - Light quick panel: a thermostat in one cell shows current and target temperature with bigger buttons, and is orange while heating or blue while cooling.
+
+### Fixed
+
+- Media player cards show covers from the internet (from the copy in Home Assistant).
 
 ## [0.4.1] - 2026-12-23
 

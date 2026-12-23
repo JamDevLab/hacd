@@ -379,3 +379,7 @@ Source: `homeassistant/components/tts/__init__.py` (core 2026.10.4).
 
 - `POST /api/tts_get_url` with bearer token (admin not needed), JSON `engine_id` (entity id or legacy provider; required, there is no default), `message`, optional `language`, `options`, `cache`. Answer: `{"url", "path"}`, `path` is `/api/tts_proxy/<token>`. A missing or unknown engine or language gives 400.
 - HA's own default engine (`async_default_engine`): the cloud entity, else the first tts entity.
+
+## Media player pictures
+
+From `homeassistant/components/media_player/entity.py` (dev branch, read 2026-12-23): when `media_image_remotely_accessible` is true, `entity_picture` is the external `media_image_url`, and the extra attribute `entity_picture_local` holds the path `/api/media_player_proxy/<entity_id>?token=...&cache=<hash>`. Otherwise `entity_picture` is that path and the extra attribute is missing. The view also accepts the bearer token.
