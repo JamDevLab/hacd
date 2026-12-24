@@ -84,11 +84,11 @@ class PcMediaPlayer(HacdEntity, MediaPlayerEntity):
         self._attr_media_duration = attrs.get("media_duration")
         self._attr_app_name = attrs.get("app")
         level = self._state(self.pc.sensor_id("volume_level"))
-        if level and level.state.replace(".", "", 1).isdigit():
-            self._attr_volume_level = float(level.state) / 100
+        known = level and level.state.replace(".", "", 1).isdigit()
+        self._attr_volume_level = float(level.state) / 100 if known else None
         muted = self._state(self.pc.sensor_id("volume_muted", "binary_sensor"))
-        if muted and muted.state in ("on", "off"):
-            self._attr_is_volume_muted = muted.state == "on"
+        known = muted and muted.state in ("on", "off")
+        self._attr_is_volume_muted = muted.state == "on" if known else None
 
     async def async_update(self) -> None:
         self._refresh()
