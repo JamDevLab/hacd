@@ -66,6 +66,9 @@
     "number": {
       "volume": {
         "name": "Lautstärke"
+      },
+      "brightness": {
+        "name": "Bildschirmhelligkeit"
       }
     },
     "select": {

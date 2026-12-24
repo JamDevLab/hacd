@@ -75,6 +75,19 @@ def _ids(hass: HomeAssistant, domain: str) -> set[str]:
     return {e.entity_id for e in hass.states.async_all(domain) if e.entity_id.startswith(f"{domain}.desk_pc")}
 
 
+async def test_brightness_slider_only_when_the_pc_allows_it(hass: HomeAssistant, sent: list[ServiceCall]) -> None:
+    mobile = _mobile(hass)
+    _capabilities(hass, commands=["command_volume"])
+    entry = await _setup(hass, mobile)
+    assert _ids(hass, "number") == {"number.desk_pc_volume"}
+    _capabilities(hass, commands=["command_volume", "command_brightness"])
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    data = {"entity_id": "number.desk_pc_screen_brightness", "value": 60}
+    await hass.services.async_call("number", "set_value", data, blocking=True)
+    assert sent[-1].data == {"message": "command_brightness", "data": {"level": 60}}
+
+
 async def test_flow_lists_only_hacd_pcs(hass: HomeAssistant) -> None:
     mine = _mobile(hass)
     _mobile(hass, app_id="io.homeassistant.companion.android")

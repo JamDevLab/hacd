@@ -66,6 +66,9 @@
     "number": {
       "volume": {
         "name": "Volume"
+      },
+      "brightness": {
+        "name": "Screen brightness"
       }
     },
     "select": {
