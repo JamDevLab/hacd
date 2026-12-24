@@ -1,6 +1,7 @@
 //! Home Assistant protocol: mobile_app registration and webhook payloads.
 //! No Tauri imports here; field names follow docs/research/ha-protocol.md.
 
+pub mod address;
 pub mod assist;
 pub mod client;
 pub mod dashboard;

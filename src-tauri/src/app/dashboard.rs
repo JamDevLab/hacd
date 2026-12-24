@@ -129,7 +129,15 @@ fn toggle(app: &AppHandle, click: Click) {
         return;
     }
     match existing {
-        Some(w) => show(&w),
+        Some(w) => {
+            // Loaded from the other address of HA: load it from the one in use.
+            if let (Ok(now), Ok(url)) = (w.url(), page_url(app))
+                && now.origin() != url.origin()
+            {
+                let _ = w.navigate(url);
+            }
+            show(&w);
+        }
         None => {
             if let Err(e) = create(app, click) {
                 log::error!("could not open dashboard: {e}");
@@ -138,14 +146,21 @@ fn toggle(app: &AppHandle, click: Click) {
     }
 }
 
+/// The page to show, on the address of HA that is in use.
+fn page_url(app: &AppHandle) -> Result<Url, String> {
+    let state = app.state::<AppState>();
+    let active = super::second_address::active_url(&state);
+    let s = lock(&state.settings);
+    rules::resolve(active.as_ref().unwrap_or(&s.ha_url), &s.dashboard_url)
+        .map_err(|e| e.to_string())
+}
+
 fn create(app: &AppHandle, click: Click) -> Result<(), String> {
-    let (url, size) = {
-        let s = lock(&app.state::<AppState>().settings).clone();
-        let url = rules::resolve(&s.ha_url, &s.dashboard_url).map_err(|e| e.to_string())?;
-        (url, clamp_size(s.dashboard_size.unwrap_or(DEFAULT_SIZE)))
-    };
+    let url = page_url(app)?;
+    let size = lock(&app.state::<AppState>().settings).dashboard_size;
+    let size = clamp_size(size.unwrap_or(DEFAULT_SIZE));
     let style = popup_geometry::style_of(app, LABEL);
-    let origin = url.origin();
+    let handle = app.clone();
     let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
         .title("HA Companion Desktop – Dashboard")
         .inner_size(f64::from(size.0), f64::from(size.1))
@@ -157,13 +172,19 @@ fn create(app: &AppHandle, click: Click) -> Result<(), String> {
         .shadow(true)
         .devtools(false)
         .visible(false)
-        .on_navigation(move |url| match rules::classify(&origin, url) {
-            Nav::Allow => true,
-            Nav::External => {
-                open_in_browser(url);
-                false
+        .on_navigation(move |url| {
+            // Asked every time: the address in use can change while the window lives.
+            let Ok(page) = page_url(&handle) else {
+                return false;
+            };
+            match rules::classify(&page.origin(), url) {
+                Nav::Allow => true,
+                Nav::External => {
+                    open_in_browser(url);
+                    false
+                }
+                Nav::Block => false,
             }
-            Nav::Block => false,
         })
         .on_new_window(|url, _| {
             if rules::is_web(&url) {

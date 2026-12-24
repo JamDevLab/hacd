@@ -33,6 +33,11 @@ pub struct HaLink {
 }
 
 impl HaLink {
+    /// A session is open right now.
+    pub fn connected(&self) -> bool {
+        lock(&self.calls).is_some()
+    }
+
     pub fn entities(&self) -> Vec<Entity> {
         lock(&self.entities).list()
     }

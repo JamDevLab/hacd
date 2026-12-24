@@ -10,6 +10,7 @@ use tauri::{AppHandle, State};
 fn reset(old: &Settings) -> Settings {
     Settings {
         ha_url: old.ha_url.clone(),
+        ha_url_second: old.ha_url_second.clone(),
         device_name: old.device_name.clone(),
         device_id: old.device_id.clone(),
         setup_again: true,

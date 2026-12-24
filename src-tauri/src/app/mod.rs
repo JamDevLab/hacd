@@ -22,6 +22,7 @@ mod popup_geometry;
 mod reset;
 mod script_sensors;
 mod search;
+mod second_address;
 mod sensor_config;
 mod sensor_loop;
 mod settings;
@@ -221,6 +222,7 @@ pub fn run() {
             script_sensors::get_extra_sensors,
             script_sensors::set_extra_sensors,
             connect::login_with_browser,
+            second_address::set_second_url,
             panel::get_media_art,
             panel::get_sensor_history,
             favorites::toggle_entity,
@@ -293,6 +295,7 @@ pub fn run() {
                 }
                 _ => show_main(&handle),
             }
+            tauri::async_runtime::spawn(second_address::watch(handle.clone()));
             sign_off::watch_shutdown(&handle);
             updater::check_on_start(&handle);
             flyout::prewarm(&handle);

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { t } from "./i18n";
+  import { insecureUrl } from "./insecureUrl";
+  import SecondAddress from "./SecondAddress.svelte";
   import type { Info } from "./types";
 
   let { info, onconnected }: { info: Info; onconnected: () => void } = $props();
@@ -27,15 +29,7 @@
   }
   let formError = $state("");
   let okMessage = $state("");
-  // Plain http is fine on this machine; anywhere else the token travels unencrypted.
-  let insecure = $derived.by(() => {
-    try {
-      const u = new URL(haUrl.trim());
-      return u.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
-    } catch {
-      return false;
-    }
-  });
+  let insecure = $derived(insecureUrl(haUrl));
 
   let confirming = $state(false);
 
@@ -84,6 +78,9 @@
       <button type="button" class="secondary" onclick={() => (confirming = true)}>{t.disconnect}</button>
     {/if}
   </section>
+  {#key info.ha_url_second}
+    <SecondAddress {info} onsaved={onconnected} />
+  {/key}
 {/if}
 
 <section class="card" aria-label={t.connection}>

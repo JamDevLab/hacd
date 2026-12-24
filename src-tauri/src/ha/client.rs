@@ -270,6 +270,24 @@ impl HaClient {
         })
     }
 
+    /// GETs a public JSON document without any credential, capped at 64 KiB.
+    pub(super) async fn public_json(
+        &self,
+        path: &str,
+        timeout: Duration,
+    ) -> Result<Value, HaError> {
+        let get = self.http.get(self.endpoint(path)?).timeout(timeout);
+        let mut resp = get.send().await.map_err(net_err)?;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
+            if bytes.len() + chunk.len() > 64 * 1024 {
+                return Err(HaError::InvalidResponse("answer too large".into()));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
+    }
+
     /// GETs a JSON document from HA itself (`path` is relative to the base URL), capped at 2 MiB.
     pub async fn get_json(&self, token: &str, path: &str) -> Result<Value, HaError> {
         let resp = self

@@ -13,6 +13,9 @@ use tauri_plugin_autostart::ManagerExt;
 #[derive(Serialize)]
 pub struct StatusView {
     ha_url: String,
+    ha_url_second: String,
+    /// The address in use right now; empty = not configured.
+    active_url: String,
     device_name: String,
     notification_style: settings::NotificationStyle,
     dashboard_enabled: bool,
@@ -84,6 +87,8 @@ pub fn get_status(app: AppHandle, state: State<'_, AppState>) -> StatusView {
             s.device_name
         },
         ha_url: s.ha_url,
+        ha_url_second: s.ha_url_second,
+        active_url: super::second_address::active_url(&state).unwrap_or_default(),
         notification_style: s.notification_style,
         dashboard_enabled: s.dashboard_enabled,
         dashboard_keep_loaded: s.dashboard_keep_loaded,

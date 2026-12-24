@@ -93,6 +93,10 @@ pub async fn connect(
         .map_err(|e| e.to_string())?;
     let settings = {
         let mut s = lock(&state.settings);
+        if s.ha_url != ha_url.trim() {
+            // It may belong to another Home Assistant and would get the new token.
+            s.ha_url_second.clear();
+        }
         s.ha_url = ha_url.trim().to_string();
         s.device_name = device_name;
         s.clone()

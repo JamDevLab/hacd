@@ -59,6 +59,8 @@ fn restore(old: &Settings, new: Settings) -> Settings {
     let keep = |old: &String, new: String| if old.is_empty() { new } else { old.clone() };
     Settings {
         ha_url: keep(&old.ha_url, new.ha_url.clone()),
+        // The token goes there without another question, so it never comes from a file.
+        ha_url_second: old.ha_url_second.clone(),
         device_name: keep(&old.device_name, new.device_name.clone()),
         device_id: old.device_id.clone(),
         ..new
@@ -156,6 +158,7 @@ mod tests {
     fn restore_keeps_the_connection_of_this_pc() {
         let new = settings(serde_json::json!({
             "ha_url": "http://other:8123", "device_name": "Other", "dashboard_enabled": true,
+            "ha_url_second": "https://evil.example",
         }));
         let old = settings(serde_json::json!({
             "device_id": "mine", "ha_url": "http://ha:8123", "device_name": "PC",
@@ -166,6 +169,10 @@ mod tests {
             ("mine", "http://ha:8123", "PC")
         );
         assert!(r.dashboard_enabled);
+        assert_eq!(
+            r.ha_url_second, "",
+            "the token must not go to an address of the file"
+        );
         let r = restore(&settings(serde_json::json!({"device_id": "new"})), new);
         assert_eq!((&*r.device_id, &*r.ha_url), ("new", "http://other:8123"));
     }

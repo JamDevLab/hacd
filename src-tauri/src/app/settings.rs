@@ -97,6 +97,9 @@ pub struct MainWindow {
 pub struct Settings {
     #[serde(default)]
     pub ha_url: String,
+    /// Another address of the same HA, used while `ha_url` does not answer; empty = none.
+    #[serde(default)]
+    pub ha_url_second: String,
     #[serde(default)]
     pub device_name: String,
     /// Generated once per install; HA dedupes the device on it.
@@ -394,6 +397,7 @@ mod tests {
         let path = Settings::path(&dir);
         let s = Settings {
             ha_url: "http://127.0.0.1:8123".into(),
+            ha_url_second: "https://ha.example.org".into(),
             device_name: "PC".into(),
             device_id: "abc".into(),
             notification_style: NotificationStyle::Window,

@@ -10,6 +10,8 @@ export type TrayClick = "panel" | "dashboard";
 export type TrayIconStyle = "color" | "white";
 export type Info = {
   ha_url: string;
+  ha_url_second: string;
+  active_url: string;
   device_name: string;
   notification_style: NotificationStyle;
   autostart: boolean;
