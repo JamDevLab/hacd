@@ -1,5 +1,6 @@
 //! Screen brightness. Windows: DDC/CI for external monitors (dxva2, must be on in the monitor's
-//! own menu) and the display driver for a laptop panel. Linux: a laptop panel through logind,
+//! own menu; the raw VCP code, as `GetMonitorBrightness` fails on monitors that do not list their
+//! capabilities) and the display driver for a laptop panel. Linux: a laptop panel through logind,
 //! which needs no root.
 //!
 //! shortcut: no external monitors on Linux (DDC/CI there needs `ddcutil` and access to i2c); add if requested.
@@ -56,10 +57,10 @@ pub use windows_impl::set;
 mod windows_impl {
     use super::{OsError, scale};
     use windows::Win32::Devices::Display::{
-        DISPLAY_BRIGHTNESS, DestroyPhysicalMonitors, GetMonitorBrightness,
-        GetNumberOfPhysicalMonitorsFromHMONITOR, GetPhysicalMonitorsFromHMONITOR,
+        DISPLAY_BRIGHTNESS, DestroyPhysicalMonitors, GetNumberOfPhysicalMonitorsFromHMONITOR,
+        GetPhysicalMonitorsFromHMONITOR, GetVCPFeatureAndVCPFeatureReply,
         IOCTL_VIDEO_QUERY_SUPPORTED_BRIGHTNESS, IOCTL_VIDEO_SET_DISPLAY_BRIGHTNESS,
-        PHYSICAL_MONITOR, SetMonitorBrightness,
+        PHYSICAL_MONITOR, SetVCPFeature,
     };
     use windows::Win32::Foundation::{
         CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE, LPARAM, RECT,
@@ -71,15 +72,26 @@ mod windows_impl {
     use windows::Win32::System::IO::DeviceIoControl;
     use windows::core::{BOOL, w};
 
+    /// VCP code of the brightness (VESA MCCS).
+    const BRIGHTNESS: u8 = 0x10;
+    /// Monitors drop single DDC/CI messages.
+    const TRIES: u32 = 4;
+    const PAUSE: std::time::Duration = std::time::Duration::from_millis(60);
+
     pub fn set(level: u8) -> Result<(), OsError> {
-        let external: usize = monitors().into_iter().map(|m| set_external(m, level)).sum();
-        if !set_laptop(level) && external == 0 {
-            return Err(OsError::Command(
-                "no screen accepts a brightness (is DDC/CI switched on in the monitor menu?)"
-                    .into(),
-            ));
+        let results: Vec<_> = monitors()
+            .into_iter()
+            .flat_map(|m| set_external(m, level))
+            .collect();
+        if set_laptop(level) || results.iter().any(Result::is_ok) {
+            return Ok(());
         }
-        Ok(())
+        let why: Vec<String> = results.into_iter().filter_map(Result::err).collect();
+        Err(OsError::Command(format!(
+            "no screen accepts a brightness ({} external: {})",
+            why.len(),
+            why.join("; ")
+        )))
     }
 
     unsafe extern "system" fn add(m: HMONITOR, _: HDC, _: *mut RECT, list: LPARAM) -> BOOL {
@@ -94,31 +106,49 @@ mod windows_impl {
         list
     }
 
-    /// Number of monitors that took the value.
-    fn set_external(monitor: HMONITOR, level: u8) -> usize {
+    /// One result per physical monitor behind this display.
+    fn set_external(monitor: HMONITOR, level: u8) -> Vec<Result<(), String>> {
         let mut count = 0;
-        if unsafe { GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count) }.is_err() {
-            return 0;
+        if let Err(e) = unsafe { GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count) } {
+            return vec![Err(e.to_string())];
         }
         let mut list = vec![PHYSICAL_MONITOR::default(); count as usize];
-        if list.is_empty()
-            || unsafe { GetPhysicalMonitorsFromHMONITOR(monitor, &mut list) }.is_err()
-        {
-            return 0;
+        if list.is_empty() {
+            return Vec::new();
+        }
+        if let Err(e) = unsafe { GetPhysicalMonitorsFromHMONITOR(monitor, &mut list) } {
+            return vec![Err(e.to_string())];
         }
         let done = list
             .iter()
-            .filter(|m| {
-                let handle = m.hPhysicalMonitor;
-                let (mut min, mut now, mut max) = (0, 0, 0);
-                unsafe {
-                    GetMonitorBrightness(handle, &mut min, &mut now, &mut max) != 0
-                        && SetMonitorBrightness(handle, scale(min, max, level)) != 0
-                }
-            })
-            .count();
+            .map(|m| set_vcp(m.hPhysicalMonitor, level))
+            .collect();
         let _ = unsafe { DestroyPhysicalMonitors(&list) };
         done
+    }
+
+    fn set_vcp(monitor: HANDLE, level: u8) -> Result<(), String> {
+        let (mut now, mut max) = (0, 0);
+        let read = retry(|| unsafe {
+            GetVCPFeatureAndVCPFeatureReply(monitor, BRIGHTNESS, None, &mut now, Some(&mut max))
+        });
+        // Some monitors take the value but never report it; nearly all use 0-100.
+        let max = if read.is_ok() && max > 0 { max } else { 100 };
+        let value = scale(0, max, level);
+        retry(|| unsafe { SetVCPFeature(monitor, BRIGHTNESS, value) })
+            .map_err(|e| format!("{e} (reading: {read:?})"))
+    }
+
+    fn retry(mut call: impl FnMut() -> i32) -> Result<(), String> {
+        let mut error = String::new();
+        for _ in 0..TRIES {
+            if call() != 0 {
+                return Ok(());
+            }
+            error = windows::core::Error::from_thread().to_string();
+            std::thread::sleep(PAUSE);
+        }
+        Err(error)
     }
 
     /// `\\.\LCD` is the built-in panel; it takes only the levels it lists itself.
