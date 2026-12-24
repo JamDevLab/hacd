@@ -110,6 +110,8 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
                 tauri::async_runtime::spawn(async move { show(&app, n).await });
             }
             // shortcut: clears only our toast window, not OS notifications; add WinRT tags if needed.
+            // The countdown keeps its cancel button.
+            Push::Clear { tag } if tag == COUNTDOWN_TAG => {}
             Push::Clear { tag } => {
                 super::toast::clear(&app, &tag);
             }

@@ -91,7 +91,7 @@ pub async fn connect(
         .set(SECRET_TOKEN, token.trim())
         .and_then(|_| state.secrets.set(SECRET_WEBHOOK_ID, &reg.webhook_id))
         .map_err(|e| e.to_string())?;
-    let settings = {
+    {
         let mut s = lock(&state.settings);
         if s.ha_url != ha_url.trim() {
             // It may belong to another Home Assistant and would get the new token.
@@ -99,11 +99,9 @@ pub async fn connect(
         }
         s.ha_url = ha_url.trim().to_string();
         s.device_name = device_name;
-        s.clone()
-    };
-    settings
-        .save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))?;
+        s.save(&state.settings_path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+    }
 
     start_services(&app, client, reg.webhook_id, token.trim().to_string());
     Ok(())

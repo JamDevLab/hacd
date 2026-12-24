@@ -157,8 +157,9 @@ fn page_url(app: &AppHandle) -> Result<Url, String> {
     let state = app.state::<AppState>();
     let active = super::second_address::active_url(&state);
     let s = lock(&state.settings);
-    let url = rules::resolve(active.as_ref().unwrap_or(&s.ha_url), &s.dashboard_url)
-        .map_err(|e| e.to_string())?;
+    let active = active.as_ref().unwrap_or(&s.ha_url);
+    let url = rules::resolve(active, &s.dashboard_url).map_err(|e| e.to_string())?;
+    let url = rules::on_active(url, &s.ha_url, active);
     drop(s);
     if crate::ha::guard::was_foreign(&url) {
         return Err(crate::ha::HaError::ForeignWifi.to_string());

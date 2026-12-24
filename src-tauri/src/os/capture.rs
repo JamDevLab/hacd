@@ -2,6 +2,7 @@
 
 use std::io::{ErrorKind, Read};
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 /// Why there is no output, for the user who set up the program.
@@ -42,13 +43,17 @@ pub(super) fn output(mut cmd: Command, limit: Duration) -> Result<String, RunErr
             _ => RunError::NotStarted(e.to_string()),
         })?;
     let stdout = child.stdout.take();
+    let (send, chunks) = mpsc::channel::<Vec<u8>>();
     // Reading in a thread keeps a full pipe from blocking the child while we poll.
-    let reader = std::thread::spawn(move || {
-        let mut out = String::new();
-        if let Some(stdout) = stdout {
-            let _ = stdout.take(64 * 1024).read_to_string(&mut out);
+    std::thread::spawn(move || {
+        let Some(stdout) = stdout else { return };
+        let mut stdout = stdout.take(64 * 1024);
+        let mut buf = [0; 4096];
+        while let Ok(n @ 1..) = stdout.read(&mut buf) {
+            if send.send(buf[..n].to_vec()).is_err() {
+                return;
+            }
         }
-        out
     });
     let start = Instant::now();
     let result = loop {
@@ -63,8 +68,16 @@ pub(super) fn output(mut cmd: Command, limit: Duration) -> Result<String, RunErr
             }
         }
     };
-    let out = reader.join().unwrap_or_default();
-    result.map(|()| out)
+    result?;
+    // A program that it left running in the background can hold the pipe open, so do not wait for
+    // the end of the output, only for what is still on its way.
+    let mut out = Vec::new();
+    let end = Instant::now() + Duration::from_secs(1);
+    while let Ok(chunk) = chunks.recv_timeout(end.saturating_duration_since(Instant::now())) {
+        out.extend(chunk);
+    }
+    // Windows programs often answer in the old console code page: keep what is readable.
+    Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
 #[cfg(all(test, unix))]
@@ -75,6 +88,15 @@ mod tests {
     fn captures_output_without_a_shell() {
         let out = run_capture("echo", &["a;b $HOME".into()], Duration::from_secs(5));
         assert_eq!(out.as_deref(), Some("a;b $HOME\n"));
+    }
+
+    #[test]
+    fn a_background_program_does_not_block_and_odd_bytes_do_not_lose_the_output() {
+        let start = Instant::now();
+        let script = r"printf 'a\377b'; sleep 20 &";
+        let out = run("sh", &["-c".into(), script.into()], Duration::from_secs(5));
+        assert_eq!(out.as_deref(), Ok("a\u{fffd}b"));
+        assert!(start.elapsed() < Duration::from_secs(5));
     }
 
     #[test]

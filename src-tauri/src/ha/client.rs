@@ -133,6 +133,18 @@ pub struct HaClient {
 /// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`. Credentials are refused:
 /// the token is the only credential, and it must not end up in the settings file. The path
 /// always ends in `/`, so `join` keeps a sub-path such as `/ha`.
+/// Counts what arrives: Content-Length is missing in a chunked answer.
+async fn read_json(mut resp: reqwest::Response, max: usize) -> Result<Value, HaError> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
+        if bytes.len() + chunk.len() > max {
+            return Err(HaError::InvalidResponse("answer too large".into()));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
+}
+
 pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
     let mut url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
     if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
@@ -281,15 +293,7 @@ impl HaClient {
         timeout: Duration,
     ) -> Result<Value, HaError> {
         let get = self.http.get(self.endpoint(path)?).timeout(timeout);
-        let mut resp = get.send().await.map_err(net_err)?;
-        let mut bytes = Vec::new();
-        while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
-            if bytes.len() + chunk.len() > 64 * 1024 {
-                return Err(HaError::InvalidResponse("answer too large".into()));
-            }
-            bytes.extend_from_slice(&chunk);
-        }
-        serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
+        read_json(get.send().await.map_err(net_err)?, 64 * 1024).await
     }
 
     /// GETs a JSON document from HA itself (`path` is relative to the base URL), capped at 2 MiB.
@@ -300,11 +304,7 @@ impl HaClient {
         if status != 200 {
             return Err(HaError::UnexpectedStatus { status });
         }
-        if resp.content_length().unwrap_or(0) > 2 * 1024 * 1024 {
-            return Err(HaError::InvalidResponse("answer too large".into()));
-        }
-        let bytes = resp.bytes().await.map_err(net_err)?;
-        serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
+        read_json(resp, 2 * 1024 * 1024).await
     }
 
     /// POSTs JSON to HA itself and returns the JSON answer.
@@ -319,7 +319,7 @@ impl HaClient {
         if status != 200 {
             return Err(HaError::UnexpectedStatus { status });
         }
-        resp.json().await.map_err(net_err)
+        read_json(resp, 64 * 1024).await
     }
 
     pub async fn webhook(&self, webhook_id: &str, body: &Value) -> Result<Value, HaError> {

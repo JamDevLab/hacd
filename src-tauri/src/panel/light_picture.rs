@@ -38,12 +38,16 @@ pub fn picture(card: &Card, entity: &Entity) -> Option<LightPicture> {
         })
     };
     match card.kind {
-        CardType::Camera if entity.state != "unavailable" => Some(LightPicture {
-            kind: "camera",
-            // Turned in the settings: load it again.
-            key: card.rotate.into(),
-            seconds: card.interval.max(5),
-        }),
+        CardType::Camera if entity.state != "unavailable" => {
+            // Turned or another camera chosen in the settings: load it again.
+            let mut hasher = DefaultHasher::new();
+            (card.rotate, &card.entity).hash(&mut hasher);
+            Some(LightPicture {
+                kind: "camera",
+                key: hasher.finish(),
+                seconds: card.interval.max(5),
+            })
+        }
         CardType::MediaPlayer => of_path("art"),
         // An icon of its own wins, like in the web panel.
         CardType::Person if card.icon.is_empty() => of_path("avatar"),

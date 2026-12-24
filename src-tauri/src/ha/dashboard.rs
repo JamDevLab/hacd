@@ -57,6 +57,19 @@ pub fn resolve(ha_url: &str, dashboard_url: &str) -> Result<Url, DashboardError>
     Ok(url)
 }
 
+/// A full address on Home Assistant follows it to the address in use (`active`); others stay.
+pub fn on_active(url: Url, ha_url: &str, active: &str) -> Url {
+    match (Url::parse(ha_url.trim()), Url::parse(active)) {
+        (Ok(ha), Ok(mut moved)) if ha.origin() == url.origin() => {
+            moved.set_path(url.path());
+            moved.set_query(url.query());
+            moved.set_fragment(url.fragment());
+            moved
+        }
+        _ => url,
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Nav {
     /// Same origin: let the dashboard navigate.
@@ -128,6 +141,17 @@ mod tests {
         ] {
             assert_eq!(nav(u), Nav::Block, "{u}");
         }
+    }
+
+    #[test]
+    fn a_full_address_follows_ha_to_its_second_address() {
+        let moved =
+            |url| on_active(Url::parse(url).unwrap(), HA, "https://ha.example/").to_string();
+        assert_eq!(
+            moved("http://ha.local:8123/pc/0?kiosk#a"),
+            "https://ha.example/pc/0?kiosk#a"
+        );
+        assert_eq!(moved("http://other.local/x"), "http://other.local/x");
     }
 
     #[test]
