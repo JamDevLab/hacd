@@ -152,7 +152,7 @@
     {/if}
   </section>
   {#if popupCard}
-    <CardPopup card={popupCard} entity={shown.find((e) => e.entity_id === popupCard.entity) ?? missing(popupCard.entity)} act={(action, value) => act(popupCard.id, action, value)} onclose={() => (popupId = null)} />
+    <CardPopup card={popupCard} entity={shown.find((e) => e.entity_id === popupCard.entity) ?? missing(popupCard.entity)} entities={shown} act={(action, value) => act(popupCard.id, action, value)} onclose={() => (popupId = null)} />
   {/if}
 </main>
 

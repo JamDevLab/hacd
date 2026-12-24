@@ -35,6 +35,8 @@ pub enum DetailRow {
         duration: f64,
         since: Option<f64>,
     },
+    /// Display only.
+    Info { label: &'static str, value: String },
     Choice {
         label: &'static str,
         options: Vec<DetailOption>,
@@ -49,6 +51,9 @@ pub struct DetailOption {
     /// Shown in place of the label when set.
     pub icon: &'static str,
     pub on: bool,
+    /// Question after the first click; only the second one sends the action. Empty = none.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub confirm: &'static str,
 }
 
 const COLOR_MODES: [&str; 5] = ["hs", "xy", "rgb", "rgbw", "rgbww"];
@@ -99,6 +104,7 @@ pub fn detail(card: &Card, entity: &Entity, on: bool, de: bool) -> Vec<DetailRow
                         label: b.label.into(),
                         icon: b.icon,
                         on: false,
+                        confirm: "",
                     })
                     .collect(),
             });
@@ -117,6 +123,7 @@ pub fn detail(card: &Card, entity: &Entity, on: bool, de: bool) -> Vec<DetailRow
                             label: format!("{p} %"),
                             icon: "",
                             on: now == Some(f64::from(*p)),
+                            confirm: "",
                         })
                         .collect(),
                 });
@@ -178,6 +185,7 @@ fn climate(entity: &Entity, target: Option<DetailRow>, de: bool, rows: &mut Vec<
                 },
                 icon: "",
                 on: current == Some(name),
+                confirm: "",
             })
             .collect();
         if !options.is_empty() {
@@ -195,6 +203,7 @@ impl DetailRow {
             Self::Color { value, .. } => vec![("color", Some(json!(value)))],
             Self::Seek { position, .. } => vec![("seek", Some(json!(position)))],
             Self::Range { value, .. } => vec![("range", Some(json!(value)))],
+            Self::Info { .. } => Vec::new(),
             Self::Choice { options, .. } => options
                 .iter()
                 .map(|o| (o.action, Some(o.value.clone())))

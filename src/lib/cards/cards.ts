@@ -25,7 +25,7 @@ const KINDS: Record<string, CardType[]> = {
   humidifier: ["humidifier", "entity"],
   alarm_control_panel: ["alarm", "entity"],
   weather: ["weather", "entity"],
-  sensor: ["sensor", "entity"],
+  sensor: ["sensor", "printer", "entity"],
   input_number: ["sensor", "entity"],
   scene: ["button", "entity"],
   script: ["button", "entity"],
@@ -42,7 +42,7 @@ export const kindsFor = (domain: string): CardType[] => [...(KINDS[domain] ?? ["
 export const sizeOptions = (_type: CardType, columns: number) =>
   ["1x1", "2x1", "2x2", "3x1", "3x2"].filter((s) => Number(s[0]) <= columns);
 
-export const cardName = (card: Card, entity: Entity) => card.label || (card.type === "assist" ? "Assist" : card.type === "command" ? card.command || t.cardTypes.command : entity.name);
+export const cardName = (card: Card, entity: Entity) => card.label || (card.type === "assist" ? "Assist" : card.type === "command" ? card.command || t.cardTypes.command : card.type === "printer" ? t.cardTypes.printer : entity.name);
 
 /** Card colours (key stored on the card, checked by Rust). `fg` is the text colour on top of `bg`. */
 export const cardColors: Record<string, { bg: string; fg: string }> = {

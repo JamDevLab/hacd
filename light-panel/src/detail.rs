@@ -16,6 +16,8 @@ pub struct Detail {
     pub card: String,
     /// Per action: the chosen value, shown until the card changes or `HOLD` is over.
     pending: HashMap<String, (Value, Instant)>,
+    /// Action whose first of two clicks happened, and when.
+    asking: Option<(String, Instant)>,
 }
 
 /// What the user did with a row; only `send` goes to the app.
@@ -30,11 +32,13 @@ impl Detail {
         Self {
             card,
             pending: HashMap::new(),
+            asking: None,
         }
     }
 
     pub fn card_changed(&mut self) {
         self.pending.clear();
+        self.asking = None;
     }
 
     fn known(&self, action: &str) -> Option<&Value> {
@@ -49,14 +53,38 @@ impl Detail {
             let done = ui.push_id(i, |ui| self.row(ui, row, p)).inner;
             change = done.or(change);
         }
+        let change = change?;
+        if self.asks(card, &change.action) {
+            return None;
+        }
         let Change {
             action,
             value,
             send,
-        } = change?;
+        } = change;
         self.pending
             .insert(action.clone(), (value.clone(), Instant::now()));
         send.then_some((action, value))
+    }
+
+    /// True for the first click on an action with a question.
+    fn asks(&mut self, card: &Card, action: &str) -> bool {
+        let options = card.detail.iter().flat_map(|r| match r {
+            DetailRow::Choice { options, .. } => &options[..],
+            _ => &[],
+        });
+        let question = options.filter(|o| o.action == action);
+        if question.clone().all(|o| o.confirm.is_empty()) || self.asked(action) {
+            self.asking = None;
+            return false;
+        }
+        self.asking = Some((action.into(), Instant::now()));
+        true
+    }
+
+    fn asked(&self, action: &str) -> bool {
+        let asking = self.asking.as_ref();
+        asking.is_some_and(|(a, at)| a == action && at.elapsed() < HOLD)
     }
 
     fn row(&self, ui: &mut egui::Ui, row: &DetailRow, p: &Palette) -> Option<Change> {
@@ -133,6 +161,10 @@ impl Detail {
                 let input = strip(ui, p, |ui| tile::slider(ui, &control, value));
                 change(input, |v| json!(v))
             }
+            DetailRow::Info { label, value } => {
+                caption(ui, label, Some(value), p);
+                None
+            }
             DetailRow::Choice { label, options } => {
                 if !label.is_empty() {
                     caption(ui, label, None, p);
@@ -164,7 +196,12 @@ impl Detail {
                 };
                 let face = match o.glyph {
                     Some(glyph) => RichText::new(glyph).font(fonts::icon(18.0)),
-                    None => RichText::new(&o.label).size(13.0),
+                    None => RichText::new(if self.asked(&o.action) {
+                        &o.confirm
+                    } else {
+                        &o.label
+                    })
+                    .size(13.0),
                 };
                 let button = egui::Button::new(face.color(text))
                     .fill(fill)
@@ -217,9 +254,9 @@ pub fn title(ui: &mut egui::Ui, card: &Card, back: &str, p: &Palette) -> bool {
 }
 
 /// A cover stays small, so the controls are in view.
-pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle) {
+pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle, height: f32) {
     let size = picture.resolution_vec2();
-    let scale = (ui.available_width() / size.x).min(150.0 / size.y);
+    let scale = (ui.available_width() / size.x).min(height / size.y);
     let (row, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), size.y * scale), Sense::hover());
     let place = egui::Rect::from_center_size(row.center(), size * scale);
@@ -381,5 +418,20 @@ mod tests {
         assert_eq!(d.pair("color", [0.0, 100.0]), [10.0, 50.0]);
         d.card_changed();
         assert_eq!(d.pair("color", [0.0, 100.0]), [0.0, 100.0]);
+    }
+
+    #[test]
+    fn an_action_with_a_question_needs_two_clicks() {
+        let card = json!({"id": "c1", "title": "P", "detail": [{"kind": "choice", "label": "", "options": [
+            {"action": "pause", "value": null, "label": "Pause", "on": false},
+            {"action": "cancel", "value": null, "label": "Cancel", "on": false, "confirm": "Sure?"}]}]});
+        let card: Card = serde_json::from_value(card).unwrap();
+        let mut d = Detail::new("c1".into());
+        assert!(d.asks(&card, "cancel") && !d.asks(&card, "cancel"));
+        assert!(d.asks(&card, "cancel") && !d.asks(&card, "pause"));
+        assert!(
+            d.asks(&card, "cancel"),
+            "another click takes the question back"
+        );
     }
 }

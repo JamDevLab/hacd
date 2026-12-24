@@ -53,7 +53,7 @@ export type PageId = "overview" | "notifications" | "sensors" | "commands" | "ho
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.
 export type Entity = { entity_id: string; domain: string; name: string; state: string; icon?: string | null; attrs: Record<string, unknown>; updated?: number | null };
 // Mirrors `Card` and `PanelLayout` (src-tauri/src/panel/); Rust validates everything on save.
-export type CardType = "entity" | "button" | "switch" | "person" | "light" | "cover" | "climate" | "custom" | "camera" | "lock" | "vacuum" | "humidifier" | "alarm" | "weather" | "media_player" | "sensor" | "spacer" | "assist" | "command";
+export type CardType = "entity" | "button" | "switch" | "person" | "light" | "cover" | "climate" | "custom" | "camera" | "lock" | "vacuum" | "humidifier" | "alarm" | "weather" | "media_player" | "sensor" | "spacer" | "assist" | "command" | "printer";
 export type Card = {
   id: string;
   type: CardType;
@@ -76,6 +76,8 @@ export type Card = {
   hours?: number;
   detail?: boolean;
   presets?: number[];
+  /** Printer: its other entities by role. */
+  parts?: Record<string, string>;
   color?: string;
 };
 export type PanelLayout = { columns: number; cards: Card[] };

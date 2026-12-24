@@ -10,7 +10,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct LightPicture {
-    /// "camera", "art" or "avatar".
+    /// "camera", "webcam", "thumbnail", "art" or "avatar".
     pub kind: &'static str,
     /// Changes with the picture. A hash, because HA's picture paths contain an access token.
     pub key: u64,

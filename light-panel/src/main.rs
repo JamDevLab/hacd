@@ -234,7 +234,7 @@ impl Panel {
             self.detail = None;
             return false;
         };
-        self.contents.want(card, card.is_camera());
+        self.contents.want(card, card.is_live());
         let picture = self.contents.picture(&card.id);
         if card.is_camera() {
             if camera::show(ui, card, &self.state, picture, &mut self.window, p) {
@@ -254,7 +254,7 @@ impl Panel {
         } else {
             let shown = egui::ScrollArea::vertical().show(ui, |ui| {
                 if let Some(picture) = picture {
-                    detail::picture(ui, picture);
+                    detail::picture(ui, picture, if card.popup { 220.0 } else { 150.0 });
                 }
                 detail.show(ui, card, p)
             });

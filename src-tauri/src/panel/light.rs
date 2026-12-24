@@ -4,7 +4,7 @@ use super::labels::state_label;
 use super::light_controls::{buttons, control, tap};
 use super::light_detail::{DetailRow, detail};
 use super::light_picture::{LightPicture, LightPosition, picture, position};
-use super::{Card, CardType, PanelLayout};
+use super::{Card, CardType, PanelLayout, printer};
 use crate::ha::entities::Entity;
 use serde::Serialize;
 
@@ -52,6 +52,10 @@ pub struct LightCard {
     pub hint: &'static str,
     /// Small text in the upper right corner.
     pub corner: String,
+    /// A click opens the detail view.
+    pub popup: bool,
+    /// 0 to 1, drawn as a bar.
+    pub progress: Option<f64>,
     /// Part of a cropped picture, 0 (top or left) to 1.
     pub crop: f32,
 }
@@ -102,7 +106,10 @@ fn is_on(card: &Card, state: &str) -> bool {
     match card.kind {
         CardType::Climate => !["off", "unavailable", "unknown"].contains(&state),
         CardType::Alarm => state.starts_with("armed"),
-        _ => ["on", "open", "unlocked", "home", "playing", "cleaning"].contains(&state),
+        _ => [
+            "on", "open", "unlocked", "home", "playing", "cleaning", "printing",
+        ]
+        .contains(&state),
     }
 }
 
@@ -190,21 +197,26 @@ fn color(card: &Card, entity: Option<&Entity>) -> String {
 
 fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
     let entity = entities.iter().find(|e| e.entity_id == card.entity);
+    let own_name = match card.kind {
+        CardType::Assist => Some("Assist"),
+        CardType::Command => Some(card.command.as_str()),
+        CardType::Printer if de => Some("3D-Drucker"),
+        CardType::Printer => Some("3D printer"),
+        _ => None,
+    };
     let local = matches!(card.kind, CardType::Assist | CardType::Command);
-    let title = if card.label.is_empty() && local {
-        if card.kind == CardType::Assist {
-            "Assist"
-        } else {
-            card.command.as_str()
-        }
-    } else if card.label.is_empty() {
-        entity.map_or(card.entity.as_str(), |e| e.name.as_str())
+    let title = if card.label.is_empty() {
+        own_name
+            .or(entity.map(|e| e.name.as_str()))
+            .unwrap_or(&card.entity)
     } else {
         card.label.as_str()
     };
     let missing = if local { "" } else { "unavailable" };
     let raw = entity.map_or(missing, |e| e.state.as_str());
     let on = is_on(card, raw);
+    let is_printer = card.kind == CardType::Printer;
+    let trouble = printer::trouble(card, entities).is_some_and(|t| t != "startup");
     let control = entity.and_then(|e| control(card, e, on));
     let (tap, confirm) = tap(card, raw, de).unzip();
     let map = entity.and_then(|e| position(card, e));
@@ -212,9 +224,13 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
     LightCard {
         id: card.id.clone(),
         title: title.into(),
-        state: entity.map_or_else(|| state_label(raw, de), |e| state_text(card, e, on, de)),
+        state: match entity {
+            Some(e) if is_printer => printer::state_text(card, e, entities, de),
+            Some(e) => state_text(card, e, on, de),
+            None => state_label(raw, de),
+        },
         on,
-        warn: ["triggered", "jammed"].contains(&raw),
+        warn: ["triggered", "jammed"].contains(&raw) || trouble,
         spacer: card.kind == CardType::Spacer,
         w: card.w,
         h: card.h,
@@ -223,9 +239,25 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
         tap,
         confirm: confirm.flatten(),
         buttons: buttons(card, raw, control.is_some(), de),
-        detail: entity.map_or_else(Vec::new, |e| detail(card, e, on, de)),
-        short: entity.map_or_else(String::new, |e| short(card, e, control.is_some(), de)),
-        picture: entity.and_then(|e| picture(card, e)),
+        detail: match entity {
+            Some(e) if is_printer => printer::rows(card, e, entities, de),
+            Some(e) => detail(card, e, on, de),
+            None => Vec::new(),
+        },
+        short: match entity {
+            Some(e) if is_printer => printer::short(card, e, entities),
+            Some(e) => short(card, e, control.is_some(), de),
+            None => String::new(),
+        },
+        picture: if is_printer {
+            printer::picture(card, entities)
+        } else {
+            entity.and_then(|e| picture(card, e))
+        },
+        popup: is_printer,
+        progress: entity
+            .filter(|_| is_printer)
+            .and_then(|e| printer::progress(card, e, entities)),
         graph: card.kind == CardType::Sensor && entity.is_some(),
         unit: entity
             .filter(|_| card.kind == CardType::Sensor)

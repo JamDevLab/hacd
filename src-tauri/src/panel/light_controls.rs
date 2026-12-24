@@ -34,7 +34,7 @@ pub fn tap(card: &Card, state: &str, de: bool) -> Option<(&'static str, Option<&
         Lock => "lock",
         Vacuum if state == "cleaning" => "pause",
         Vacuum => "start",
-        Person | Camera | Alarm | Weather | Sensor | Spacer => return None,
+        Person | Camera | Alarm | Weather | Sensor | Printer | Spacer => return None,
     };
     Some((action, None))
 }
@@ -132,6 +132,9 @@ pub fn all_buttons(card: &Card, state: &str, de: bool) -> Vec<LightButton> {
                 button("next", "skip-next", "Next", "Weiter"),
             ]
         }
+        // One row is too low for them; the detail view has them all.
+        CardType::Printer if card.h == 1 => Vec::new(),
+        CardType::Printer => super::printer::buttons(card, state, de),
         CardType::Vacuum => vec![
             button("start", "play", "Start", "Starten"),
             button("stop", "stop", "Stop", "Stopp"),

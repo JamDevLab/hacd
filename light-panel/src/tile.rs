@@ -2,7 +2,7 @@
 
 use crate::content::{self, Contents};
 use crate::fonts;
-use crate::protocol::{Card, Control};
+use crate::protocol::{Card, Control, DetailRow};
 use crate::theme::{Palette, card_colors};
 use eframe::egui::{self, Align2, Color32, FontId, Rect, Stroke, StrokeKind, pos2, vec2};
 
@@ -84,18 +84,21 @@ pub fn draw(
     if let Some(picture) = picture.filter(|_| !cramped) {
         // Beside the text it may use the empty part above the strips.
         let free = rect.height() - PAD - 6.0 - strips as f32 * (STRIP + 2.0);
-        let side = if beside { free.clamp(30.0, 80.0) } else { 24.0 };
+        let most = if card.popup { 120.0 } else { 80.0 };
+        let side = if beside { free.clamp(30.0, most) } else { 24.0 };
+        // A webcam picture is wide.
+        let width = if card.popup { side * 1.5 } else { side };
         let round = card.picture.as_ref().is_some_and(|p| p.kind == "avatar");
         let radius = if round { side / 2.0 } else { 5.0 };
         content::cover(
             ui,
-            Rect::from_min_size(at, vec2(side, side)),
+            Rect::from_min_size(at, vec2(width, side)),
             picture,
             radius,
             0.5,
         );
         at += if beside {
-            vec2(side + 9.0, 0.0)
+            vec2(width + 9.0, 0.0)
         } else {
             vec2(0.0, side + 1.0)
         };
@@ -161,6 +164,17 @@ pub fn draw(
         FontId::proportional(12.0),
         muted,
     ) || cut;
+    // A high printer tile has room for some of its details; the file name is too long for it.
+    if card.popup && card.h > 1 && card.w > 2 {
+        let infos = card.detail.iter().filter_map(|row| match row {
+            DetailRow::Info { label, value } => Some(format!("{label}: {value}")),
+            _ => None,
+        });
+        for (i, info) in infos.skip(1).take(4).enumerate() {
+            let at = at + vec2(0.0, 40.0 + 16.0 * i as f32);
+            line(ui, at, room, &info, FontId::proportional(12.0), muted);
+        }
+    }
     let full = if card.short.is_empty() {
         &state
     } else {
@@ -187,6 +201,14 @@ pub fn draw(
         let area = Rect::from_min_max(min, rect.max - vec2(PAD, 6.0));
         content::graph(ui, area, points, p);
     }
+    if let Some(part) = card.progress {
+        let min = pos2(rect.min.x + PAD, rect.max.y - 5.0);
+        let bar = Rect::from_min_size(min, vec2(rect.width() - 2.0 * PAD, 3.0));
+        let done = Rect::from_min_size(min, vec2(bar.width() * part.clamp(0.0, 1.0), 3.0));
+        ui.painter()
+            .rect_filled(bar, 1.5, fill.lerp_to_gamma(text, 0.2));
+        ui.painter().rect_filled(done, 1.5, text);
+    }
     if !card.detail.is_empty() {
         let min = pos2(rect.max.x - CORNER - 2.0, rect.min.y + 2.0);
         let cell = Rect::from_min_size(min, vec2(CORNER, CORNER));
@@ -203,8 +225,9 @@ pub fn draw(
             input = Some(Input::Detail);
         }
     }
+    let lift = if card.progress.is_some() { 11.0 } else { 5.0 };
     let strip = |from_bottom: usize| {
-        let bottom = rect.max.y - 5.0 - from_bottom as f32 * (STRIP + 2.0);
+        let bottom = rect.max.y - lift - from_bottom as f32 * (STRIP + 2.0);
         Rect::from_min_max(
             pos2(rect.min.x + PAD, bottom - STRIP),
             pos2(rect.max.x - PAD, bottom),

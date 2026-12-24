@@ -127,17 +127,19 @@
     <label class="check"><input type="checkbox" checked={!!c.distance} onchange={(ev) => onpatch({ distance: ev.currentTarget.checked })} />{t.personDistance}</label>
   {:else if c.type === "sensor"}
     <label>{t.sensorHours}<input type="number" min="1" max="168" value={c.hours} onchange={(ev) => onpatch({ hours: ev.currentTarget.valueAsNumber || 24 })} /></label>
-  {:else if c.type === "camera"}
+  {:else if c.type === "camera" || c.type === "printer"}
     <label>{t.cameraInterval}<input type="number" min="5" max="300" value={c.interval} onchange={(ev) => onpatch({ interval: ev.currentTarget.valueAsNumber || 10 })} /></label>
     <label>{t.cameraRotate}
       <select value={c.rotate ?? 0} onchange={(ev) => onpatch({ rotate: Number(ev.currentTarget.value) })}>
         {#each [0, 90, 180, 270] as deg}<option value={deg}>{t.cameraRotations[deg]}</option>{/each}
       </select>
     </label>
+    {#if c.type === "camera"}
     <label>{t.cameraCrop}
       <input type="range" min="-50" max="50" value={c.crop ?? 0} oninput={(ev) => onpatch({ crop: ev.currentTarget.valueAsNumber })} />
       <span class="ends"><span>{t.cameraCropStart}</span><span>{t.cameraCropEnd}</span></span>
     </label>
+    {/if}
   {/if}
 </section>
 

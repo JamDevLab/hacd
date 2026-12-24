@@ -205,6 +205,11 @@ pub fn request(card: &Card, action: &str, value: Option<&Value>) -> Result<Servi
                 json!({ "seek_position": s }),
             )
         }
+        (Printer, "pause" | "resume" | "cancel") => {
+            let part = card.parts.get(action);
+            let part = part.ok_or("the printer has no button for this")?;
+            ServiceRequest::new("button", "press", part, Map::new())
+        }
         (Custom, "run") => card.custom_request(),
         _ => Err(format!("{:?} cards have no action \"{action}\"", card.kind)),
     }

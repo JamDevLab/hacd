@@ -58,7 +58,7 @@ impl Contents {
         let (fetch, key, every) = match &card.picture {
             Some(p) => {
                 let fetch = match p.kind.as_str() {
-                    "camera" => Fetch::Camera(id),
+                    "camera" | "webcam" | "thumbnail" => Fetch::Camera(id),
                     "art" => Fetch::Art(id),
                     "avatar" => Fetch::Avatar(id),
                     _ => return,

@@ -12,6 +12,7 @@ pub mod geo;
 pub mod history;
 pub mod link;
 pub mod oauth;
+pub mod printer;
 pub mod push;
 pub mod registration;
 pub mod services;

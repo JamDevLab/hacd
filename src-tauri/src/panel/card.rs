@@ -2,6 +2,7 @@
 
 use super::panel_domain;
 use crate::ha::entities::{domain, is_entity_id};
+use crate::ha::printer::{Parts, role_domain};
 use crate::ha::services::ServiceRequest;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -25,6 +26,8 @@ pub enum CardType {
     Weather,
     MediaPlayer,
     Sensor,
+    /// 3D printer of the Moonraker integration; `entity` is its print state.
+    Printer,
     /// Empty cell, no entity.
     Spacer,
     /// Opens the Assist box, no entity.
@@ -82,6 +85,9 @@ pub struct Card {
     /// Cover: quick positions in percent; empty = the UI's default 20/50/100.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub presets: Vec<u8>,
+    /// Printer: its other entities by role (`ha::printer`).
+    #[serde(default, skip_serializing_if = "Parts::is_empty")]
+    pub parts: Parts,
 }
 
 fn one() -> u8 {
@@ -134,6 +140,7 @@ impl Card {
             hours: 0,
             detail: false,
             presets: Vec::new(),
+            parts: Parts::new(),
             color: String::new(),
         }
     }
@@ -143,12 +150,12 @@ impl Card {
         (self.w, self.h) = match self.kind {
             CardType::Light | CardType::Cover | CardType::Switch => (2, 1),
             CardType::Climate => (2, 2),
-            CardType::Camera => (3, 2),
+            CardType::Camera | CardType::Printer => (3, 2),
             CardType::MediaPlayer | CardType::Weather | CardType::Sensor => (2, 1),
             _ => (1, 1),
         };
         match self.kind {
-            CardType::Camera => self.interval = 10,
+            CardType::Camera | CardType::Printer => self.interval = 10,
             CardType::Sensor => self.hours = 24,
             CardType::Custom => self.service = "homeassistant.toggle".into(),
             _ => {}
@@ -172,6 +179,7 @@ impl Card {
             CardType::Alarm => d == "alarm_control_panel",
             CardType::Weather => d == "weather",
             CardType::MediaPlayer => d == "media_player",
+            CardType::Printer => d == "sensor",
             CardType::Sensor => d == "sensor" || d == "input_number",
             CardType::Custom => true,
             CardType::Spacer | CardType::Assist | CardType::Command => d.is_empty(),
@@ -234,12 +242,20 @@ impl Card {
         if !(-50..=50).contains(&self.crop) {
             return Err("Picture section must be -50 to 50.".into());
         }
+        let fits = |(role, id): (&String, &String)| {
+            is_entity_id(id) && role_domain(role) == Some(domain(id))
+        };
+        if !self.parts.iter().all(fits) {
+            return Err("Unknown part of a printer.".into());
+        }
         match self.kind {
-            CardType::Camera if !CAMERA_INTERVAL.contains(&self.interval) => Err(format!(
-                "Camera interval must be {} to {} seconds.",
-                CAMERA_INTERVAL.start(),
-                CAMERA_INTERVAL.end()
-            )),
+            CardType::Camera | CardType::Printer if !CAMERA_INTERVAL.contains(&self.interval) => {
+                Err(format!(
+                    "Camera interval must be {} to {} seconds.",
+                    CAMERA_INTERVAL.start(),
+                    CAMERA_INTERVAL.end()
+                ))
+            }
             CardType::Sensor if !HISTORY_HOURS.contains(&self.hours) => Err(format!(
                 "History must be {} to {} hours.",
                 HISTORY_HOURS.start(),

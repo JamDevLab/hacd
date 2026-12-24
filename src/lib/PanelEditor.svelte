@@ -31,7 +31,7 @@
     try {
       return await invoke<Card>("new_panel_card", { entityId, kind, taken });
     } catch (e) {
-      error = String(e);
+      error = e === "no_printer" ? t.printerNotFound : String(e);
       return null;
     }
   }
@@ -74,6 +74,7 @@
 
   function setEntity(i: number, entityId: string) {
     const card = draft.cards[i];
+    if (card.type === "printer") return swap(i, entityId, "printer"); // looks up the parts of the other printer
     if (!kindsFor(domainOf(entityId)).includes(card.type)) return swap(i, entityId);
     snap();
     card.entity = entityId;
@@ -232,6 +233,7 @@
         <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
         <button type="button" class="secondary" onclick={() => add("", "command")}>{t.addCommand}</button>
         <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+        <button type="button" class="secondary" onclick={() => add("", "printer")}>{t.addPrinter}</button>
       </div>
       {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
     </section>

@@ -28,6 +28,7 @@ pub fn rows(card: &Card, entity: &Entity, de: bool) -> Vec<DetailRow> {
         label: label.into(),
         icon,
         on: false,
+        confirm: "",
     };
     if MEDIA_OFF.contains(&entity.state.as_str()) {
         let on = button("on", "power", tr("Switch on", "Einschalten"));
@@ -84,6 +85,7 @@ pub fn rows(card: &Card, entity: &Entity, de: bool) -> Vec<DetailRow> {
             label: label.into(),
             icon,
             on: muted == (value == 1),
+            confirm: "",
         };
         rows.push(DetailRow::Choice {
             label: "",

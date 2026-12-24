@@ -4,6 +4,7 @@
 use super::util::lock;
 use super::{AppState, map, panel};
 use crate::os::locale::is_german;
+use crate::panel::{Card, printer};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
@@ -26,9 +27,12 @@ pub async fn answer(app: AppHandle, fetch: Fetch) -> Value {
     let answer = match fetch {
         Fetch::Camera(id) => {
             let rotate = {
+                let entities = state.link.entities();
                 let s = lock(&state.settings);
                 let card = s.panel_layout.as_ref().and_then(|l| l.card(&id));
-                card.map_or(0, |c| c.rotate)
+                // The preview of a printed file is never upside down.
+                let turned = |c: &&Card| printer::is_live(c, &entities) != Some(false);
+                card.filter(turned).map_or(0, |c| c.rotate)
             };
             let data = panel::get_camera_image(app.clone(), state, id.clone()).await;
             json!({"picture": {"id": id, "data": data.ok(), "rotate": rotate}})

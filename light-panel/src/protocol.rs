@@ -90,6 +90,12 @@ pub struct Card {
     /// Small text in the upper right corner.
     #[serde(default)]
     pub corner: String,
+    /// A click opens the detail view.
+    #[serde(default)]
+    pub popup: bool,
+    /// 0 to 1, drawn as a bar.
+    #[serde(default)]
+    pub progress: Option<f32>,
     /// Part of a cropped picture, 0 (top or left) to 1.
     #[serde(default = "middle")]
     pub crop: f32,
@@ -100,15 +106,21 @@ impl Card {
         self.picture.as_ref().is_some_and(|p| p.kind == "camera")
     }
 
+    /// Live picture, reloaded every second in the detail view.
+    pub fn is_live(&self) -> bool {
+        let kind = self.picture.as_ref().map(|p| p.kind.as_str());
+        matches!(kind, Some("camera" | "webcam"))
+    }
+
     /// A click opens the big view (map, camera, graph); such cards have no action.
     pub fn opens(&self) -> bool {
-        self.tap.is_none() && (self.map.is_some() || self.graph || self.is_camera())
+        self.tap.is_none() && (self.popup || self.map.is_some() || self.graph || self.is_camera())
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Picture {
-    /// "camera", "art" or "avatar".
+    /// "camera", "webcam", "thumbnail", "art" or "avatar".
     pub kind: String,
     pub key: u64,
     /// Reload time; 0 = only when `key` changes.
@@ -175,6 +187,11 @@ pub enum DetailRow {
         duration: f64,
         since: Option<f64>,
     },
+    /// Display only.
+    Info {
+        label: String,
+        value: String,
+    },
     Choice {
         label: String,
         options: Vec<DetailOption>,
@@ -192,6 +209,9 @@ pub struct DetailOption {
     #[serde(skip)]
     pub glyph: Option<char>,
     pub on: bool,
+    /// Question after the first click; only the second one sends the action.
+    #[serde(default)]
+    pub confirm: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

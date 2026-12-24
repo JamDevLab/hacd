@@ -47,7 +47,12 @@
     "auto": "automatic",
     "heat_cool": "heating/cooling",
     "dry": "drying",
-    "fan_only": "fan only"
+    "fan_only": "fan only",
+    "printing": "printing",
+    "complete": "finished",
+    "cancelled": "cancelled",
+    "startup": "starting",
+    "shutdown": "stopped"
   },
   "de": {
     "home": "zu Hause",
@@ -97,6 +102,11 @@
     "auto": "Automatik",
     "heat_cool": "Heizen/Kühlen",
     "dry": "Entfeuchten",
-    "fan_only": "Nur Lüfter"
+    "fan_only": "Nur Lüfter",
+    "printing": "druckt",
+    "complete": "fertig",
+    "cancelled": "abgebrochen",
+    "startup": "startet",
+    "shutdown": "angehalten"
   }
 }

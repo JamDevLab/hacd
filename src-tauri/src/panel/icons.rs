@@ -66,6 +66,7 @@ fn default(kind: CardType) -> &'static str {
         CardType::Alarm => "shield-home-outline",
         CardType::Weather => "weather-partly-cloudy",
         CardType::Sensor => "chart-line",
+        CardType::Printer => "printer-3d-nozzle",
         CardType::Button => "gesture-tap-button",
         CardType::Spacer => "",
         CardType::Command => "console",

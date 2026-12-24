@@ -5,6 +5,7 @@ use super::notifications::conn_parts;
 use super::util::{lock, require_main};
 use crate::actions::{self, CustomAction};
 use crate::ha::entities::Entity;
+use crate::ha::printer;
 use crate::panel::{self, Card, CardType, PanelLayout};
 use serde_json::Value;
 use tauri::{AppHandle, State, WebviewWindow};
@@ -34,26 +35,43 @@ pub fn set_panel_layout(
 
 /// A card for the editor with the default type and size for this entity.
 #[tauri::command]
-pub fn new_panel_card(
+pub async fn new_panel_card(
+    app: AppHandle,
     entity_id: String,
     kind: Option<CardType>,
     taken: Vec<String>,
 ) -> Result<Card, String> {
-    panel::new_card(&entity_id, kind, &taken)
+    if kind != Some(CardType::Printer) {
+        return panel::new_card(&entity_id, kind, &taken);
+    }
+    let (client, token, _) = conn_parts(&app).ok_or("not connected to Home Assistant")?;
+    let (state, parts) = printer::find(client.base_url(), &token, &entity_id).await?;
+    let mut card = panel::new_card(&state, kind, &taken)?;
+    card.parts = parts;
+    card.check()?;
+    Ok(card)
 }
 
 /// Entities the cards can show. Empty while HA is not connected.
 #[tauri::command]
 pub fn get_panel_entities(state: State<'_, AppState>) -> Vec<Entity> {
-    state
-        .link
-        .entities()
-        .into_iter()
-        .filter(|e| panel::panel_domain(&e.domain))
+    let layout = lock(&state.settings)
+        .panel_layout
+        .clone()
+        .unwrap_or_default();
+    // Targets of a printer are `number` entities, which no card shows on its own.
+    let part = |id: &str| {
+        layout
+            .cards
+            .iter()
+            .any(|c| c.parts.values().any(|p| p == id))
+    };
+    let all = state.link.entities().into_iter();
+    all.filter(|e| panel::panel_domain(&e.domain) || part(&e.entity_id))
         .collect()
 }
 
-/// Latest still of a camera card as a data URL. Same rules as notification images: HA origin
+/// Latest still of a camera or printer card as a data URL. Same rules as notification images: HA origin
 /// only (`fetch_image`), image mime allowlist and size cap; no stream.
 #[tauri::command]
 pub async fn get_camera_image(
@@ -64,9 +82,12 @@ pub async fn get_camera_image(
     let path = {
         let s = lock(&state.settings);
         let card = s.panel_layout.as_ref().and_then(|l| l.card(&card_id));
-        card.filter(|c| c.kind == CardType::Camera)
-            .and_then(|c| panel::camera_path(&c.entity))
-            .ok_or("not a camera card")?
+        card.and_then(|c| match c.kind {
+            CardType::Camera => panel::camera_path(&c.entity),
+            CardType::Printer => panel::printer::picture_path(c, &state.link.entities()),
+            _ => None,
+        })
+        .ok_or("no camera")?
     };
     let (client, token, _) = conn_parts(&app).ok_or("not connected to Home Assistant")?;
     let image = client

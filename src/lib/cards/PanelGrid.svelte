@@ -11,6 +11,7 @@
   import LightCard from "./LightCard.svelte";
   import LockCard from "./LockCard.svelte";
   import MediaCard from "./MediaCard.svelte";
+  import PrinterCard from "./PrinterCard.svelte";
   import SensorCard from "./SensorCard.svelte";
   import VacuumCard from "./VacuumCard.svelte";
   import WeatherCard from "./WeatherCard.svelte";
@@ -76,6 +77,8 @@
         <HumidifierCard {card} {entity} {act} />
       {:else if card.type === "alarm"}
         <AlarmCard {card} {entity} {act} />
+      {:else if card.type === "printer"}
+        <PrinterCard {card} {entity} {entities} {onpopup} />
       {:else if card.type === "sensor"}
         <SensorCard {card} {entity} {onpopup} />
       {:else if card.type === "weather"}

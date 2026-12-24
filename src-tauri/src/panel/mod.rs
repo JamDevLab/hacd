@@ -9,6 +9,7 @@ mod light_controls;
 mod light_detail;
 mod light_media;
 mod light_picture;
+pub mod printer;
 
 pub use actions::request;
 pub use card::{Card, CardType};
