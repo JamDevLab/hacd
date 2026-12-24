@@ -13,7 +13,7 @@
       key: "volume",
       label: t.exampleGroups.volume,
       hint: t.exampleHints.volume,
-      examples: [{ message: "command_volume", data: { level: 30 } }, { message: "command_audio_output", data: { name: "Headphones" } }, { message: "command_audio_input", data: { name: "Headset" } }, { message: "command_app_volume", data: { name: "spotify", level: 30 } }, { message: "command_media_play_pause" }] as Example[],
+      examples: [{ message: "command_volume", data: { level: 30 } }, { message: "command_audio_output", data: { name: "Headphones" } }, { message: "command_audio_input", data: { name: "Headset" } }, { message: "command_app_volume", data: { name: "spotify", level: 30 } }, { message: "command_media_play_pause" }, { message: "command_brightness", data: { level: 60 } }] as Example[],
     },
     { key: "url", label: t.exampleGroups.url, hint: t.exampleHints.url, examples: [{ message: "command_open_url", data: { url: "https://www.home-assistant.io" } }] },
     { key: "custom", label: t.exampleGroups.custom, hint: t.exampleHints.custom, examples: [{ message: "command_run", data: { id } }] },
@@ -21,7 +21,7 @@
   ]);
 
   const groupOf = (m: string) =>
-    /volume|mute|media|audio/.test(m) ? "volume" : m === "command_open_url" ? "url" : m === "command_run" ? "custom" : /sound/.test(m) ? "sound" : "basic";
+    /volume|mute|media|audio|brightness/.test(m) ? "volume" : m === "command_open_url" ? "url" : m === "command_run" ? "custom" : /sound/.test(m) ? "sound" : "basic";
 
   let dialog: HTMLDialogElement;
   let tab = $state("basic");

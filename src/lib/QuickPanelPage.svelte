@@ -26,40 +26,45 @@
       light = i.flyout_light;
     });
   });
+
+  let editing = $state(false);
 </script>
 
 <h1>{t.quickPanel}</h1>
-<section class="card">
-  <label class="check">
-    <input type="checkbox" bind:checked={enabled} onchange={() => invoke("set_flyout_enabled", { on: enabled }).catch((e) => (error = String(e)))} />
-    {t.flyoutEnabled}
-  </label>
-  <small>{t.flyoutEnabledHint}</small>
-  <label class="check">
-    <input
-      type="checkbox"
-      bind:checked={light}
-      disabled={!enabled}
-      onchange={() =>
-        invoke("set_flyout_light", { on: light }).catch((e) => {
-          error = String(e);
-          light = false;
-        })}
-    />
-    {t.flyoutLight}
-  </label>
-  <small>{t.flyoutLightHint}</small>
-  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-</section>
-{#if enabled}
-<PanelCard />
-<PersonMapCard />
-<!-- The light panel always opens at the tray icon. -->
-<PopupStyleCard popup="flyout" canMove={!light}>
-  <label class="check">
-    <input type="checkbox" checked={light ? keepLight : keepWeb} onchange={setKeep} />
-    {t.flyoutKeepLoaded}
-  </label>
-  <small>{light ? t.flyoutLightKeepLoadedHint : t.flyoutKeepLoadedHint}</small>
-</PopupStyleCard>
-{/if}
+<!-- The editor needs the whole width; its preview fits next to the settings. -->
+<div class={editing ? "grid" : "flow"}>
+  {#if enabled}<PanelCard bind:editing />{/if}
+  <section class="card">
+    <label class="check">
+      <input type="checkbox" bind:checked={enabled} onchange={() => invoke("set_flyout_enabled", { on: enabled }).catch((e) => (error = String(e)))} />
+      {t.flyoutEnabled}
+    </label>
+    <small>{t.flyoutEnabledHint}</small>
+    <label class="check">
+      <input
+        type="checkbox"
+        bind:checked={light}
+        disabled={!enabled}
+        onchange={() =>
+          invoke("set_flyout_light", { on: light }).catch((e) => {
+            error = String(e);
+            light = false;
+          })}
+      />
+      {t.flyoutLight}
+    </label>
+    <small>{t.flyoutLightHint}</small>
+    {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+  </section>
+  {#if enabled}
+    <PersonMapCard />
+    <!-- The light panel always opens at the tray icon. -->
+    <PopupStyleCard popup="flyout" canMove={!light}>
+      <label class="check">
+        <input type="checkbox" checked={light ? keepLight : keepWeb} onchange={setKeep} />
+        {t.flyoutKeepLoaded}
+      </label>
+      <small>{light ? t.flyoutLightKeepLoadedHint : t.flyoutKeepLoadedHint}</small>
+    </PopupStyleCard>
+  {/if}
+</div>

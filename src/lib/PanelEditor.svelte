@@ -144,12 +144,13 @@
 
   // The webview does not scroll while dragging, so nudge the page when the pointer nears its top or bottom edge.
   function autoscroll(ev: DragEvent) {
-    const area = document.querySelector("main");
-    if (!area) return;
-    const { top, bottom } = area.getBoundingClientRect();
     const EDGE = 60;
-    if (ev.clientY < top + EDGE) area.scrollBy(0, -20);
-    else if (ev.clientY > bottom - EDGE) area.scrollBy(0, 20);
+    for (const area of [stage?.parentElement, document.querySelector("main")]) {
+      if (!area) continue;
+      const { top, bottom } = area.getBoundingClientRect();
+      if (ev.clientY < top + EDGE) area.scrollBy(0, -20);
+      else if (ev.clientY > bottom - EDGE) area.scrollBy(0, 20);
+    }
   }
 
   async function save() {
@@ -186,66 +187,96 @@
 
 <svelte:window ondragover={autoscroll} onkeydown={key} />
 
-<label class="cols">
-  {t.panelColumns}
-  <select value={draft.columns} onchange={(ev) => { snap(); draft.columns = Number(ev.currentTarget.value); }}>
-    {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
-  </select>
-</label>
-<p class="hint">{t.editHint}</p>
-<div class="stage" bind:this={stage}>
-  <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = selected === id ? "" : id), onmove: reorder }} />
-</div>
-{#if sel}
-  {@const i = draft.cards.indexOf(sel)}
-  <CardDetail
-    card={sel}
-    entity={entityOf(sel)}
-    {entities}
-    columns={draft.columns}
-    index={i}
-    count={draft.cards.length}
-    data={dataText[sel.id] ?? ""}
-    ondata={(text) => (dataText[sel.id] = text)}
-    onpatch={(patch) => Object.assign(sel, patch)}
-    ontype={(type) => swap(i, sel.entity, type)}
-    onentity={(id) => setEntity(i, id)}
-    onsize={(size) => setSize(sel, size)}
-    onmove={(by) => move(i, by)}
-    onduplicate={() => duplicate(i)}
-    onremove={() => remove(i)}
-    onclose={() => (selected = "")}
-  />
-{/if}
-<section class="add" aria-labelledby="add-card">
-  <h3 id="add-card">{t.addCardLabel}</h3>
-  <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
-  <div class="line">
-    <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
-    <button type="button" class="secondary" onclick={() => add("", "command")}>{t.addCommand}</button>
-    <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+<div class="editor">
+  <div class="left">
+    <label class="cols">
+      {t.panelColumns}
+      <select value={draft.columns} onchange={(ev) => { snap(); draft.columns = Number(ev.currentTarget.value); }}>
+        {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
+      </select>
+    </label>
+    <div class="stage" bind:this={stage}>
+      <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = selected === id ? "" : id), onmove: reorder }} />
+    </div>
+    <p class="hint">{t.editHint}</p>
   </div>
-</section>
-{#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
+  <div class="right">
+    {#if sel}
+      {@const i = draft.cards.indexOf(sel)}
+      <CardDetail
+        card={sel}
+        entity={entityOf(sel)}
+        {entities}
+        columns={draft.columns}
+        index={i}
+        count={draft.cards.length}
+        data={dataText[sel.id] ?? ""}
+        ondata={(text) => (dataText[sel.id] = text)}
+        onpatch={(patch) => Object.assign(sel, patch)}
+        ontype={(type) => swap(i, sel.entity, type)}
+        onentity={(id) => setEntity(i, id)}
+        onsize={(size) => setSize(sel, size)}
+        onmove={(by) => move(i, by)}
+        onduplicate={() => duplicate(i)}
+        onremove={() => remove(i)}
+        onclose={() => (selected = "")}
+      />
+    {/if}
+    <section aria-labelledby="add-card">
+      <h3 id="add-card">{t.addCardLabel}</h3>
+      <EntityPicker bind:value={adding} {entities} label={t.addCardLabel} onpick={add} />
+      <div class="line">
+        <button type="button" class="secondary" onclick={() => add("", "assist")}>{t.addAssist}</button>
+        <button type="button" class="secondary" onclick={() => add("", "command")}>{t.addCommand}</button>
+        <button type="button" class="secondary" onclick={() => add("", "spacer")}>{t.addSpacer}</button>
+      </div>
+      {#if entities.length === 0}<p class="hint" role="status">{t.hotkeysNoEntities}</p>{/if}
+    </section>
+  </div>
+</div>
 <div class="actions">
   <button type="button" onclick={save}>{t.save}</button>
   <button type="button" class="secondary" disabled={history.length === 0} onclick={undo}>{t.undo}</button>
   <button type="button" class="secondary" onclick={cancel}>{confirming && guard.dirty ? t.discard : t.cancel}</button>
+  {#if error}
+    <span class="error-text" role="alert">{error}</span>
+  {:else if guard.dirty}
+    <small role="status">{confirming ? t.discardHint : t.unsaved}</small>
+  {/if}
 </div>
-{#if guard.dirty}<p class="hint" role="status">{confirming ? t.discardHint : t.unsaved}</p>{/if}
-{#if error}<p class="error-text" role="alert">{error}</p>{/if}
 
 <style>
+  .editor {
+    display: grid;
+    gap: var(--space-4) var(--space-6);
+  }
+  .left,
+  .right {
+    min-width: 0;
+    max-width: 460px;
+  }
+  /* Preview on the left stays in view while the fields scroll. The same width is in CardDetail. */
+  @media (min-width: 960px) {
+    .editor {
+      grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+      align-items: start;
+    }
+    .left {
+      position: sticky;
+      top: 0;
+      max-height: calc(100vh - 140px);
+      overflow-y: auto;
+    }
+    .right {
+      max-width: 620px;
+    }
+  }
   .cols {
-    margin-bottom: var(--space-2);
     max-width: 120px;
   }
+  /* The padding keeps the selection ring inside the scrolling column. */
   .stage {
-    max-width: 460px;
-    margin-bottom: var(--space-2);
-  }
-  .add {
-    max-width: 460px;
+    padding: var(--space-2) 6px;
   }
   h3 {
     margin: 0 0 var(--space-1);
@@ -258,8 +289,18 @@
     margin-top: var(--space-2);
   }
   .actions {
+    position: sticky;
+    /* Counts from inside the padding of <main>. */
+    bottom: calc(-1 * var(--space-6));
+    z-index: 5;
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-2);
-    margin-top: var(--space-3);
+    margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
   }
 </style>

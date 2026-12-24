@@ -12,7 +12,7 @@
 
   let layout = $state<PanelLayout>({ columns: 3, cards: [] });
   let entities = $state<Entity[]>([]);
-  let editing = $state(false);
+  let { editing = $bindable(false) }: { editing?: boolean } = $props();
   let first = $state("");
 
   function edit(cardId = "") {
@@ -38,7 +38,7 @@
   });
 </script>
 
-<section class="card" aria-labelledby="c-fav">
+<section class="card" class:editing aria-labelledby="c-fav">
   <h2 id="c-fav"><Icon path={mdiViewGridOutline} /> {t.panelCards}</h2>
   {#if editing}
     <PanelEditor {entities} {first} onsaved={saved} oncancel={() => (editing = false)} />
@@ -55,6 +55,9 @@
 </section>
 
 <style>
+  .editing {
+    grid-column: 1 / -1;
+  }
   h2 {
     display: flex;
     align-items: center;

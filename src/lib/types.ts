@@ -44,8 +44,8 @@ export type SensorEntry = { id: string; group: string; enabled: boolean; availab
 // Mirrors `SensorTargets` (app/sensor_config.rs); empty selection = default.
 export type SensorTargets = { mounts: string[]; interfaces: string[]; disk_mount: string; network_interface: string };
 // Mirrors `ExtraSensors` (sensors/extra.rs) and `ExtraConfig` (app/script_sensors.rs).
-export type ExtraSensors = { disks: string[]; interfaces: string[]; processes: string[]; services: string[] };
-export type ExtraConfig = { chosen: ExtraSensors; mounts: string[]; interfaces: string[]; programs: string[]; has_services: boolean };
+export type ExtraSensors = { disks: string[]; interfaces: string[]; processes: string[]; services: string[]; windows: string[]; bluetooth: string[] };
+export type ExtraConfig = { chosen: ExtraSensors; mounts: string[]; interfaces: string[]; programs: string[]; has_services: boolean; has_windows: boolean; bluetooth: string[] };
 export type NotificationEntry = { title: string; message: string; tag: string | null; time: number };
 export type PageId = "overview" | "notifications" | "sensors" | "commands" | "hotkeys" | "connection" | "quickpanel" | "tray" | "dashboard" | "search" | "general" | "info";
 // Mirrors `Entity` (ha/entities.rs); Rust only lists supported domains.
@@ -67,6 +67,10 @@ export type Card = {
   interval?: number;
   /** Camera: 0, 90, 180 or 270 degrees clockwise. */
   rotate?: number;
+  /** Camera: part of a cropped picture, -50 (top or left) to 50. */
+  crop?: number;
+  /** Person: distance to home in the corner. */
+  distance?: boolean;
   hours?: number;
   detail?: boolean;
   presets?: number[];

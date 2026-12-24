@@ -10,7 +10,7 @@
   import type { Entity } from "./types";
 
   // Mirrors `Hotkey` (app/settings.rs). Rust only lists supported domains.
-  type Row = { keys: string; entity_id: string };
+  type Row = { keys: string; entity_id: string; /** Fires an event with this name instead. */ event?: string };
 
   let rows = $state<Row[]>([]);
   let entities = $state<Entity[]>([]);
@@ -149,7 +149,11 @@
       >
         {recording === i ? t.pressNow : row.keys ? pretty(row.keys) : t.pressKeys}
       </button>
-      <EntityPicker bind:value={row.entity_id} {entities} label={`${t.hotkeyEntity} ${i + 1}`} />
+      {#if row.event === undefined}
+        <EntityPicker bind:value={row.entity_id} {entities} label={`${t.hotkeyEntity} ${i + 1}`} />
+      {:else}
+        <input type="text" maxlength="64" bind:value={row.event} aria-label={`${t.hotkeyEvent} ${i + 1}`} placeholder={t.hotkeyEventPlaceholder} autocomplete="off" />
+      {/if}
       <button
         type="button"
         class="secondary"
@@ -164,6 +168,9 @@
   <div class="actions">
     <button type="button" class="secondary add" onclick={() => (rows = [...rows, { keys: "", entity_id: "" }])}>
       <Icon path={mdiPlus} />{t.addHotkey}
+    </button>
+    <button type="button" class="secondary add" onclick={() => (rows = [...rows, { keys: "", entity_id: "", event: "" }])}>
+      <Icon path={mdiPlus} />{t.addHotkeyEvent}
     </button>
     <button type="button" onclick={save}>{t.saveHotkeys}</button>
   </div>
@@ -186,6 +193,7 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-3);
   }

@@ -4,6 +4,7 @@ use super::AppState;
 use super::util::{lock, require_main};
 use crate::os::{
     self,
+    bluetooth::{Bluetooth, SystemBluetooth},
     process::{Processes, SystemProcesses},
 };
 use crate::sensors::extra::ExtraSensors;
@@ -55,6 +56,9 @@ pub struct ExtraConfig {
     interfaces: Vec<String>,
     programs: BTreeSet<String>,
     has_services: bool,
+    has_windows: bool,
+    /// Names of the paired devices.
+    bluetooth: Vec<String>,
 }
 
 #[tauri::command]
@@ -66,6 +70,10 @@ pub async fn get_extra_sensors(state: State<'_, AppState>) -> Result<ExtraConfig
         interfaces: os::network::list_interfaces(),
         programs: SystemProcesses.names(),
         has_services: os::upkeep::HAS_SERVICES,
+        has_windows: os::window::HAS_WINDOW_LIST,
+        bluetooth: SystemBluetooth
+            .devices()
+            .map_or_else(Vec::new, |d| d.into_keys().collect()),
     })
     .await
     .map_err(|e| e.to_string())

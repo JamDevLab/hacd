@@ -22,6 +22,7 @@ fn all_on() -> EnabledCommands {
         audio_output: true,
         audio_input: true,
         app_volume: true,
+        brightness: true,
     }
 }
 
@@ -96,6 +97,7 @@ fn everything_is_disabled_by_default() {
         "command_audio_output",
         "command_audio_input",
         "command_app_volume",
+        "command_brightness",
     ] {
         let data = json!({"level": 5, "url": "https://example.org", "name": "Speakers"});
         assert_eq!(
@@ -449,4 +451,16 @@ fn audio_input_takes_a_device_name() {
         run("command_audio_input", json!({"name": "Headset"})),
         Ok(Action::AudioInput("Headset".into()))
     );
+}
+
+#[test]
+fn brightness_needs_a_level() {
+    let ok = run("command_brightness", json!({"level": 40}));
+    assert_eq!(ok, Ok(Action::Brightness(40)));
+    for bad in [json!({}), json!({"level": 101}), json!({"level": "40"})] {
+        assert!(matches!(
+            run("command_brightness", bad),
+            Err(Rejection::InvalidData(_))
+        ));
+    }
 }

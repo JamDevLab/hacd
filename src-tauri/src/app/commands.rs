@@ -147,13 +147,17 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
             let on = action == Action::KeepAwake;
             return os::awake::set(on).map_err(|e| e.to_string());
         }
-        Action::AudioOutput(_) | Action::AudioInput(_) | Action::AppVolume { .. } => {
+        Action::AudioOutput(_)
+        | Action::AudioInput(_)
+        | Action::AppVolume { .. }
+        | Action::Brightness(_) => {
             return tauri::async_runtime::spawn_blocking(move || match &action {
                 Action::AudioInput(name) => os::audio_devices::set_default(Direction::Input, name),
                 Action::AppVolume { name, level } => os::app_volume::set(name, *level),
                 Action::AudioOutput(name) => {
                     os::audio_devices::set_default(Direction::Output, name)
                 }
+                Action::Brightness(level) => os::brightness::set(*level),
                 _ => Ok(()),
             })
             .await

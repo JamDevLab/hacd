@@ -97,6 +97,8 @@ mod tests {
     use crate::ha::webhook::SensorType;
 
     const NONE: ExtraSensors = ExtraSensors {
+        windows: Vec::new(),
+        bluetooth: Vec::new(),
         disks: vec![],
         interfaces: vec![],
         processes: vec![],

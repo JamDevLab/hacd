@@ -46,12 +46,12 @@
   let changing = $state(false);
   let box = $state<HTMLElement>();
 
-  // The detail sits below the grid and can be out of view.
+  // In a narrow window the detail sits below the grid and can be out of view.
   $effect(() => {
     void c.id;
     search = "";
     changing = false;
-    box?.scrollIntoView({ block: "nearest" });
+    if (matchMedia("(max-width: 959px)").matches) box?.scrollIntoView({ block: "nearest" });
   });
 
   // "20, 50 100" -> [20, 50, 100]; Rust checks count and range on save.
@@ -123,6 +123,8 @@
     {#if c.type === "cover"}
       <label>{t.coverPresets}<input value={(c.presets ?? [20, 50, 100]).join(", ")} placeholder="20, 50, 100" onchange={(ev) => onpatch({ presets: parsePresets(ev.currentTarget.value) })} /></label>
     {/if}
+  {:else if c.type === "person"}
+    <label class="check"><input type="checkbox" checked={!!c.distance} onchange={(ev) => onpatch({ distance: ev.currentTarget.checked })} />{t.personDistance}</label>
   {:else if c.type === "sensor"}
     <label>{t.sensorHours}<input type="number" min="1" max="168" value={c.hours} onchange={(ev) => onpatch({ hours: ev.currentTarget.valueAsNumber || 24 })} /></label>
   {:else if c.type === "camera"}
@@ -132,6 +134,10 @@
         {#each [0, 90, 180, 270] as deg}<option value={deg}>{t.cameraRotations[deg]}</option>{/each}
       </select>
     </label>
+    <label>{t.cameraCrop}
+      <input type="range" min="-50" max="50" value={c.crop ?? 0} oninput={(ev) => onpatch({ crop: ev.currentTarget.valueAsNumber })} />
+      <span class="ends"><span>{t.cameraCropStart}</span><span>{t.cameraCropEnd}</span></span>
+    </label>
   {/if}
 </section>
 
@@ -140,7 +146,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    max-width: 460px;
     box-sizing: border-box;
     margin-bottom: var(--space-3);
     padding: var(--space-3);
@@ -170,6 +175,13 @@
     min-width: 0;
   }
   .detail :is(input, select) {
+    font-weight: 400;
+  }
+  .ends {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: var(--font-sm);
     font-weight: 400;
   }
   .swap {

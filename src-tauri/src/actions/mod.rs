@@ -35,12 +35,13 @@ pub struct EnabledCommands {
     pub audio_output: bool,
     pub audio_input: bool,
     pub app_volume: bool,
+    pub brightness: bool,
 }
 
 impl EnabledCommands {
     /// The `command_*` messages HA may send now, for the integration to build its entities.
     pub fn messages(&self) -> Vec<&'static str> {
-        let groups: [(bool, &[&'static str]); 17] = [
+        let groups: [(bool, &[&'static str]); 18] = [
             (self.lock, &["command_lock"]),
             (self.sleep, &["command_sleep"]),
             (self.shutdown, &["command_shutdown"]),
@@ -75,6 +76,7 @@ impl EnabledCommands {
             (self.audio_output, &["command_audio_output"]),
             (self.audio_input, &["command_audio_input"]),
             (self.app_volume, &["command_app_volume"]),
+            (self.brightness, &["command_brightness"]),
         ];
         groups
             .iter()
@@ -129,6 +131,8 @@ pub enum Action {
         name: String,
         level: u8,
     },
+    /// Every screen that can be dimmed, in percent.
+    Brightness(u8),
     OpenUrl(String),
     Run {
         program: String,
@@ -150,6 +154,7 @@ impl Action {
             Action::Media(_)
                 | Action::SetVolume(_)
                 | Action::AppVolume { .. }
+                | Action::Brightness(_)
                 | Action::Mute
                 | Action::Unmute
                 | Action::PlaySound(_)
@@ -227,6 +232,12 @@ pub fn resolve(
                 name: plain_name(data)?,
                 level: level(data)?,
             })
+        }
+        "command_brightness" => {
+            if !enabled.brightness {
+                return Err(Rejection::Disabled);
+            }
+            Ok(Action::Brightness(level(data)?))
         }
         "command_stop_sound" => on(enabled.sound, Action::StopSound),
         "command_play_sound" => {

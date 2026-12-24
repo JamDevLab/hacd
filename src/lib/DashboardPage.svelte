@@ -52,43 +52,45 @@
 
 <h1>{t.dashboard}</h1>
 
-<section class="card">
-  <form onsubmit={save}>
-    <label class="check">
-      <input type="checkbox" bind:checked={cfg.enabled} />
-      {t.dashboardEnable}
-    </label>
-    <label>
-      {t.dashboardUrl}
-      <input bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
-      <small>{t.dashboardUrlHint}</small>
-      {#if otherHost}<small class="warn" role="status">{t.dashboardOtherHost}</small>{/if}
-    </label>
-    <label class="check">
-      <input type="checkbox" bind:checked={cfg.hide_on_blur} />
-      {t.dashboardHideOnBlur}
-    </label>
-    <label>
-      {t.dashboardSize}
-      <span class="size">
-        <input type="number" min="320" max="4000" bind:value={cfg.width} aria-label={t.width} />×
-        <input type="number" min="240" max="4000" bind:value={cfg.height} aria-label={t.height} />
-      </span>
-    </label>
-    <small>{t.dashboardLoginHint}</small>
-    <div><button type="submit">{t.save}</button></div>
-    {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-    {#if saved}<p role="status">{t.saved}</p>{/if}
-  </form>
-</section>
+<div class="grid">
+  <section class="card">
+    <form onsubmit={save}>
+      <label class="check">
+        <input type="checkbox" bind:checked={cfg.enabled} />
+        {t.dashboardEnable}
+      </label>
+      <label>
+        {t.dashboardUrl}
+        <input bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
+        <small>{t.dashboardUrlHint}</small>
+        {#if otherHost}<small class="warn" role="status">{t.dashboardOtherHost}</small>{/if}
+      </label>
+      <label class="check">
+        <input type="checkbox" bind:checked={cfg.hide_on_blur} />
+        {t.dashboardHideOnBlur}
+      </label>
+      <label>
+        {t.dashboardSize}
+        <span class="size">
+          <input type="number" min="320" max="4000" bind:value={cfg.width} aria-label={t.width} />×
+          <input type="number" min="240" max="4000" bind:value={cfg.height} aria-label={t.height} />
+        </span>
+      </label>
+      <small>{t.dashboardLoginHint}</small>
+      <div><button type="submit">{t.save}</button></div>
+      {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+      {#if saved}<p role="status">{t.saved}</p>{/if}
+    </form>
+  </section>
 
-<PopupStyleCard popup="dashboard" onreset={load}>
-  <label class="check">
-    <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_dashboard_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
-    {t.dashboardKeepLoaded}
-  </label>
-  <small>{t.dashboardKeepLoadedHint}</small>
-</PopupStyleCard>
+  <PopupStyleCard popup="dashboard" onreset={load}>
+    <label class="check">
+      <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_dashboard_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
+      {t.dashboardKeepLoaded}
+    </label>
+    <small>{t.dashboardKeepLoadedHint}</small>
+  </PopupStyleCard>
+</div>
 
 <style>
   .size {

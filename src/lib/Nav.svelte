@@ -90,6 +90,9 @@
     font-weight: 400;
     text-align: left;
   }
+  .item > :global(svg) {
+    flex: none;
+  }
   .item.active {
     background: var(--surface);
     box-shadow: var(--shadow);

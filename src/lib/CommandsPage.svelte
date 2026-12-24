@@ -33,6 +33,7 @@
     { key: "audio_output", label: t.builtins.audioOutput, message: "command_audio_output" },
     { key: "audio_input", label: t.builtins.audioInput, message: "command_audio_input" },
     { key: "app_volume", label: t.builtins.appVolume, message: "command_app_volume" },
+    { key: "brightness", label: t.builtins.brightness, message: "command_brightness" },
     { key: "keep_awake", label: t.builtins.keepAwake, message: "command_keep_awake", more: "_allow_sleep" },
     { key: "open_url", label: t.builtins.openUrl, message: "command_open_url" },
   ];
@@ -97,7 +98,7 @@
 
 <h1>{t.pcCommands}</h1>
 <FilterBox bind:value={query} bind:onlyOn label={t.filterCommands} empty={!shown.length && !customShown} />
-<section class="card" hidden={!shown.length}>
+<section class="card wide" hidden={!shown.length}>
   <p class="hint">
     {t.pcCommandsHintBefore} <code>notify.mobile_app_&lt;device&gt;</code>
     {t.pcCommandsHintAfter}
@@ -117,7 +118,7 @@
 </section>
 
 <!-- Hidden, not removed: unsaved rows must survive a search. -->
-<section class="card" hidden={!customShown && !commandsError}>
+<section class="card wide" hidden={!customShown && !commandsError}>
   <h2>{t.customProgramsTitle}</h2>
   <p class="hint">
     {t.customProgramsHintBefore} <code>command_run</code> {t.customProgramsHintMiddle} <code>data.id</code>.
@@ -154,6 +155,9 @@
 
 <style>
   .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    column-gap: calc(2 * var(--space-6));
     list-style: none;
     margin: 0;
     padding: 0;
@@ -165,9 +169,6 @@
     align-items: center;
     padding: var(--space-2) 0;
     border-top: 1px solid var(--border);
-  }
-  .list li:first-child {
-    border-top: none;
   }
   .list li > :global(button) {
     grid-column: 2;

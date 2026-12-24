@@ -1,5 +1,5 @@
 <script lang="ts">
-  // More drives, more network adapters and "is this program or service running" sensors. Rust validates and saves.
+  // More drives, more network adapters and sensors for programs, services, windows and Bluetooth devices. Rust validates and saves.
   import { invoke } from "@tauri-apps/api/core";
   import { mdiPlaylistPlus } from "@mdi/js";
   import { onMount } from "svelte";
@@ -11,7 +11,7 @@
 
   let { values, active = $bindable(false) }: { values: Map<string, SensorValue>; active: boolean } = $props();
   let config = $state<ExtraConfig | null>(null);
-  let drafts = $state({ processes: "", services: "" });
+  let drafts = $state({ processes: "", services: "", windows: "" });
   let error = $state("");
 
   // An unplugged drive is not in the system list any more but must stay visible to be removable.
@@ -21,18 +21,20 @@
       ? ([
           { key: "disks", label: t.extraDisks, names: all(config.mounts, config.chosen.disks) },
           { key: "interfaces", label: t.extraInterfaces, names: all(config.interfaces, config.chosen.interfaces) },
+          { key: "bluetooth", label: t.extraBluetooth, names: all(config.bluetooth, config.chosen.bluetooth) },
         ] as const)
       : [],
   );
 
-  const PREFIX = { disks: "disk_usage", processes: "process", services: "service" };
+  const PREFIX = { disks: "disk_usage", processes: "process", services: "service", windows: "window", bluetooth: "bluetooth" };
+  type Named = "processes" | "services" | "windows";
   function valueOf(key: keyof ExtraSensors, name: string): string {
     const get = (prefix: string) => sensorText(values.get(`${prefix}_${targetSlug(name)}`));
     return key === "interfaces" ? `↓ ${get("network_received")} · ↑ ${get("network_sent")}` : get(PREFIX[key]);
   }
 
   function count(c: ExtraSensors) {
-    active = c.disks.length + c.interfaces.length + c.processes.length + c.services.length > 0;
+    active = Object.values(c).some((names) => names.length > 0);
   }
 
   async function save(chosen: ExtraSensors) {
@@ -48,12 +50,12 @@
     }
   }
 
-  function toggle(key: "disks" | "interfaces", name: string, on: boolean) {
+  function toggle(key: "disks" | "interfaces" | "bluetooth", name: string, on: boolean) {
     const rest = config!.chosen[key].filter((n) => n !== name);
     return save({ ...config!.chosen, [key]: on ? [...rest, name] : rest });
   }
 
-  async function add(key: "processes" | "services") {
+  async function add(key: Named) {
     const name = drafts[key].trim();
     if (name && (await save({ ...config!.chosen, [key]: [...config!.chosen[key], name] }))) drafts[key] = "";
   }
@@ -69,7 +71,7 @@
   });
 </script>
 
-{#snippet named(key: "processes" | "services", label: string, placeholder: string)}
+{#snippet named(key: Named, label: string, placeholder: string)}
   <fieldset>
     <legend>{label}</legend>
     {#each config!.chosen[key] as name (name)}
@@ -91,7 +93,7 @@
         add(key);
       }}
     >
-      <input type="text" list={key === "processes" ? "running-programs" : undefined} bind:value={drafts[key]} aria-label={label} {placeholder} autocomplete="off" />
+      <input type="text" list={key === "services" ? undefined : "running-programs"} bind:value={drafts[key]} aria-label={label} {placeholder} autocomplete="off" />
       <button type="submit" disabled={!drafts[key].trim()}>{t.extraAdd}</button>
     </form>
   </fieldset>
@@ -101,7 +103,7 @@
   <h3><Icon path={mdiPlaylistPlus} /> {t.extraSensors}</h3>
   <small>{t.extraHint}</small>
   {#if config}
-    {#each kinds as k (k.key)}
+    {#each kinds.filter((k) => k.names.length) as k (k.key)}
       <fieldset>
         <legend>{k.label}</legend>
         {#each k.names as name (name)}
@@ -121,6 +123,7 @@
       </fieldset>
     {/each}
     {@render named("processes", t.extraPrograms, t.extraProgramPlaceholder)}
+    {#if config.has_windows}{@render named("windows", t.extraWindows, t.extraProgramPlaceholder)}{/if}
     {#if config.has_services}{@render named("services", t.extraServices, t.extraServicePlaceholder)}{/if}
     <datalist id="running-programs">
       {#each config.programs as p}<option value={p}></option>{/each}
@@ -150,9 +153,6 @@
     align-items: center;
     gap: var(--space-3);
     margin-top: var(--space-2);
-  }
-  .check {
-    flex-wrap: nowrap;
   }
   span,
   .program input {

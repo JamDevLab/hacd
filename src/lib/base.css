@@ -38,6 +38,42 @@ small,
   padding: var(--space-4);
   margin-bottom: var(--space-4);
 }
+/* Settings pages: text and single controls stay readable, `.wide` and the grids use a large window. */
+main > * {
+  max-width: 1280px;
+}
+main > .card:not(.wide) {
+  max-width: 760px;
+  box-sizing: border-box;
+}
+main > .wide {
+  box-sizing: border-box;
+}
+/* Cards side by side, as many columns as fit. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-4);
+}
+.grid .card {
+  margin-bottom: 0;
+}
+/* The same for many cards of different height: the next one moves up into the gap. */
+.flow {
+  columns: 2 400px;
+  column-gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.flow > .card {
+  break-inside: avoid;
+}
 label {
   display: flex;
   flex-direction: column;
@@ -48,9 +84,17 @@ label.check {
   flex-direction: row;
   align-items: center;
   gap: var(--space-2);
-  flex-wrap: wrap;
   min-height: 32px;
   font-weight: 400;
+}
+label.check input {
+  flex: none;
+}
+label small {
+  font-weight: 400;
+}
+.card > * + label:not(.check) {
+  margin-top: var(--space-3);
 }
 input:not([type="checkbox"]),
 select {

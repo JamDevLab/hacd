@@ -10,6 +10,7 @@
 
   let { card, entity, fit = "cover", seconds }: { card: Card; entity: Entity; fit?: "cover" | "contain"; seconds?: number } = $props();
 
+  const at = $derived(50 + (card.crop ?? 0));
   let src = $state("");
   let failed = $state(false);
   let loading = false;
@@ -35,7 +36,7 @@
 </script>
 
 {#if src && !failed}
-  <img {src} alt={cardName(card, entity)} style:object-fit={fit} />
+  <img {src} alt={cardName(card, entity)} style:object-fit={fit} style:object-position={`${at}% ${at}%`} />
 {:else}
   <small>{t.cameraUnavailable}</small>
 {/if}

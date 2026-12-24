@@ -54,7 +54,7 @@
   </section>
 </div>
 
-<section class="card" aria-labelledby="c-notif">
+<section class="card wide" aria-labelledby="c-notif">
   <h2 id="c-notif"><Icon path={mdiBellOutline} /> {t.recentNotifications}</h2>
   {#if notifications.length === 0}
     <p class="hint">{t.noNotifications}</p>

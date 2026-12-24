@@ -44,51 +44,59 @@
 
 <h1>{t.info}</h1>
 
-<section class="card" aria-label={t.info}>
-  <p>{t.version}: {version}</p>
-  <p>{t.copyright}</p>
-  <p>{t.license}: Apache-2.0</p>
-  <p>
-    {t.project}:
-    <button type="button" class="link" onclick={() => invoke("open_project_page")}>github.com/JamDevLab/hacd</button>
-  </p>
-  <div class="row">
-    <button type="button" class="secondary" onclick={() => invoke("open_log_folder")}>{t.openLog}</button>
-    <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: false })}>{t.reportBug}</button>
-    <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: true })}>{t.requestFeature}</button>
-  </div>
-  <small>{t.issueHint}</small>
-</section>
+<div class="flow">
+  <section class="card" aria-label={t.info}>
+    <p>{t.version}: {version}</p>
+    <p>{t.copyright}</p>
+    <p>{t.license}: Apache-2.0</p>
+    <p>
+      {t.project}:
+      <button type="button" class="link" onclick={() => invoke("open_project_page")}>github.com/JamDevLab/hacd</button>
+    </p>
+    <div class="row">
+      <button type="button" class="secondary" onclick={() => invoke("open_log_folder")}>{t.openLog}</button>
+      <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: false })}>{t.reportBug}</button>
+      <button type="button" class="secondary" onclick={() => invoke("open_issue", { feature: true })}>{t.requestFeature}</button>
+    </div>
+    <small>{t.issueHint}</small>
+  </section>
 
-<section class="card" aria-label={t.checkForUpdates}>
-  <button type="button" onclick={check} disabled={busy}>{busy && !update ? t.checkingUpdates : t.checkForUpdates}</button>
-  {#if update?.kind === "up_to_date"}<p role="status">{t.upToDate}</p>{/if}
-  {#if update?.kind === "no_info"}<p role="status">{t.noUpdateInfo}</p>{/if}
-  {#if update?.kind === "error"}<p class="error-text" role="alert">{t.updateFailed}: {update.message}</p>{/if}
-  {#if update?.kind === "available"}
-    <p role="status">{t.updateAvailable(update.version)}</p>
-    <button type="button" onclick={install} disabled={busy}>{busy ? t.installingUpdate : t.installAndRestart}</button>
-  {/if}
-  {#if installError}<p class="error-text" role="alert">{installError}</p>{/if}
-</section>
+  <section class="card" aria-label={t.checkForUpdates}>
+    <button type="button" onclick={check} disabled={busy}>{busy && !update ? t.checkingUpdates : t.checkForUpdates}</button>
+    {#if update?.kind === "up_to_date"}<p role="status">{t.upToDate}</p>{/if}
+    {#if update?.kind === "no_info"}<p role="status">{t.noUpdateInfo}</p>{/if}
+    {#if update?.kind === "error"}<p class="error-text" role="alert">{t.updateFailed}: {update.message}</p>{/if}
+    {#if update?.kind === "available"}
+      <p role="status">{t.updateAvailable(update.version)}</p>
+      <button type="button" onclick={install} disabled={busy}>{busy ? t.installingUpdate : t.installAndRestart}</button>
+    {/if}
+    {#if installError}<p class="error-text" role="alert">{installError}</p>{/if}
+  </section>
 
-<BackupCard />
+  <BackupCard />
 
-<section class="card" aria-label={t.resetAll}>
-  <p>{t.resetAllHint}</p>
-  {#if confirmReset}
-    <p role="alert">{t.resetAllConfirm}</p>
-    <button type="button" onclick={resetAll}>{t.resetAllYes}</button>
-    <button type="button" class="secondary" onclick={() => (confirmReset = false)}>{t.cancel}</button>
-  {:else}
-    <button type="button" class="secondary" onclick={() => (confirmReset = true)}>{t.resetAll}</button>
-  {/if}
-  {#if resetError}<p class="error-text" role="alert">{resetError}</p>{/if}
-</section>
+  <section class="card" aria-label={t.resetAll}>
+    <p>{t.resetAllHint}</p>
+    {#if confirmReset}
+      <p role="alert">{t.resetAllConfirm}</p>
+      <button type="button" onclick={resetAll}>{t.resetAllYes}</button>
+      <button type="button" class="secondary" onclick={() => (confirmReset = false)}>{t.cancel}</button>
+    {:else}
+      <button type="button" class="secondary" onclick={() => (confirmReset = true)}>{t.resetAll}</button>
+    {/if}
+    {#if resetError}<p class="error-text" role="alert">{resetError}</p>{/if}
+  </section>
+</div>
 
 <style>
   p {
     margin: 0 0 var(--space-1);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
   }
   .link {
     padding: 0;

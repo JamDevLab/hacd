@@ -55,65 +55,67 @@
 
 <h1>{t.notifications}</h1>
 
-<section class="card">
-  <label>
-    {t.notificationStyle}
-    <select bind:value={selected} onchange={save}>
-      <option value="system">{t.notificationStyleSystem}</option>
-      <option value="window">{t.notificationStyleWindow}</option>
-    </select>
-    <small>{t.notificationStyleHint}</small>
-  </label>
-  <label>
-    {t.soundLabel}
-    <select bind:value={kind} onchange={saveSound}>
-      <option value="default">{t.soundDefault}</option>
-      <option value="silent">{t.soundSilent}</option>
-      {#each names as n}<option value={n}>{n}</option>{/each}
-      <option value="file">{t.soundFile}</option>
-    </select>
-  </label>
-  {#if kind !== "default" && kind !== "silent" && kind !== "file"}
-    <div class="row">
-      <button type="button" onclick={testSound}>{t.soundTest}</button>
-      <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
-    </div>
-  {/if}
-  {#if kind === "file"}
-    <div class="row">
-      <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />
-      <button type="button" onclick={testSound} disabled={!/\.(wav|mp3|ogg|flac)$/i.test(path.trim())}>{t.soundTest}</button>
-      <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
-    </div>
-    <small>{t.soundHint}</small>
-  {/if}
-  <label class="check">
-    <input type="checkbox" bind:checked={external} onchange={saveExternal} />
-    {t.allowExternalImages}
-  </label>
-  <small>{t.allowExternalImagesHint}</small>
-  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-</section>
+<div class="grid">
+  <section class="card">
+    <label>
+      {t.notificationStyle}
+      <select bind:value={selected} onchange={save}>
+        <option value="system">{t.notificationStyleSystem}</option>
+        <option value="window">{t.notificationStyleWindow}</option>
+      </select>
+      <small>{t.notificationStyleHint}</small>
+    </label>
+    <label>
+      {t.soundLabel}
+      <select bind:value={kind} onchange={saveSound}>
+        <option value="default">{t.soundDefault}</option>
+        <option value="silent">{t.soundSilent}</option>
+        {#each names as n}<option value={n}>{n}</option>{/each}
+        <option value="file">{t.soundFile}</option>
+      </select>
+    </label>
+    {#if kind !== "default" && kind !== "silent" && kind !== "file"}
+      <div class="row">
+        <button type="button" onclick={testSound}>{t.soundTest}</button>
+        <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
+      </div>
+    {/if}
+    {#if kind === "file"}
+      <div class="row">
+        <input type="text" placeholder={t.soundPath} bind:value={path} onchange={saveSound} />
+        <button type="button" onclick={testSound} disabled={!/\.(wav|mp3|ogg|flac)$/i.test(path.trim())}>{t.soundTest}</button>
+        <button type="button" class="secondary" onclick={stopSound}>{t.soundStop}</button>
+      </div>
+      <small>{t.soundHint}</small>
+    {/if}
+    <label class="check">
+      <input type="checkbox" bind:checked={external} onchange={saveExternal} />
+      {t.allowExternalImages}
+    </label>
+    <small>{t.allowExternalImagesHint}</small>
+    {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+  </section>
 
-<section class="card" aria-labelledby="history">
-  <h2 id="history">{t.history}</h2>
-  <p class="hint">{t.historyHint}</p>
-  {#if notifications.length === 0}
-    <p>{t.noNotifications}</p>
-  {:else}
-    <ul>
-      {#each notifications as n}
-        <li>
-          <div class="head">
-            <strong>{n.title || t.appName}</strong>
-            <small>{#if n.tag}{n.tag} · {/if}<time datetime={new Date(n.time * 1000).toISOString()}>{new Date(n.time * 1000).toLocaleString()}</time></small>
-          </div>
-          <div>{n.message}</div>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-</section>
+  <section class="card" aria-labelledby="history">
+    <h2 id="history">{t.history}</h2>
+    <p class="hint">{t.historyHint}</p>
+    {#if notifications.length === 0}
+      <p>{t.noNotifications}</p>
+    {:else}
+      <ul>
+        {#each notifications as n}
+          <li>
+            <div class="head">
+              <strong>{n.title || t.appName}</strong>
+              <small>{#if n.tag}{n.tag} · {/if}<time datetime={new Date(n.time * 1000).toISOString()}>{new Date(n.time * 1000).toLocaleString()}</time></small>
+            </div>
+            <div>{n.message}</div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
+</div>
 
 <style>
   .row {

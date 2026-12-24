@@ -73,7 +73,14 @@ pub fn show_main(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
-    if let Err(e) = builder(app, MAIN_WINDOW).and_then(|b| b.build().map_err(|e| e.to_string())) {
+    let size = super::main_size::opening(app);
+    let built = builder(app, MAIN_WINDOW).and_then(|b| {
+        b.inner_size(size.width, size.height)
+            .maximized(size.maximized)
+            .build()
+            .map_err(|e| e.to_string())
+    });
+    if let Err(e) = built {
         log::error!("could not open main window: {e}");
     }
 }

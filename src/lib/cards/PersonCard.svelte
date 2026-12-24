@@ -13,6 +13,7 @@
   const name = $derived(cardName(card, entity));
   const num = (v: unknown) => (typeof v === "number" ? v : null);
   const hasPosition = $derived(num(entity.attrs.latitude) !== null && num(entity.attrs.longitude) !== null);
+  const opensMap = $derived(map && hasPosition);
   const meters = $derived(num(entity.attrs.distance_home_m));
   // The person's HA picture replaces the icon, unless the card has an icon of its own.
   const picture = $derived(typeof entity.attrs.entity_picture === "string" ? entity.attrs.entity_picture : "");
@@ -31,9 +32,10 @@
   {#if avatar}<img class="avatar" src={avatar} alt="" draggable="false" />{:else}<Icon path={iconOf(card, domainIcon(entity.domain))} size={24} />{/if}
   <span class="name">{name}</span>
   <small>{stateLabel(entity.state)}</small>
+  {#if card.distance && distance}<small class="far" class:beside={!opensMap}>{distance}</small>{/if}
 {/snippet}
 
-{#if map && hasPosition}
+{#if opensMap}
   <CardShell on={isOn(entity.state)} {name} {tile} onmain={() => onpopup?.(card.id)} />
 {:else}
   <CardShell on={isOn(entity.state)} {name} {tile} {layer} />
@@ -42,7 +44,8 @@
 {#snippet layer()}
   <div class="bar">{stateLabel(entity.state)}</div>
   <div class="body info">
-    <span>{distance ? t.distanceHome(distance) : t.noLocation}</span>
+    <span>{distance ? t.distanceHome(distance) : hasPosition ? "" : t.noLocation}</span>
+    {#if hasPosition}<small>{t.mapOff}</small>{/if}
   </div>
 {/snippet}
 
@@ -52,6 +55,15 @@
     height: 28px;
     border-radius: 50%;
     object-fit: cover;
+  }
+  .far {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+  }
+  /* Leaves room for the corner button. */
+  .far.beside {
+    right: 30px;
   }
   .info {
     font-size: var(--font-sm);

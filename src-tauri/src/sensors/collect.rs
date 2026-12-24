@@ -5,7 +5,10 @@ use super::desktop::{
     active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
     volume_sensors,
 };
-use super::extra::{ExtraSensors, disk_sensors, interface_sensors, process_sensor, service_sensor};
+use super::extra::{
+    ExtraSensors, bluetooth_sensor, disk_sensors, interface_sensors, process_sensor,
+    service_sensor, window_sensor,
+};
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
 use super::network::{local_ip_sensor, rate_sensors, vpn_sensor};
@@ -17,6 +20,7 @@ use super::wifi::wifi_sensors;
 use crate::ha::webhook::Sensor;
 use crate::os::audio::{Audio, SystemAudio};
 use crate::os::battery::{BatteryInfo, SystemBattery};
+use crate::os::bluetooth::{Bluetooth, SystemBluetooth};
 use crate::os::cpu_temp::{CpuTemperature, SysinfoCpuTemp};
 use crate::os::disk::{DiskUsage, SysinfoDisks};
 use crate::os::fullscreen::{Fullscreen, SystemFullscreen};
@@ -52,6 +56,7 @@ pub struct Sources {
     pub media: Box<dyn NowPlaying>,
     pub processes: Box<dyn Processes>,
     pub upkeep: Box<dyn Upkeep>,
+    pub bluetooth: Box<dyn Bluetooth>,
     pub extra: ExtraSensors,
 }
 
@@ -75,6 +80,7 @@ impl Sources {
             media: Box::new(SystemMedia),
             processes: Box::new(SystemProcesses),
             upkeep: Box::new(SystemUpkeep),
+            bluetooth: Box::new(SystemBluetooth),
             extra: ExtraSensors::default(),
         })
     }
@@ -133,6 +139,15 @@ impl Sources {
             }
             for name in &self.extra.services {
                 extras.push(service_sensor(name, self.upkeep.service_running(name)));
+            }
+            if !self.extra.windows.is_empty() {
+                let open = self.window.programs();
+                extras.extend(self.extra.windows.iter().map(|p| window_sensor(p, &open)));
+            }
+            if !self.extra.bluetooth.is_empty() {
+                let devices = self.bluetooth.devices();
+                let chosen = self.extra.bluetooth.iter();
+                extras.extend(chosen.map(|n| bluetooth_sensor(n, devices.as_ref())));
             }
             if wants(&["pending_updates"]) {
                 out.extend(self.upkeep.pending_updates().map(updates_sensor));
@@ -233,6 +248,7 @@ mod tests {
     use crate::os::SystemReading;
     use crate::os::audio::{MockAudio, VolumeReading};
     use crate::os::battery::{BatteryReading, MockBattery};
+    use crate::os::bluetooth::MockBluetooth;
     use crate::os::cpu_temp::MockCpuTemp;
     use crate::os::disk::{DiskReading, MockDisk};
     use crate::os::fullscreen::MockFullscreen;
@@ -311,6 +327,7 @@ mod tests {
                 jobs: Some(0),
                 running_service: "Spooler",
             }),
+            bluetooth: Box::new(MockBluetooth(vec![("Buds", true)])),
             extra: ExtraSensors::default(),
         }
     }
@@ -339,6 +356,8 @@ mod tests {
     fn extra_targets_are_sent_without_a_toggle() {
         let mut s = sources();
         s.extra = ExtraSensors {
+            windows: vec!["app".into()],
+            bluetooth: vec!["Buds".into()],
             disks: vec!["D:\\".into()],
             interfaces: vec!["eth0".into()],
             processes: vec!["Steam".into(), "obs64".into()],
@@ -357,9 +376,13 @@ mod tests {
                 "disk_usage_d",
                 "process_steam",
                 "process_obs64",
-                "service_spooler"
+                "service_spooler",
+                "window_app",
+                "bluetooth_buds"
             ]
         );
+        assert_eq!(v[6].state, serde_json::json!(true));
+        assert_eq!(v[7].state, serde_json::json!(true));
         assert_eq!(v[3].state, serde_json::json!(true));
         assert_eq!(v[4].state, serde_json::json!(false));
         assert!(s.collect(&t, false).is_empty());

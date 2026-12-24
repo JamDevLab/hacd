@@ -135,6 +135,17 @@ pub fn notification_action_body(
     })
 }
 
+/// A pressed event hotkey. `name` is what the user typed in the settings.
+pub fn hotkey_event_body(name: &str, keys: &str, device_id: &str) -> Value {
+    json!({
+        "type": "fire_event",
+        "data": {
+            "event_type": "hacd_hotkey",
+            "event_data": { "name": name, "keys": keys, "device_id": device_id },
+        },
+    })
+}
+
 /// Outcome of a PC command, so automations can react to
 /// `event_type: hacompanion_command_result`. Never contains secrets.
 pub fn command_result_body(

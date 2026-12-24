@@ -34,7 +34,7 @@
   let extraOn = $state(false);
   const shown = $derived(entries.filter((e) => (!onlyOn || e.enabled) && matches(query, t.sensorNames[e.id], e.id, t.sensorGroups[e.group])));
   const locationShown = $derived((!onlyOn || locationOn) && matches(query, t.location, t.locationReport, "device_tracker"));
-  const extraShown = $derived((!onlyOn || extraOn) && matches(query, t.extraSensors, t.extraDisks, t.extraInterfaces, t.extraPrograms));
+  const extraShown = $derived((!onlyOn || extraOn) && matches(query, t.extraSensors, t.extraDisks, t.extraInterfaces, t.extraPrograms, t.extraServices, t.extraWindows, t.extraBluetooth));
   const scriptsShown = $derived((!onlyOn || scriptsOn) && matches(query, t.scriptSensors));
   const advancedShown = $derived(!onlyOn && matches(query, t.advanced, t.sensorInterval, t.sensorIntervalFast));
 
@@ -97,55 +97,61 @@
   label={t.filterSensors}
   empty={entries.length > 0 && !shown.length && !locationShown && !extraShown && !scriptsShown && !advancedShown}
 />
-{#each groups.filter((g) => shown.some((e) => e.group === g.id)) as g (g.id)}
-  <section class="card">
-    <h3><Icon path={g.icon} /> {t.sensorGroups[g.id]}</h3>
-    {#each shown.filter((e) => e.group === g.id) as e (e.id)}
-      <label class="check row">
-        <span>
-          <input
-            type="checkbox"
-            role="switch"
-            bind:checked={e.enabled}
-            disabled={!e.available && !e.enabled}
-            onchange={() => toggle(e)}
-          />
-          {t.sensorNames[e.id]}
-          {#if targets && e.id === "disk_usage"}
-            <select class="inline" aria-label={t.diskSelect} bind:value={targets.disk_mount} onchange={() => pick("disk", targets!.disk_mount)}>
-              <option value="">{t.diskSystem}</option>
-              {#each targets.mounts as m}<option value={m}>{m}</option>{/each}
-            </select>
-          {/if}
-          {#if targets && e.id === "network_sent"}
-            <select class="inline" aria-label={t.netSelect} bind:value={targets.network_interface} onchange={() => pick("network", targets!.network_interface)}>
-              <option value="">{t.netAll}</option>
-              {#each targets.interfaces as n}<option value={n}>{n}</option>{/each}
-            </select>
-          {/if}
-        </span>
-        <small class="value">{e.enabled ? (note(e) || sensorText(values.get(e.id))) : note(e)}</small>
-      </label>
-      {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
-    {/each}
-  </section>
-{/each}
+<div class="flow">
+  {#each groups.filter((g) => shown.some((e) => e.group === g.id)) as g (g.id)}
+    <section class="card">
+      <h3><Icon path={g.icon} /> {t.sensorGroups[g.id]}</h3>
+      {#each shown.filter((e) => e.group === g.id) as e (e.id)}
+        <label class="check row">
+          <span>
+            <input
+              type="checkbox"
+              role="switch"
+              bind:checked={e.enabled}
+              disabled={!e.available && !e.enabled}
+              onchange={() => toggle(e)}
+            />
+            {t.sensorNames[e.id]}
+            {#if targets && e.id === "disk_usage"}
+              <select class="inline" aria-label={t.diskSelect} bind:value={targets.disk_mount} onchange={() => pick("disk", targets!.disk_mount)}>
+                <option value="">{t.diskSystem}</option>
+                {#each targets.mounts as m}<option value={m}>{m}</option>{/each}
+              </select>
+            {/if}
+            {#if targets && e.id === "network_sent"}
+              <select class="inline" aria-label={t.netSelect} bind:value={targets.network_interface} onchange={() => pick("network", targets!.network_interface)}>
+                <option value="">{t.netAll}</option>
+                {#each targets.interfaces as n}<option value={n}>{n}</option>{/each}
+              </select>
+            {/if}
+          </span>
+          <small class="value">{e.enabled ? (note(e) || sensorText(values.get(e.id))) : note(e)}</small>
+        </label>
+        {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
+      {/each}
+    </section>
+  {/each}
+</div>
 <!-- Hidden, not removed: unsaved input must survive a search. -->
-<div hidden={!locationShown}><LocationCard bind:enabled={locationOn} /></div>
-<div hidden={!extraShown}><ExtraSensors {values} bind:active={extraOn} /></div>
-<div hidden={!scriptsShown}><ScriptSensors {values} bind:active={scriptsOn} /></div>
-<details class="card" hidden={!advancedShown}>
-  <summary>{t.advanced}</summary>
-  <label>
-    {t.sensorInterval}
-    <input type="number" min="10" max="3600" bind:value={normal} onchange={saveIntervals} />
-  </label>
-  <label>
-    {t.sensorIntervalFast}
-    <input type="number" min="2" max="60" bind:value={fast} onchange={saveIntervals} />
-  </label>
-  <small>{t.sensorIntervalHint}</small>
-</details>
+<div class="grid">
+  <div hidden={!extraShown}><ExtraSensors {values} bind:active={extraOn} /></div>
+  <div class="stack">
+    <div hidden={!locationShown}><LocationCard bind:enabled={locationOn} /></div>
+    <div hidden={!scriptsShown}><ScriptSensors {values} bind:active={scriptsOn} /></div>
+    <details class="card" hidden={!advancedShown}>
+      <summary>{t.advanced}</summary>
+      <label>
+        {t.sensorInterval}
+        <input type="number" min="10" max="3600" bind:value={normal} onchange={saveIntervals} />
+      </label>
+      <label>
+        {t.sensorIntervalFast}
+        <input type="number" min="2" max="60" bind:value={fast} onchange={saveIntervals} />
+      </label>
+      <small>{t.sensorIntervalHint}</small>
+    </details>
+  </div>
+</div>
 <p class="hint">{t.sensorsPrivacy}</p>
 
 <style>

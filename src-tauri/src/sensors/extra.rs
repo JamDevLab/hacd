@@ -1,4 +1,5 @@
-//! Sensors the user adds by picking a target: more drives, more network interfaces, programs, services.
+//! Sensors the user adds by picking a target: more drives, more network interfaces, programs, services,
+//! windows, Bluetooth devices.
 //! Their `unique_id` contains the target's name, so it stays the same in every session.
 
 use super::network::rate_sensors;
@@ -10,16 +11,18 @@ use crate::os::network::NetRates;
 use crate::os::process::is_running;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 const MAX_PER_KIND: usize = 10;
 const MAX_NAME_CHARS: usize = 100;
-const PREFIXES: [&str; 5] = [
+const PREFIXES: [&str; 7] = [
     "disk_usage_",
     "network_received_",
     "network_sent_",
     "process_",
     "service_",
+    "window_",
+    "bluetooth_",
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -32,6 +35,10 @@ pub struct ExtraSensors {
     pub processes: Vec<String>,
     /// Windows service names (`Spooler`).
     pub services: Vec<String>,
+    /// Programs whose open window counts, not the process.
+    pub windows: Vec<String>,
+    /// Names of paired Bluetooth devices.
+    pub bluetooth: Vec<String>,
 }
 
 /// `D:\` → `d`, `/mnt/data` → `mnt_data`, `/` → `root`. Other letters keep their code point so
@@ -59,6 +66,8 @@ impl ExtraSensors {
             &self.interfaces,
             &self.processes,
             &self.services,
+            &self.windows,
+            &self.bluetooth,
         ] {
             if list.len() > MAX_PER_KIND {
                 return Err(format!(
@@ -91,6 +100,8 @@ impl ExtraSensors {
             .chain(with(PREFIXES[2], &self.interfaces))
             .chain(with(PREFIXES[3], &self.processes))
             .chain(with(PREFIXES[4], &self.services))
+            .chain(with(PREFIXES[5], &self.windows))
+            .chain(with(PREFIXES[6], &self.bluetooth))
     }
 
     /// `id` belongs to this module but the user removed its target.
@@ -164,6 +175,31 @@ pub fn service_sensor(name: &str, running: Option<bool>) -> Sensor {
     or_unavailable(s, running.is_some())
 }
 
+pub fn window_sensor(program: &str, open: &BTreeSet<String>) -> Sensor {
+    Sensor::new(
+        SensorType::BinarySensor,
+        intern(&format!("window_{}", slug(program))),
+        intern(&format!("{program} window")),
+        "mdi:application-outline",
+        json!(is_running(program, open)),
+    )
+    .device_class("opening")
+}
+
+/// Unavailable without Bluetooth and for a device that is no longer paired.
+pub fn bluetooth_sensor(name: &str, devices: Option<&BTreeMap<String, bool>>) -> Sensor {
+    let connected = devices.and_then(|d| d.get(name));
+    let s = Sensor::new(
+        SensorType::BinarySensor,
+        intern(&format!("bluetooth_{}", slug(name))),
+        intern(&format!("Bluetooth {name}")),
+        "mdi:bluetooth",
+        json!(connected.copied().unwrap_or(false)),
+    )
+    .device_class("connectivity");
+    or_unavailable(s, connected.is_some())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +248,19 @@ mod tests {
         let s = service_sensor("Spooler", Some(true));
         assert_eq!((s.unique_id, s.state), ("service_spooler", json!(true)));
         assert_eq!(service_sensor("Spoler", None).state, json!("unavailable"));
+    }
+
+    #[test]
+    fn unpaired_device_is_unavailable_and_an_absent_one_is_off() {
+        let paired = BTreeMap::from([("WH-1000".to_string(), false)]);
+        let s = bluetooth_sensor("WH-1000", Some(&paired));
+        assert_eq!((s.unique_id, s.state), ("bluetooth_wh_1000", json!(false)));
+        for s in [
+            bluetooth_sensor("Mouse", Some(&paired)),
+            bluetooth_sensor("Mouse", None),
+        ] {
+            assert_eq!(s.state, json!("unavailable"));
+        }
     }
 
     #[test]

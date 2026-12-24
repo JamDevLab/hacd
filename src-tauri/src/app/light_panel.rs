@@ -317,7 +317,10 @@ fn current_state(app: &AppHandle) -> String {
     let de = crate::os::locale::is_german();
     let mut light = panel::light::state(&layout, &state.link.entities(), de);
     if !map {
-        light.cards.iter_mut().for_each(|c| c.map = None);
+        for card in light.cards.iter_mut().filter(|c| c.map.is_some()) {
+            card.map = None;
+            card.hint = panel::light::map_off_hint(de);
+        }
     }
     serde_json::to_string(&PanelState {
         status,

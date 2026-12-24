@@ -80,6 +80,17 @@ pub struct Hotkey {
     /// Accelerator in the format of `tauri-plugin-global-shortcut`, e.g. `Pause` or `Ctrl+Alt+KeyL`.
     pub keys: String,
     pub entity_id: String,
+    /// Fires the event `hacd_hotkey` with this name instead of switching `entity_id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event: Option<String>,
+}
+
+/// Inner size of the settings window in logical pixels.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct MainWindow {
+    pub width: f64,
+    pub height: f64,
+    pub maximized: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -210,6 +221,9 @@ pub struct Settings {
     /// Show the setup steps although a connection exists; set by "Reset all settings".
     #[serde(default)]
     pub setup_again: bool,
+    /// Remembered when the settings window closes.
+    #[serde(default)]
+    pub main_window: Option<MainWindow>,
     /// Report home/away to the device_tracker of this PC; see `sensors::home`.
     #[serde(default)]
     pub report_location: bool,
@@ -395,6 +409,7 @@ mod tests {
             hotkeys: vec![Hotkey {
                 keys: "Pause".into(),
                 entity_id: "light.desk".into(),
+                event: None,
             }],
             favorites: vec!["light.desk".into()],
             panel_layout: Some(PanelLayout::from_favorites(&["light.desk".into()])),
@@ -450,6 +465,11 @@ mod tests {
             script_sensors: vec![],
             sensor_fast_interval_secs: 10,
             setup_again: true,
+            main_window: Some(MainWindow {
+                width: 1200.0,
+                height: 800.0,
+                maximized: true,
+            }),
             report_location: true,
             home_wifi: vec!["Home".into()],
         };

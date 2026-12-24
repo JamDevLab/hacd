@@ -48,8 +48,10 @@
     <button type="button" onclick={restore}>{t.restoreYes}</button>
     <button type="button" class="secondary" onclick={() => (pending = null)}>{t.cancel}</button>
   {:else}
-    <button type="button" class="secondary" onclick={save}>{t.backupSave}</button>
-    <button type="button" class="secondary" onclick={() => picker.click()}>{t.backupRestore}</button>
+    <div class="row">
+      <button type="button" class="secondary" onclick={save}>{t.backupSave}</button>
+      <button type="button" class="secondary" onclick={() => picker.click()}>{t.backupRestore}</button>
+    </div>
   {/if}
   <input bind:this={picker} type="file" accept=".json,application/json" hidden onchange={pick} />
   {#if savedTo}<p class="hint" role="status">{t.backupSaved(savedTo)}</p>{/if}
@@ -57,6 +59,11 @@
 </section>
 
 <style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
   code {
     overflow-wrap: anywhere;
   }

@@ -65,60 +65,64 @@
 
 <h1>{t.navTray}</h1>
 
-<section class="card">
-  <label>
-    {t.trayClick}
-    <select bind:value={trayClick} onchange={() => invoke("set_tray_click", { click: trayClick }).catch((e) => (error = String(e)))}>
-      <option value="panel">{t.trayClickPanel}</option>
-      <option value="dashboard">{t.trayClickDashboard}</option>
-    </select>
-  </label>
-  {#if trayClick === "dashboard" && !info.dashboard_enabled}<small>{t.trayClickNeedsDashboard}</small>{/if}
-  <label>
-    {t.trayIcon}
-    <select bind:value={trayIcon} onchange={() => invoke("set_tray_icon", { style: trayIcon }).catch((e) => (error = String(e)))}>
-      <option value="color">{t.trayIconColor}</option>
-      <option value="white">{t.trayIconWhite}</option>
-    </select>
-  </label>
-  {#if error}<p class="error-text" role="alert">{error}</p>{/if}
-</section>
+<div class="grid">
+  <div class="stack">
+    <section class="card">
+      <label>
+        {t.trayClick}
+        <select bind:value={trayClick} onchange={() => invoke("set_tray_click", { click: trayClick }).catch((e) => (error = String(e)))}>
+          <option value="panel">{t.trayClickPanel}</option>
+          <option value="dashboard">{t.trayClickDashboard}</option>
+        </select>
+      </label>
+      {#if trayClick === "dashboard" && !info.dashboard_enabled}<small>{t.trayClickNeedsDashboard}</small>{/if}
+      <label>
+        {t.trayIcon}
+        <select bind:value={trayIcon} onchange={() => invoke("set_tray_icon", { style: trayIcon }).catch((e) => (error = String(e)))}>
+          <option value="color">{t.trayIconColor}</option>
+          <option value="white">{t.trayIconWhite}</option>
+        </select>
+      </label>
+      {#if error}<p class="error-text" role="alert">{error}</p>{/if}
+    </section>
 
-<section class="card">
-  <h2>{t.trayValues}</h2>
-  <p class="hint">{t.trayValuesHint}</p>
-  {#each values as value, i}
-    <div class="value">
-      <input type="color" bind:value={value.color} aria-label={`${t.trayValueColor} ${i + 1}`} title={t.trayValueColor} />
-      <EntityPicker bind:value={value.entity_id} {entities} label={`${t.trayValues} ${i + 1}`} />
-      <button type="button" class="secondary mini" aria-label={t.trayValueRemove(i + 1)} title={t.trayValueRemove(i + 1)} onclick={() => values.splice(i, 1)}><Icon path={mdiDeleteOutline} /></button>
-    </div>
-  {/each}
-  <div class="actions">
-    <button type="button" class="secondary add" disabled={values.length >= COLORS.length} onclick={() => values.push({ entity_id: "", color: COLORS[values.length] })}><Icon path={mdiPlus} />{t.trayValueAdd}</button>
-    <button type="button" onclick={saveValues}>{t.save}</button>
+    <section class="card">
+      <h2>{t.trayMenu}</h2>
+      <p class="hint">{t.trayMenuHint}</p>
+      <ul>
+        {#each menu as e, i (e.id)}
+          <li>
+            <label class="check">
+              <input type="checkbox" checked={e.on} disabled={e.locked} onchange={(ev) => saveMenu(menu.map((m) => (m.id === e.id ? { ...m, on: ev.currentTarget.checked } : m)))} />
+              {e.label}
+            </label>
+            <button type="button" class="secondary mini" aria-label={t.moveUp(e.label)} title={t.moveUp(e.label)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
+            <button type="button" class="secondary mini" aria-label={t.moveDown(e.label)} title={t.moveDown(e.label)} disabled={i === menu.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
+          </li>
+        {/each}
+      </ul>
+      <button type="button" class="secondary" onclick={() => saveMenu([])}>{t.trayMenuReset}</button>
+    </section>
   </div>
-  {#if valuesError}<p class="error-text" role="alert">{valuesError}</p>{/if}
-  {#if valuesSaved}<p class="hint" role="status">{t.saved}</p>{/if}
-</section>
 
-<section class="card">
-  <h2>{t.trayMenu}</h2>
-  <p class="hint">{t.trayMenuHint}</p>
-  <ul>
-    {#each menu as e, i (e.id)}
-      <li>
-        <label class="check">
-          <input type="checkbox" checked={e.on} disabled={e.locked} onchange={(ev) => saveMenu(menu.map((m) => (m.id === e.id ? { ...m, on: ev.currentTarget.checked } : m)))} />
-          {e.label}
-        </label>
-        <button type="button" class="secondary mini" aria-label={t.moveUp(e.label)} title={t.moveUp(e.label)} disabled={i === 0} onclick={() => move(i, -1)}><Icon path={mdiArrowUp} /></button>
-        <button type="button" class="secondary mini" aria-label={t.moveDown(e.label)} title={t.moveDown(e.label)} disabled={i === menu.length - 1} onclick={() => move(i, 1)}><Icon path={mdiArrowDown} /></button>
-      </li>
+  <section class="card">
+    <h2>{t.trayValues}</h2>
+    <p class="hint">{t.trayValuesHint}</p>
+    {#each values as value, i}
+      <div class="value">
+        <input type="color" bind:value={value.color} aria-label={`${t.trayValueColor} ${i + 1}`} title={t.trayValueColor} />
+        <EntityPicker bind:value={value.entity_id} {entities} label={`${t.trayValues} ${i + 1}`} />
+        <button type="button" class="secondary mini" aria-label={t.trayValueRemove(i + 1)} title={t.trayValueRemove(i + 1)} onclick={() => values.splice(i, 1)}><Icon path={mdiDeleteOutline} /></button>
+      </div>
     {/each}
-  </ul>
-  <button type="button" class="secondary" onclick={() => saveMenu([])}>{t.trayMenuReset}</button>
-</section>
+    <div class="actions">
+      <button type="button" class="secondary add" disabled={values.length >= COLORS.length} onclick={() => values.push({ entity_id: "", color: COLORS[values.length] })}><Icon path={mdiPlus} />{t.trayValueAdd}</button>
+      <button type="button" onclick={saveValues}>{t.save}</button>
+    </div>
+    {#if valuesError}<p class="error-text" role="alert">{valuesError}</p>{/if}
+    {#if valuesSaved}<p class="hint" role="status">{t.saved}</p>{/if}
+  </section>
+</div>
 
 <style>
   .value {

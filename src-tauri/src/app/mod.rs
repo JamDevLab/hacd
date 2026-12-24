@@ -12,6 +12,7 @@ mod history;
 mod hotkeys;
 mod light_fetch;
 mod light_panel;
+mod main_size;
 mod map;
 mod migrate;
 mod notifications;
@@ -307,6 +308,7 @@ pub fn run() {
         .on_window_event(|window, event| {
             windows::on_popup_event(window, event);
             popup_geometry::on_event(window, event);
+            main_size::on_event(window, event);
             dashboard::on_event(window, event);
             if matches!(event, tauri::WindowEvent::Destroyed) && window.label() == MAIN_WINDOW {
                 hotkeys::resume(window.app_handle());

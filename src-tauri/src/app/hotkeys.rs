@@ -1,16 +1,17 @@
-//! Global hotkeys bound to HA entities: a key press calls one fixed service (see
-//! `ha::entities::toggle_service`). The entity id comes from the local settings only.
+//! Global hotkeys: a key press calls one fixed service on an HA entity (see
+//! `ha::entities::toggle_service`) or fires the event `hacd_hotkey`. Both come from the local settings only.
 //!
 //! shortcut: Linux global hotkeys work on X11 only, not on Wayland (the compositor does not
 //! allow them); upgrade via the xdg-desktop-portal GlobalShortcuts API if Wayland matters.
 
 use super::overlay::Mode;
 use super::settings::Hotkey;
-use super::util::{lock, require_main};
+use super::util::{lock, require_main, send_webhook};
 use super::{AppState, notifications, overlay, tray_values, voice, windows};
 use crate::ha::entities::{Entity, toggle_service};
 use crate::ha::link::HaLink;
 use crate::ha::push::Notification;
+use crate::ha::webhook::hotkey_event_body;
 use crate::os::break_key::{self, BreakHotkey};
 use crate::os::key_layout::registered_as;
 use std::collections::HashSet;
@@ -22,6 +23,8 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 /// X11 repeats the press while a key is held. Repeats come faster than this, separate presses do not.
 const REPEAT_GAP: Duration = Duration::from_millis(100);
+
+const MAX_EVENT_NAME: usize = 64;
 
 /// Ctrl+Pause hotkeys on Windows; the plugin holds all others.
 static BREAK_KEYS: Mutex<Vec<BreakHotkey>> = Mutex::new(Vec::new());
@@ -65,7 +68,15 @@ pub(super) fn validate(hotkeys: &[Hotkey], popups: [&str; 3]) -> Result<(), Stri
                 h.keys
             ));
         }
-        if toggle_service(&h.entity_id).is_none() {
+        if let Some(name) = &h.event {
+            if !(1..=MAX_EVENT_NAME).contains(&name.trim().chars().count())
+                || name.chars().any(char::is_control)
+            {
+                return Err(format!(
+                    "Hotkey {n}: the event name needs 1 to {MAX_EVENT_NAME} characters."
+                ));
+            }
+        } else if toggle_service(&h.entity_id).is_none() {
             return Err(format!(
                 "Hotkey {n}: \"{}\" is not a supported entity (light, switch, fan, input_boolean, automation, cover, media_player, scene, script, button, input_button).",
                 h.entity_id
@@ -148,12 +159,12 @@ pub fn apply(app: &AppHandle, hotkeys: &[Hotkey], popups: [&str; 3]) -> Result<(
         }
     }
     for h in hotkeys {
-        let (keys, entity_id) = (h.keys.clone(), h.entity_id.clone());
+        let hotkey = h.clone();
         let result = bind(
             app,
             &h.keys,
             move |app| {
-                tauri::async_runtime::spawn(press(app.clone(), keys.clone(), entity_id.clone()));
+                tauri::async_runtime::spawn(press(app.clone(), hotkey.clone()));
             },
             || {},
         );
@@ -168,15 +179,22 @@ pub fn apply(app: &AppHandle, hotkeys: &[Hotkey], popups: [&str; 3]) -> Result<(
     }
 }
 
-async fn press(app: AppHandle, keys: String, entity_id: String) {
-    let link = app.state::<AppState>().link.clone();
-    match link.toggle(&entity_id).await {
-        Ok(()) => log::info!("hotkey {keys}: {entity_id} done"),
+async fn press(app: AppHandle, hotkey: Hotkey) {
+    let keys = &hotkey.keys;
+    let target = hotkey.event.as_ref().unwrap_or(&hotkey.entity_id);
+    let result = if let Some(name) = &hotkey.event {
+        send_webhook(&app, |device| hotkey_event_body(name, keys, device)).await
+    } else {
+        let link = app.state::<AppState>().link.clone();
+        link.toggle(target).await.map_err(|e| e.to_string())
+    };
+    match result {
+        Ok(()) => log::info!("hotkey {keys}: {target} done"),
         Err(e) => {
-            log::warn!("hotkey {keys}: {entity_id}: {e}");
+            log::warn!("hotkey {keys}: {target}: {e}");
             let failure = Notification {
                 title: "HA Companion Desktop".into(),
-                message: format!("Hotkey {keys} ({entity_id}): {e}"),
+                message: format!("Hotkey {keys} ({target}): {e}"),
                 tag: Some("hotkey-error".into()),
                 image: None,
                 actions: Vec::new(),
@@ -257,6 +275,7 @@ pub fn set_hotkeys(
         .map(|h| Hotkey {
             keys: h.keys.trim().into(),
             entity_id: h.entity_id.trim().into(),
+            event: h.event.map(|e| e.trim().into()),
         })
         .collect();
     validate(&hotkeys, popups)?;
@@ -278,6 +297,7 @@ mod tests {
         Hotkey {
             keys: keys.into(),
             entity_id: entity_id.into(),
+            event: None,
         }
     }
 
@@ -347,6 +367,18 @@ mod tests {
                 .unwrap_err()
                 .contains("not a supported entity")
         );
+    }
+
+    #[test]
+    fn an_event_hotkey_needs_a_name_but_no_entity() {
+        let event = |name: &str| Hotkey {
+            event: Some(name.into()),
+            ..hk("Pause", "")
+        };
+        assert!(validate(&[event("Movie night")], [""; 3]).is_ok());
+        for bad in ["", "  ", "a\nb", &"x".repeat(65)] {
+            assert!(validate(&[event(bad)], [""; 3]).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

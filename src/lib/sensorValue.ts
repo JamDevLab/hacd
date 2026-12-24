@@ -7,6 +7,8 @@ export function sensorText(s: SensorValue | undefined): string {
   if (s.state === "unavailable") return stateLabel(s.state);
   if (typeof s.state === "boolean") {
     if (s.device_class === "running") return s.state ? t.running : t.notRunning;
+    if (s.device_class === "opening") return s.state ? t.windowOpen : t.windowClosed;
+    if (s.device_class === "connectivity") return s.state ? t.connected : t.notConnected;
     return s.state ? t.yes : t.no;
   }
   if (s.device_class === "timestamp") return new Date(s.state).toLocaleString();

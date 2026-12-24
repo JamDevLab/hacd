@@ -46,6 +46,12 @@ pub struct LightCard {
     pub graph: bool,
     /// A click opens the map.
     pub map: Option<LightPosition>,
+    /// Why a click opens no map; shown instead of doing nothing.
+    pub hint: &'static str,
+    /// Small text in the upper right corner.
+    pub corner: String,
+    /// Part of a cropped picture, 0 (top or left) to 1.
+    pub crop: f32,
 }
 
 /// A slider or a -/+ stepper under the title; the panel sends `action` with the new value back.
@@ -115,7 +121,7 @@ fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
         }
         CardType::Cover => with(percent("current_position")),
         CardType::Climate => with(degrees("current_temperature")),
-        CardType::Person if entity.state != "home" => {
+        CardType::Person if entity.state != "home" && !card.distance => {
             with(num(entity, "distance_home_m").map(distance))
         }
         CardType::Humidifier => with(percent("humidity")),
@@ -135,6 +141,14 @@ fn state_text(card: &Card, entity: &Entity, on: bool, de: bool) -> String {
             format!("{label} {unit}").trim().into()
         }
     }
+}
+
+pub fn map_off_hint(de: bool) -> &'static str {
+    if de { "Karte ist aus" } else { "Map is off" }
+}
+
+fn no_location_hint(de: bool) -> &'static str {
+    if de { "Kein Standort" } else { "No location" }
 }
 
 fn distance(metres: f64) -> String {
@@ -191,6 +205,8 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
     let on = is_on(card, raw);
     let control = entity.and_then(|e| control(card, e, on));
     let (tap, confirm) = tap(card, raw, de).unzip();
+    let map = entity.and_then(|e| position(card, e));
+    let lost = card.kind == CardType::Person && map.is_none();
     LightCard {
         id: card.id.clone(),
         title: title.into(),
@@ -209,7 +225,13 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
         short: entity.map_or_else(String::new, |e| short(card, e, control.is_some(), de)),
         picture: entity.and_then(|e| picture(card, e)),
         graph: card.kind == CardType::Sensor && entity.is_some(),
-        map: entity.and_then(|e| position(card, e)),
+        map,
+        hint: if lost { no_location_hint(de) } else { "" },
+        corner: entity
+            .filter(|_| card.kind == CardType::Person && card.distance)
+            .and_then(|e| num(e, "distance_home_m"))
+            .map_or_else(String::new, distance),
+        crop: (f32::from(card.crop) + 50.0) / 100.0,
         control,
     }
 }
@@ -314,6 +336,10 @@ mod tests {
         let at = |s, m| one(card.clone(), s, json!({"distance_home_m": m})).state;
         assert!(at("not_home", 3240).ends_with(" · 3.2 km"));
         assert!(!at("home", 12).contains('·'));
+        let corner = json!({"id": "c1", "type": "person", "entity": "person.a", "distance": true});
+        let c = one(corner, "not_home", json!({"distance_home_m": 3240}));
+        assert_eq!((&*c.corner, c.state.contains("km")), ("3.2 km", false));
+        assert_eq!(c.hint, "Kein Standort");
     }
 
     #[test]
