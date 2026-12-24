@@ -81,6 +81,15 @@ pub struct Card {
     #[serde(default)]
     pub graph: bool,
     pub map: Option<Position>,
+    /// Why a click opens nothing.
+    #[serde(default)]
+    pub hint: String,
+    /// Small text in the upper right corner.
+    #[serde(default)]
+    pub corner: String,
+    /// Part of a cropped picture, 0 (top or left) to 1.
+    #[serde(default = "middle")]
+    pub crop: f32,
 }
 
 impl Card {
@@ -196,6 +205,10 @@ pub struct Control {
     pub min: f64,
     pub max: f64,
     pub step: f64,
+}
+
+fn middle() -> f32 {
+    0.5
 }
 
 fn one() -> usize {

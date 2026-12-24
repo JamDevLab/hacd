@@ -102,7 +102,7 @@ impl Map {
             let clip = ui.clip_rect();
             ui.set_clip_rect(area);
             let place = Rect::from_center_size(marker, vec2(30.0, 30.0));
-            content::cover(ui, place, a, 15.0);
+            content::cover(ui, place, a, 15.0, 0.5);
             ui.set_clip_rect(clip);
         }
         self.buttons(ui, area, card, p);

@@ -223,7 +223,7 @@ pub fn picture(ui: &mut egui::Ui, picture: &egui::TextureHandle) {
     let (row, _) =
         ui.allocate_exact_size(vec2(ui.available_width(), size.y * scale), Sense::hover());
     let place = egui::Rect::from_center_size(row.center(), size * scale);
-    crate::content::cover(ui, place, picture, 6.0);
+    crate::content::cover(ui, place, picture, 6.0, 0.5);
 }
 
 /// Seconds into the title at `now`; while it plays it moves on from the last report.

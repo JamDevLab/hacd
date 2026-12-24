@@ -41,7 +41,8 @@ pub fn draw(
     rect: Rect,
 ) -> Option<Input> {
     let (fill, text, muted) = card_colors(p, card);
-    let clickable = card.tap.is_some() || card.opens();
+    let hinting = card.tap.is_none() && !card.hint.is_empty();
+    let clickable = card.tap.is_some() || card.opens() || hinting;
     let sense = if clickable {
         egui::Sense::click()
     } else {
@@ -66,7 +67,7 @@ pub fn draw(
 
     let picture = contents.picture(&card.id);
     if let Some(picture) = picture.filter(|_| card.is_camera()) {
-        content::cover(ui, rect.shrink(width), picture, 7.0);
+        content::cover(ui, rect.shrink(width), picture, 7.0, card.crop);
         let clicked = body.on_hover_text(&card.title).clicked();
         return clicked.then_some(Input::Detail);
     }
@@ -89,6 +90,7 @@ pub fn draw(
             Rect::from_min_size(at, vec2(side, side)),
             picture,
             radius,
+            0.5,
         );
         at += if beside {
             vec2(side + 9.0, 0.0)
@@ -110,6 +112,7 @@ pub fn draw(
     let narrow = card.w == 1;
     let state = match (local, &card.confirm, &card.control) {
         (Local { asking: true, .. }, Some(question), _) => question.clone(),
+        (Local { asking: true, .. }, ..) if hinting => card.hint.clone(),
         // No room for the target between the buttons.
         (Local { value, .. }, _, Some(c)) if narrow && c.stepper => {
             let target = degrees(value.unwrap_or(c.value));
@@ -123,6 +126,17 @@ pub fn draw(
         (Local { value: Some(v), .. }, _, Some(c)) if !c.stepper => format!("{v:.0} %"),
         _ => card.state.clone(),
     };
+    let mut taken = 0.0;
+    if !card.corner.is_empty() {
+        let at = pos2(rect.max.x - PAD, rect.min.y + 6.0);
+        let font = FontId::proportional(11.0);
+        let drawn = ui
+            .painter()
+            .text(at, Align2::RIGHT_TOP, &card.corner, font, muted);
+        if beside {
+            taken = drawn.width() + 4.0;
+        }
+    }
     // Beside the icon the title shares its line with the corner button.
     let corner = if beside && !card.detail.is_empty() {
         CORNER - PAD
@@ -132,7 +146,7 @@ pub fn draw(
     let cut = line(
         ui,
         at,
-        room - corner,
+        room - corner - taken,
         &card.title,
         fonts::strong(14.0),
         text,
@@ -162,6 +176,7 @@ pub fn draw(
         input = match (&card.confirm, &card.tap) {
             (Some(_), _) if !local.asking => Some(Input::Ask),
             (_, None) if card.opens() => Some(Input::Detail),
+            (_, None) if hinting => Some(Input::Ask),
             (_, tap) => tap.clone().map(Input::Run),
         };
     }

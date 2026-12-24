@@ -117,12 +117,12 @@ impl Contents {
     }
 }
 
-/// Fills `rect` with the middle of the picture.
-pub fn cover(ui: &egui::Ui, rect: Rect, picture: &TextureHandle, radius: f32) {
+/// Fills `rect` with the picture; `crop` 0 to 1 picks the part when one side does not fit.
+pub fn cover(ui: &egui::Ui, rect: Rect, picture: &TextureHandle, radius: f32, crop: f32) {
     let size = picture.resolution_vec2();
     let scale = (rect.width() / size.x).max(rect.height() / size.y);
     let shown = rect.size() / (size * scale);
-    let uv = Rect::from_center_size(pos2(0.5, 0.5), shown);
+    let uv = Rect::from_min_size(((vec2(1.0, 1.0) - shown) * crop).to_pos2(), shown);
     egui::Image::from_texture((picture.id(), rect.size()))
         .uv(uv)
         .corner_radius(radius)
