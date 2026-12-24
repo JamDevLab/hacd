@@ -21,7 +21,9 @@ Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung
 Für einen Laptop, der auch unterwegs läuft, trägst du unter „Zweite Adresse“ eine weitere Adresse desselben Home Assistant ein, zum Beispiel die externe. Die App prüft alle 20 Sekunden beide: Sie nutzt die erste Adresse, sobald diese antwortet, und sonst die zweite. Die Seite zeigt, welche gerade benutzt wird.
 
 - Das Token geht an die benutzte Adresse, trage also nur eigene ein. Vor dem Wechsel liest die App ohne Token eine öffentliche Datei (`manifest.json`) und prüft, ob dort Home Assistant antwortet.
-- Nutze wenn möglich für beide Adressen `https://`. Eine lokale `http://`-Adresse kann in einem fremden Netz zu einem anderen Gerät gehören.
+- Nutze wenn möglich für beide Adressen `https://`. Eine lokale `http://`-Adresse kann in einem fremden Netz zu einem anderen Gerät gehören, das sich als Home Assistant ausgeben und das Token bekommen könnte.
+- Nutzt die erste Adresse `http://`, trag unter der zweiten Adresse die Namen deiner WLANs zuhause ein. In jedem anderen WLAN überspringt die App dann die erste Adresse und sendet nichts dorthin. Das wirkt nicht am Netzwerkkabel, in einem WLAN mit demselben Namen wie deinem und wenn die App den Namen nicht lesen kann. Ob sie es kann, zeigt der Sensor „WLAN-Name“; Windows 11 verlangt dafür eventuell die Standortdienste.
+- Ist das Dashboard beim Netzwechsel geladen, kann seine Seite die erste Adresse noch bis zu 20 Sekunden lang ansprechen, bis die App es schließt.
 - Im Dashboard meldest du dich für jede Adresse einmal an.
 - „Sicherung speichern“ schreibt die Adresse in die Datei, „Aus Datei wiederherstellen“ übernimmt sie aber nicht: Dieser PC behält seine bisherige zweite Adresse.
 

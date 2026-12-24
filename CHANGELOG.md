@@ -21,7 +21,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Camera cards: choose which part of the picture the card shows, for example with an upright camera.
 - Hotkeys can send the event `hacd_hotkey` to Home Assistant instead of switching an entity. "Example" shows the matching automation.
 - PC command `command_brightness` sets the screen brightness: laptop screens on Windows and Linux, external monitors on Windows if they support DDC/CI. With the integration it is a slider.
-- Second address of Home Assistant (page Connection), for example the external one for a laptop. The app uses it while the first one does not answer.
+- Second address of Home Assistant (page Connection), for example the external one for a laptop. The app uses it while the first one does not answer. If the first one uses `http://`, you can limit it to your home Wi-Fi.
 - 3D printer card for Klipper printers with the Moonraker integration: progress, time left, temperatures, webcam, and buttons to pause, resume and cancel the print.
 - Sensors for paired Bluetooth devices (connected or not, Windows and Linux) and for open windows of a program (Windows).
 

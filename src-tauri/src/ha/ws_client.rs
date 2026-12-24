@@ -66,6 +66,9 @@ pub(super) async fn connect(base: &Url, token: &str) -> Result<WsStream, Session
         Ok(Some(Incoming::AuthRequired)) => {}
         _ => return Err(retry("no auth_required from HA")),
     }
+    // Only now, because the PC may have joined the Wi-Fi while connecting.
+    let allowed = super::guard::check(base).await;
+    allowed.map_err(|e| retry(&e.to_string()))?;
     let sent = stream.send(Message::text(ws::auth(token))).await;
     sent.map_err(|_| retry("connection lost while sending"))?;
     match timeout(CONNECT_TIMEOUT, next_msg(&mut stream)).await {

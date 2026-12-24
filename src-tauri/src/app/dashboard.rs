@@ -146,13 +146,24 @@ fn toggle(app: &AppHandle, click: Click) {
     }
 }
 
+pub fn discard(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(LABEL) {
+        let _ = w.destroy();
+    }
+}
+
 /// The page to show, on the address of HA that is in use.
 fn page_url(app: &AppHandle) -> Result<Url, String> {
     let state = app.state::<AppState>();
     let active = super::second_address::active_url(&state);
     let s = lock(&state.settings);
-    rules::resolve(active.as_ref().unwrap_or(&s.ha_url), &s.dashboard_url)
-        .map_err(|e| e.to_string())
+    let url = rules::resolve(active.as_ref().unwrap_or(&s.ha_url), &s.dashboard_url)
+        .map_err(|e| e.to_string())?;
+    drop(s);
+    if crate::ha::guard::was_foreign(&url) {
+        return Err(crate::ha::HaError::ForeignWifi.to_string());
+    }
+    Ok(url)
 }
 
 fn create(app: &AppHandle, click: Click) -> Result<(), String> {

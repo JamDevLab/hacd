@@ -3,6 +3,7 @@
 
 use super::HaError;
 use super::client::HaClient;
+use super::guard;
 use std::time::Duration;
 
 const TIMEOUT: Duration = Duration::from_secs(4);
@@ -24,7 +25,7 @@ pub fn check_second(first: &str, second: &str) -> Result<String, String> {
 
 /// The address to use, or `None` when neither answers (then nothing changes).
 pub async fn pick(first: &HaClient, second: &HaClient) -> Option<HaClient> {
-    if answers(first).await {
+    if guard::check(first.base_url()).await.is_ok() && answers(first).await {
         return Some(first.clone());
     }
     answers(second).await.then(|| second.clone())
@@ -32,7 +33,7 @@ pub async fn pick(first: &HaClient, second: &HaClient) -> Option<HaClient> {
 
 /// Asks for a public file that only names the app, so no secret goes to an unknown device that
 /// happens to have the same local address in another network.
-/// shortcut: a device that imitates Home Assistant passes this; https rules that out.
+/// shortcut: a device that imitates Home Assistant passes this; `guard` and https rule that out.
 async fn answers(client: &HaClient) -> bool {
     for _ in 0..TRIES {
         if matches!(client.is_home_assistant(TIMEOUT).await, Ok(true)) {

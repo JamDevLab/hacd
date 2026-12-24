@@ -9,6 +9,7 @@ pub mod discover;
 pub mod entities;
 pub mod entity_filter;
 pub mod geo;
+pub mod guard;
 pub mod history;
 pub mod link;
 pub mod oauth;
@@ -39,6 +40,8 @@ pub enum HaError {
     UnexpectedStatus { status: u16 },
     #[error("network error: {0}")]
     Network(String),
+    #[error("unknown Wi-Fi: the http address of Home Assistant is not used here")]
+    ForeignWifi,
     #[error("invalid response: {0}")]
     InvalidResponse(String),
 }

@@ -279,6 +279,7 @@ pub fn run() {
                 log::warn!("hotkeys: {e}");
             }
 
+            second_address::install_guard(app.handle());
             // Resume a previous registration, otherwise ask for setup.
             let handle = app.handle().clone();
             let secrets = &app.state::<AppState>().secrets;

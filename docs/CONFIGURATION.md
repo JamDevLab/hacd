@@ -21,7 +21,9 @@ Enter the Home Assistant URL and a device name, then choose how to sign in: "Bro
 For a laptop that leaves the house, enter a second address of the same Home Assistant under "Second address", for example the external one. Every 20 seconds the app checks both: it uses the first address whenever that one answers and the second one otherwise. The page shows the address in use.
 
 - The token goes to the address in use, so enter only your own addresses. Before it switches, the app reads a public file (`manifest.json`) without the token and checks that Home Assistant answers there.
-- Use `https://` for both addresses if you can. In a foreign network, a local `http://` address can belong to another device.
+- Use `https://` for both addresses if you can. In a foreign network, a local `http://` address can belong to another device, which could pose as Home Assistant and get the token.
+- If the first address uses `http://`, enter the names of your home Wi-Fi below the second address. On any other Wi-Fi the app then skips the first address and sends nothing to it. This does not work with a network cable, on a Wi-Fi with the same name as yours, or if the app cannot read the name. Switch on the sensor "Wi-Fi network name" to see if it can; Windows 11 may require location services for it.
+- If the dashboard is loaded when you change networks, its page can try the first address for up to 20 seconds before the app closes it.
 - The dashboard needs its own sign-in once per address.
 - "Save backup" writes the address into the file, but "Restore from file" does not take it over: this PC keeps the second address it had.
 

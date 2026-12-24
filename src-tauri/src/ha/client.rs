@@ -173,19 +173,23 @@ impl HaClient {
             .map_err(|e| HaError::InvalidUrl(e.to_string()))
     }
 
+    /// Every request with a token or the webhook id goes through here.
+    async fn send(&self, request: reqwest::RequestBuilder) -> Result<reqwest::Response, HaError> {
+        super::guard::check(&self.base).await?;
+        request.send().await.map_err(net_err)
+    }
+
     pub async fn register(
         &self,
         token: &str,
         req: &RegistrationRequest,
     ) -> Result<RegistrationResponse, HaError> {
-        let resp = self
+        let request = self
             .http
             .post(self.endpoint("api/mobile_app/registrations")?)
             .bearer_auth(token)
-            .json(req)
-            .send()
-            .await
-            .map_err(net_err)?;
+            .json(req);
+        let resp = self.send(request).await?;
         match resp.status().as_u16() {
             200 | 201 => resp
                 .json()
@@ -241,7 +245,7 @@ impl HaClient {
         if same_origin {
             req = req.bearer_auth(token);
         }
-        let mut resp = req.send().await.map_err(net_err)?;
+        let mut resp = self.send(req).await?;
         let status = resp.status().as_u16();
         if status != 200 {
             return Err(HaError::UnexpectedStatus { status });
@@ -290,13 +294,8 @@ impl HaClient {
 
     /// GETs a JSON document from HA itself (`path` is relative to the base URL), capped at 2 MiB.
     pub async fn get_json(&self, token: &str, path: &str) -> Result<Value, HaError> {
-        let resp = self
-            .http
-            .get(self.endpoint(path)?)
-            .bearer_auth(token)
-            .send()
-            .await
-            .map_err(net_err)?;
+        let request = self.http.get(self.endpoint(path)?).bearer_auth(token);
+        let resp = self.send(request).await?;
         let status = resp.status().as_u16();
         if status != 200 {
             return Err(HaError::UnexpectedStatus { status });
@@ -310,14 +309,12 @@ impl HaClient {
 
     /// POSTs JSON to HA itself and returns the JSON answer.
     pub async fn post_json(&self, token: &str, path: &str, body: &Value) -> Result<Value, HaError> {
-        let resp = self
+        let request = self
             .http
             .post(self.endpoint(path)?)
             .bearer_auth(token)
-            .json(body)
-            .send()
-            .await
-            .map_err(net_err)?;
+            .json(body);
+        let resp = self.send(request).await?;
         let status = resp.status().as_u16();
         if status != 200 {
             return Err(HaError::UnexpectedStatus { status });
@@ -339,14 +336,12 @@ impl HaClient {
         if !valid_webhook_id(webhook_id) {
             return Err(HaError::InvalidResponse("malformed webhook id".into()));
         }
-        let resp = self
+        let request = self
             .http
             .post(self.endpoint(&format!("api/webhook/{webhook_id}"))?)
             .timeout(timeout)
-            .json(body)
-            .send()
-            .await
-            .map_err(net_err)?;
+            .json(body);
+        let resp = self.send(request).await?;
         let status = resp.status().as_u16();
         let text = resp.text().await.map_err(net_err)?;
         parse_webhook_response(status, &text)
