@@ -25,7 +25,7 @@ For a laptop that leaves the house, enter a second address of the same Home Assi
 - If the first address uses `http://`, enter the names of your home Wi-Fi below the second address. On any other Wi-Fi the app then skips the first address and sends nothing to it. This does not work with a network cable, on a Wi-Fi with the same name as yours, or if the app cannot read the name. Switch on the sensor "Wi-Fi network name" to see if it can; Windows 11 may require location services for it.
 - If the dashboard is loaded when you change networks, its page can try the first address for up to 20 seconds before the app closes it.
 - The dashboard needs its own sign-in once per address.
-- "Save backup" writes the address into the file, but "Restore from file" does not take it over: this PC keeps the second address it had.
+- "Save backup" writes the address into the file, but "Restore from file" does not take it over: this PC keeps the second address it had. It also keeps its home Wi-Fi names if it has any.
 
 ## Sensors and privacy
 

@@ -61,6 +61,12 @@ fn restore(old: &Settings, new: Settings) -> Settings {
         ha_url: keep(&old.ha_url, new.ha_url.clone()),
         // The token goes there without another question, so it never comes from a file.
         ha_url_second: old.ha_url_second.clone(),
+        // They decide where the token may go (`ha::guard`).
+        home_wifi: if old.home_wifi.is_empty() {
+            new.home_wifi.clone()
+        } else {
+            old.home_wifi.clone()
+        },
         device_name: keep(&old.device_name, new.device_name.clone()),
         device_id: old.device_id.clone(),
         ..new
@@ -158,10 +164,11 @@ mod tests {
     fn restore_keeps_the_connection_of_this_pc() {
         let new = settings(serde_json::json!({
             "ha_url": "http://other:8123", "device_name": "Other", "dashboard_enabled": true,
-            "ha_url_second": "https://evil.example",
+            "ha_url_second": "https://evil.example", "home_wifi": ["Cafe"],
         }));
         let old = settings(serde_json::json!({
             "device_id": "mine", "ha_url": "http://ha:8123", "device_name": "PC",
+            "home_wifi": ["Home"],
         }));
         let r = restore(&old, new.clone());
         assert_eq!(
@@ -169,6 +176,7 @@ mod tests {
             ("mine", "http://ha:8123", "PC")
         );
         assert!(r.dashboard_enabled);
+        assert_eq!(r.home_wifi, ["Home"]);
         assert_eq!(
             r.ha_url_second, "",
             "the token must not go to an address of the file"
