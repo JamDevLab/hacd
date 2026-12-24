@@ -22,6 +22,7 @@ jobs:
           tag="${GITHUB_REF_NAME#v}"
           for v in "$(node -p "require('./package.json').version")" \
                    "$(node -p "require('./src-tauri/tauri.conf.json').version")" \
+                   "$(node -p "require('./custom_components/hacd/manifest.json').version")" \
                    "$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)"; do
             if [ "$v" != "$tag" ]; then
               echo "::error::Tag $GITHUB_REF_NAME does not match version $v"
@@ -69,10 +70,14 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev libssl-dev libxdo-dev
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - name: Build the UI (the Rust crate embeds it)
         run: npm run build
       - name: Rust tests
         working-directory: src-tauri
+        run: cargo test
+      - name: Light panel tests
+        working-directory: light-panel
         run: cargo test
       - name: Build the light panel
         run: node tools/build-light-panel.mjs
