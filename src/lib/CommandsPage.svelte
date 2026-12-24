@@ -5,7 +5,8 @@
   import { t } from "./i18n";
   import { guardUnsaved } from "./unsaved.svelte";
   import { slug } from "./slug";
-  import CommandExample from "./CommandExample.svelte";
+  import YamlExample from "./YamlExample.svelte";
+  import { commandYaml } from "./commandYaml";
   import FilterBox from "./FilterBox.svelte";
   import { matches } from "./filter";
   import Icon from "./Icon.svelte";
@@ -111,7 +112,7 @@
           <span class="name">{b.label}</span>
         </label>
         <small class="msg"><code>{b.message}</code>{#if b.more}, <code>{b.more}</code>{/if}</small>
-        <CommandExample {service} message={b.message} />
+        <YamlExample hint={t.exampleHint} examples={commandYaml(service, b.message, "")} note={t.exampleNotes[b.message]} />
       </li>
     {/each}
   </ul>
@@ -130,7 +131,7 @@
       <label>{t.program} <input bind:value={c.program} placeholder="C:\Tools\backup.exe" /></label>
       <label>{t.arguments} <input bind:value={c.args} /></label>
       <div class="tools">
-        <CommandExample {service} message="command_run" id={c.id.trim() || "backup"} />
+        <YamlExample hint={t.exampleHint} examples={commandYaml(service, "command_run", c.id.trim() || "backup")} note={t.exampleNotes.command_run} />
         <button
           type="button"
           class="secondary"

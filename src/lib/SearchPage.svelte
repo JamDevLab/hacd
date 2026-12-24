@@ -2,6 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import EntityPicker from "./EntityPicker.svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import type { Entity } from "./types";
 
@@ -41,8 +42,7 @@
 <h1>{t.navSearch}</h1>
 
 <section class="card" aria-labelledby="filter">
-  <h2 id="filter">{t.entityFilter}</h2>
-  <p class="hint">{t.entityFilterHint}</p>
+  <div class="with-help"><h2 id="filter">{t.entityFilter}</h2><Help text={t.entityFilterHint} about={t.entityFilter} /></div>
   <label>
     {t.entityFilterMode}
     <select bind:value={mode} onchange={save}>
@@ -52,7 +52,7 @@
     </select>
   </label>
 
-  <h3>{t.entityFilterPatterns}</h3>
+  <div class="with-help"><h3>{t.entityFilterPatterns}</h3><Help text={t.entityFilterWildcard} about={t.entityFilterPatterns} /></div>
   {#each list as _, i}
     <div class="entry">
       <input bind:value={list[i]} onchange={save} aria-label={t.entityFilterEntry(i + 1)} autocomplete="off" spellcheck="false" />
@@ -77,11 +77,16 @@
       <button type="button" class="secondary chip" title={t.entityFilterAddExample(ex)} onclick={() => add(ex)}><code>{ex}</code></button>
     {/each}
   </div>
-  <p class="hint">{t.entityFilterWildcard}</p>
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </section>
 
 <style>
+  .with-help > h3 {
+    margin: 0;
+  }
+  .with-help:has(> h3) {
+    margin: var(--space-4) 0 var(--space-2);
+  }
   .entry {
     display: flex;
     gap: var(--space-2);

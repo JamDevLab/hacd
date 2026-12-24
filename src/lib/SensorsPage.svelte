@@ -8,7 +8,9 @@
   import LocationCard from "./LocationCard.svelte";
   import ExtraSensors from "./ExtraSensors.svelte";
   import ScriptSensors from "./ScriptSensors.svelte";
-  import MediaPlayerYaml from "./MediaPlayerYaml.svelte";
+  import Help from "./Help.svelte";
+  import YamlExample from "./YamlExample.svelte";
+  import { mediaPlayerYaml } from "./mediaPlayerYaml";
   import { t } from "./i18n";
   import { sensorText } from "./sensorValue";
   import type { SensorEntry, SensorTargets, Sensors } from "./types";
@@ -19,8 +21,9 @@
   let error = $state("");
   let targets = $state<SensorTargets | null>(null);
 
-  // Group order and icons; the entries arrive in this order from Rust.
-  const groups = [
+  type Group = { id: string; icon: string };
+  // The first two stand in the left column, the others in the right one.
+  const groups: Group[] = [
     { id: "system", icon: mdiChip },
     { id: "power", icon: mdiBattery },
     { id: "network", icon: mdiLanConnect },
@@ -88,8 +91,7 @@
   });
 </script>
 
-<h1>{t.sensors}</h1>
-<p class="hint">{t.sensorsHint}</p>
+<div class="with-help"><h1>{t.sensors}</h1><Help text={t.sensorsHint} about={t.sensors} /></div>
 {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 <FilterBox
   bind:value={query}
@@ -97,11 +99,12 @@
   label={t.filterSensors}
   empty={entries.length > 0 && !shown.length && !locationShown && !extraShown && !scriptsShown && !advancedShown}
 />
-<div class="flow">
-  {#each groups.filter((g) => shown.some((e) => e.group === g.id)) as g (g.id)}
+{#snippet group(g: Group)}
+  {@const list = shown.filter((e) => e.group === g.id)}
+  {#if list.length}
     <section class="card">
       <h3><Icon path={g.icon} /> {t.sensorGroups[g.id]}</h3>
-      {#each shown.filter((e) => e.group === g.id) as e (e.id)}
+      {#each list as e (e.id)}
         <label class="check row">
           <span>
             <input
@@ -127,15 +130,20 @@
           </span>
           <small class="value">{e.enabled ? (note(e) || sensorText(values.get(e.id))) : note(e)}</small>
         </label>
-        {#if e.id === "now_playing"}<MediaPlayerYaml {deviceName} />{/if}
+        {#if e.id === "now_playing"}<YamlExample label={t.mediaPlayerYaml} title={t.mediaPlayerTitle} hint={t.mediaPlayerHint} examples={[mediaPlayerYaml(deviceName)]} />{/if}
       {/each}
     </section>
-  {/each}
-</div>
+  {/if}
+{/snippet}
+
 <!-- Hidden, not removed: unsaved input must survive a search. -->
-<div class="grid">
-  <div hidden={!extraShown}><ExtraSensors {values} bind:active={extraOn} /></div>
+<div class="columns">
   <div class="stack">
+    {#each groups.slice(0, 2) as g (g.id)}{@render group(g)}{/each}
+    <div hidden={!extraShown}><ExtraSensors {values} bind:active={extraOn} /></div>
+  </div>
+  <div class="stack">
+    {#each groups.slice(2) as g (g.id)}{@render group(g)}{/each}
     <div hidden={!locationShown}><LocationCard bind:enabled={locationOn} /></div>
     <div hidden={!scriptsShown}><ScriptSensors {values} bind:active={scriptsOn} /></div>
     <details class="card" hidden={!advancedShown}>

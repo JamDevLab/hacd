@@ -7,6 +7,7 @@
   import CardDetail from "./CardDetail.svelte";
   import EntityPicker from "./EntityPicker.svelte";
   import { domainOf } from "./domainIcons";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import { guardUnsaved } from "./unsaved.svelte";
   import type { Card, CardType, Entity, PanelLayout } from "./types";
@@ -189,16 +190,18 @@
 
 <div class="editor">
   <div class="left">
-    <label class="cols">
-      {t.panelColumns}
-      <select value={draft.columns} onchange={(ev) => { snap(); draft.columns = Number(ev.currentTarget.value); }}>
-        {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
-      </select>
-    </label>
+    <div class="with-help">
+      <label class="cols">
+        {t.panelColumns}
+        <select value={draft.columns} onchange={(ev) => { snap(); draft.columns = Number(ev.currentTarget.value); }}>
+          {#each [2, 3, 4, 5, 6] as n}<option value={n}>{n}</option>{/each}
+        </select>
+      </label>
+      <Help text={t.editHint} about={t.edit} />
+    </div>
     <div class="stage" bind:this={stage}>
       <PanelGrid layout={draft} {entities} onaction={() => {}} editor={{ selected, onselect: (id) => (selected = selected === id ? "" : id), onmove: reorder }} />
     </div>
-    <p class="hint">{t.editHint}</p>
   </div>
   <div class="right">
     {#if sel}
@@ -272,7 +275,14 @@
     }
   }
   .cols {
-    max-width: 120px;
+    width: 120px;
+  }
+  .with-help {
+    align-items: end;
+  }
+  /* Centred on the 36px select. */
+  .with-help > :global(.help) {
+    margin-bottom: 8px;
   }
   /* The padding keeps the selection ring inside the scrolling column. */
   .stage {

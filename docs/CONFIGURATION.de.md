@@ -328,7 +328,7 @@ Auf der Seite Suche kannst du mit dem Entitätsfilter einzelne Entitäten ausble
 
 Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Bei Licht, Schalter, Ventilator und input_boolean sendet die App `turn_on` oder `turn_off` statt `toggle`, wenn der Zustand bekannt ist. So klappen auch schnelle Tastendrücke hintereinander. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Während du eine Taste aufnimmst, sind alle Hotkeys aus. So kannst du auch eine bereits belegte Taste drücken, etwa um zwei zu tauschen. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
 
-„Hotkey für ein Ereignis“ braucht keine Entität. Die Taste sendet das Ereignis `hacd_hotkey` an Home Assistant, mit dem Namen, den du eingegeben hast, den Tasten und der Geräte-ID des PCs. Was dann passiert, legt eine Automation fest:
+„Hotkey für ein Ereignis“ braucht keine Entität. Die Taste sendet das Ereignis `hacd_hotkey` an Home Assistant, mit dem Namen, den du eingegeben hast, den Tasten und der Geräte-ID des PCs. Was dann passiert, legt eine Automation fest. „Beispiel“ neben dem Namen zeigt sie fertig zum Kopieren:
 
 ```yaml
 triggers:

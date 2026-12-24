@@ -19,7 +19,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Sensor cards: a click opens the history graph with a scale and times, and the mouse shows value and time of a point (both quick panels).
 - Person cards: the distance to home in the corner (option of the card).
 - Camera cards: choose which part of the picture the card shows, for example with an upright camera.
-- Hotkeys can send the event `hacd_hotkey` to Home Assistant instead of switching an entity.
+- Hotkeys can send the event `hacd_hotkey` to Home Assistant instead of switching an entity. "Example" shows the matching automation.
 - PC command `command_brightness` sets the screen brightness: laptop screens on Windows and Linux, external monitors on Windows if they support DDC/CI. With the integration it is a slider.
 - Sensors for paired Bluetooth devices (connected or not, Windows and Linux) and for open windows of a program (Windows).
 
@@ -30,6 +30,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Light quick panel: names are semibold and the text uses the Windows 11 system font.
 - Light quick panel: a thermostat in one cell shows current and target temperature with bigger buttons, and is orange while heating or blue while cooling.
 - The settings window opens larger and remembers its size. Pages show their sections side by side, and the quick panel editor shows the panel next to the options of the selected card.
+- Long explanations in the settings are behind a "?" button.
+- PC commands: "Example" only shows the YAML for that command.
 
 ### Fixed
 

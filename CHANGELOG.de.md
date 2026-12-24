@@ -19,7 +19,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Sensor-Karten: Ein Klick öffnet die Verlaufsgrafik mit Skala und Zeiten, und mit der Maus siehst du Wert und Uhrzeit eines Punkts (in beiden Schnellzugriffen).
 - Personenkarten: die Entfernung nach Hause in der Ecke (Option der Karte).
 - Kamera-Karten: Du wählst, welchen Teil des Bildes die Karte zeigt, zum Beispiel bei einer Kamera im Hochformat.
-- Hotkeys können das Ereignis `hacd_hotkey` an Home Assistant senden, statt eine Entität zu schalten.
+- Hotkeys können das Ereignis `hacd_hotkey` an Home Assistant senden, statt eine Entität zu schalten. „Beispiel“ zeigt die passende Automation.
 - PC-Befehl `command_brightness` stellt die Bildschirmhelligkeit ein: Laptop-Bildschirme unter Windows und Linux, externe Monitore unter Windows, wenn sie DDC/CI können. Mit der Integration ist es ein Regler.
 - Sensoren für gekoppelte Bluetooth-Geräte (verbunden oder nicht, Windows und Linux) und für offene Fenster eines Programms (Windows).
 
@@ -30,6 +30,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Leichter Schnellzugriff: Namen sind halbfett, und der Text nutzt die Systemschrift von Windows 11.
 - Leichter Schnellzugriff: Eine Heizung mit nur einem Feld zeigt aktuelle und Zieltemperatur mit größeren Knöpfen und ist beim Heizen orange, beim Kühlen blau.
 - Das Einstellungsfenster öffnet sich größer und merkt sich seine Größe. Die Seiten zeigen ihre Bereiche nebeneinander, und beim Bearbeiten des Schnellzugriffs stehen die Optionen der gewählten Karte neben der Vorschau.
+- Lange Erklärungen in den Einstellungen stehen hinter einem „?“.
+- PC-Befehle: „Beispiel“ zeigt nur noch das YAML zum jeweiligen Befehl.
 
 ### Behoben
 

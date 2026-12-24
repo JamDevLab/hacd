@@ -3,6 +3,7 @@
   import { mdiArrowDown, mdiArrowUp, mdiDeleteOutline, mdiPlus } from "@mdi/js";
   import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import type { Entity, Info, TrayClick, TrayIconStyle } from "./types";
   import { guardUnsaved } from "./unsaved.svelte";
@@ -65,7 +66,7 @@
 
 <h1>{t.navTray}</h1>
 
-<div class="grid">
+<div class="columns">
   <div class="stack">
     <section class="card">
       <label>
@@ -87,8 +88,7 @@
     </section>
 
     <section class="card">
-      <h2>{t.trayMenu}</h2>
-      <p class="hint">{t.trayMenuHint}</p>
+      <div class="with-help"><h2>{t.trayMenu}</h2><Help text={t.trayMenuHint} about={t.trayMenu} /></div>
       <ul>
         {#each menu as e, i (e.id)}
           <li>
@@ -106,8 +106,7 @@
   </div>
 
   <section class="card">
-    <h2>{t.trayValues}</h2>
-    <p class="hint">{t.trayValuesHint}</p>
+    <div class="with-help"><h2>{t.trayValues}</h2><Help text={t.trayValuesHint} about={t.trayValues} /></div>
     {#each values as value, i}
       <div class="value">
         <input type="color" bind:value={value.color} aria-label={`${t.trayValueColor} ${i + 1}`} title={t.trayValueColor} />

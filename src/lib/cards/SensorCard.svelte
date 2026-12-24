@@ -26,7 +26,7 @@
 </script>
 
 <!-- Without a history there is nothing to open. -->
-<svelte:element this={line ? "button" : "div"} type={line ? "button" : undefined} class="pcard" role={line ? "button" : undefined} onclick={line ? () => onpopup?.(card.id) : undefined}>
+<svelte:element this={line ? "button" : "div"} type={line ? "button" : undefined} class="pcard graph" role={line ? "button" : undefined} onclick={line ? () => onpopup?.(card.id) : undefined}>
   <span class="name">{cardName(card, entity)}</span>
   <strong class="value">{entity.state}{unit ? ` ${unit}` : ""}</strong>
   {#if line}
@@ -37,13 +37,19 @@
 </svelte:element>
 
 <style>
+  .graph {
+    padding: var(--space-2) var(--space-3);
+    gap: 2px;
+  }
   .value {
-    font-size: var(--font-xl);
+    font-size: var(--font-lg);
+    line-height: 1.2;
   }
   svg {
     width: 100%;
-    height: 36px;
-    margin-top: auto;
+    flex: 1;
+    min-height: 28px;
+    height: 0;
   }
   path {
     fill: none;

@@ -55,7 +55,7 @@
 
 <h1>{t.notifications}</h1>
 
-<div class="grid">
+<div class="columns">
   <section class="card">
     <label>
       {t.notificationStyle}

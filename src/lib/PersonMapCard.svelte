@@ -2,6 +2,7 @@
   // Opt-in for the person card map: the tiles come from openstreetmap.org.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import type { Info } from "./types";
 
@@ -16,7 +17,7 @@
 </script>
 
 <section class="card" aria-labelledby="pmap">
-  <h2 id="pmap">{t.personMap}</h2>
+  <div class="with-help"><h2 id="pmap">{t.personMap}</h2><Help text={t.personMapHelp} about={t.personMap} /></div>
   <p class="hint">{t.personMapHint}</p>
   <label class="check">
     <input type="checkbox" bind:checked={enabled} onchange={save} />

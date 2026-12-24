@@ -50,14 +50,14 @@ main > .wide {
   box-sizing: border-box;
 }
 /* Cards side by side, as many columns as fit. */
-.grid {
+.columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: var(--space-4);
   align-items: start;
   margin-bottom: var(--space-4);
 }
-.grid .card {
+.columns .card {
   margin-bottom: 0;
 }
 /* The same for many cards of different height: the next one moves up into the gap. */
@@ -71,8 +71,27 @@ main > .wide {
   flex-direction: column;
   gap: var(--space-4);
 }
+/* No empty column when a search hides everything in it. */
+.stack:not(:has(> :not([hidden]))) {
+  display: none;
+}
 .flow > .card {
   break-inside: avoid;
+}
+/* A heading or control with its "?" button. */
+.with-help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.with-help > :is(h1, h2) {
+  margin: 0;
+}
+.with-help:has(> h1) {
+  margin-bottom: var(--space-4);
+}
+.with-help:has(> h2) {
+  margin-bottom: var(--space-3);
 }
 label {
   display: flex;

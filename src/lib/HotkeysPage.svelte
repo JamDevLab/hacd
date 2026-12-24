@@ -5,7 +5,10 @@
   import { onMount } from "svelte";
   import EntityPicker from "./EntityPicker.svelte";
   import Icon from "./Icon.svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
+  import YamlExample from "./YamlExample.svelte";
+  import { hotkeyYaml } from "./commandYaml";
   import { guardUnsaved } from "./unsaved.svelte";
   import type { Entity } from "./types";
 
@@ -17,9 +20,9 @@
   /** Keys that open a window: search, Assist, speaking to Assist. Empty = off. */
   let popupKeys = $state(["", "", ""]);
   const popups = [
-    { label: t.overlayHotkey, clear: t.clearOverlayHotkey },
-    { label: t.assistHotkey, clear: t.clearAssistHotkey },
-    { label: t.voiceHotkey, clear: t.clearVoiceHotkey },
+    { label: t.overlayHotkey, clear: t.clearOverlayHotkey, help: "" },
+    { label: t.assistHotkey, clear: t.clearAssistHotkey, help: t.assistHint },
+    { label: t.voiceHotkey, clear: t.clearVoiceHotkey, help: t.voiceHint },
   ];
   /** Row index being recorded; negative for `popups` (-1 is the first). */
   let recording = $state<number | null>(null);
@@ -119,23 +122,21 @@
 
 <svelte:window onkeydowncapture={record} onkeyupcapture={() => (held = false)} onblur={stopRecording} />
 
-<h1>{t.navHotkeys}</h1>
+<div class="with-help"><h1>{t.navHotkeys}</h1><Help text={t.hotkeysHint} about={t.navHotkeys} /></div>
 <section class="card">
-  <p class="hint">{t.hotkeysHint}</p>
+  {#if navigator.userAgent.includes("Linux")}<p class="hint">{t.hotkeysLinux}</p>{/if}
   {#each popups as popup, i}
     {@const slot = -i - 1}
     <div class="row">
       <button type="button" class="secondary keys" aria-label={popup.label} onclick={() => (recording = recording === slot ? null : slot)}>
         {recording === slot ? t.pressNow : popupKeys[i] ? pretty(popupKeys[i]) : t.off}
       </button>
-      <span>{popup.label}</span>
+      <span class="with-help">{popup.label}{#if popup.help}<Help text={popup.help} about={popup.label} />{/if}</span>
       <button type="button" class="secondary" aria-label={popup.clear} title={popup.clear} disabled={!popupKeys[i]} onclick={() => (popupKeys[i] = "")}>
         <Icon path={mdiDeleteOutline} />
       </button>
     </div>
   {/each}
-  <p class="hint">{t.assistHint}</p>
-  <p class="hint">{t.voiceHint}</p>
   {#if entities.length === 0}
     <p class="hint" role="status">{t.hotkeysNoEntities}</p>
   {/if}
@@ -152,7 +153,10 @@
       {#if row.event === undefined}
         <EntityPicker bind:value={row.entity_id} {entities} label={`${t.hotkeyEntity} ${i + 1}`} />
       {:else}
-        <input type="text" maxlength="64" bind:value={row.event} aria-label={`${t.hotkeyEvent} ${i + 1}`} placeholder={t.hotkeyEventPlaceholder} autocomplete="off" />
+        <span class="event">
+          <input type="text" maxlength="64" bind:value={row.event} aria-label={`${t.hotkeyEvent} ${i + 1}`} placeholder={t.hotkeyEventPlaceholder} autocomplete="off" />
+          <YamlExample hint={t.hotkeyExampleHint} examples={[hotkeyYaml(row.event.trim() || t.hotkeyExampleName)]} note={t.hotkeyExampleNote} />
+        </span>
       {/if}
       <button
         type="button"
@@ -185,6 +189,15 @@
     gap: var(--space-2);
     align-items: center;
     margin-bottom: var(--space-2);
+  }
+  .event {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .event input {
+    flex: 1;
+    min-width: 0;
   }
   .keys {
     overflow: hidden;

@@ -32,8 +32,8 @@
       label: t.navSettings,
       items: [
         { id: "connection", label: t.connection, icon: mdiLanConnect },
-        { id: "quickpanel", label: t.quickPanel, icon: mdiGestureTap },
         { id: "tray", label: t.navTray, icon: mdiDockWindow },
+        { id: "quickpanel", label: t.quickPanel, icon: mdiGestureTap },
         { id: "dashboard", label: t.dashboard, icon: mdiMonitorDashboard },
         { id: "search", label: t.navSearch, icon: mdiMagnify },
         { id: "general", label: t.navGeneral, icon: mdiCogOutline },

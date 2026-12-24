@@ -2,6 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import PopupStyleCard from "./PopupStyleCard.svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import { guardUnsaved } from "./unsaved.svelte";
   import type { Info } from "./types";
@@ -52,19 +53,21 @@
 
 <h1>{t.dashboard}</h1>
 
-<div class="grid">
+<div class="columns">
   <section class="card">
     <form onsubmit={save}>
       <label class="check">
         <input type="checkbox" bind:checked={cfg.enabled} />
         {t.dashboardEnable}
       </label>
-      <label>
-        {t.dashboardUrl}
-        <input bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
-        <small>{t.dashboardUrlHint}</small>
+      <div class="field">
+        <div class="with-help">
+          <label for="dashboard-url">{t.dashboardUrl}</label>
+          <Help text={t.dashboardUrlHint} about={t.dashboardUrl} />
+        </div>
+        <input id="dashboard-url" bind:value={cfg.url} placeholder={info.ha_url || "http://homeassistant.local:8123"} autocomplete="off" />
         {#if otherHost}<small class="warn" role="status">{t.dashboardOtherHost}</small>{/if}
-      </label>
+      </div>
       <label class="check">
         <input type="checkbox" bind:checked={cfg.hide_on_blur} />
         {t.dashboardHideOnBlur}
@@ -84,15 +87,22 @@
   </section>
 
   <PopupStyleCard popup="dashboard" onreset={load}>
-    <label class="check">
-      <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_dashboard_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
-      {t.dashboardKeepLoaded}
-    </label>
-    <small>{t.dashboardKeepLoadedHint}</small>
+    <div class="with-help">
+      <label class="check">
+        <input type="checkbox" bind:checked={keepLoaded} onchange={() => invoke("set_dashboard_keep_loaded", { keep: keepLoaded }).catch((e) => (error = String(e)))} />
+        {t.dashboardKeepLoaded}
+      </label>
+      <Help text={t.dashboardKeepLoadedHint} about={t.dashboardKeepLoaded} />
+    </div>
   </PopupStyleCard>
 </div>
 
 <style>
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
   .size {
     display: flex;
     gap: var(--space-2);

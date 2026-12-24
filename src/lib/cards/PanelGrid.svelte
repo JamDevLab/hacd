@@ -108,7 +108,8 @@
 <style>
   .grid {
     display: grid;
-    grid-auto-rows: minmax(76px, auto);
+    /* 1fr: every row is as high as the highest one. */
+    grid-auto-rows: minmax(76px, 1fr);
     gap: var(--space-2);
   }
   .cell {

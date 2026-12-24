@@ -11,6 +11,9 @@
   let { card, entity, fit = "cover", seconds }: { card: Card; entity: Entity; fit?: "cover" | "contain"; seconds?: number } = $props();
 
   const at = $derived(50 + (card.crop ?? 0));
+  const turn = $derived(card.rotate ?? 0);
+  /** As sent by HA; `src` is the turned one. */
+  let raw = $state("");
   let src = $state("");
   let failed = $state(false);
   let loading = false;
@@ -19,7 +22,7 @@
     if (loading) return;
     loading = true;
     try {
-      src = await rotated(await invoke<string>("get_camera_image", { cardId: card.id }), card.rotate);
+      raw = await invoke<string>("get_camera_image", { cardId: card.id });
       failed = false;
     } catch {
       failed = true;
@@ -27,6 +30,14 @@
       loading = false;
     }
   }
+
+  // Also runs when the angle changes in the editor, without waiting for the next picture.
+  $effect(() => {
+    if (!raw) return;
+    let stale = false;
+    rotated(raw, turn).then((s) => stale || (src = s), () => stale || (failed = true));
+    return () => (stale = true);
+  });
 
   onMount(() => {
     load();

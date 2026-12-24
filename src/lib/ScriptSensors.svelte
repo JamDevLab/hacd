@@ -3,6 +3,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { joinArgs, parseArgs } from "./args";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
   import { examplesFor, type ScriptExample } from "./scriptExamples";
   import { sensorText } from "./sensorValue";
@@ -98,7 +99,6 @@
 
 <details class="card" bind:open>
   <summary>{t.scriptSensors}</summary>
-  <p class="hint">{t.scriptSensorsHint}</p>
   {#each rows as r, i}
     <div class="script">
       <label class="check"><input type="checkbox" bind:checked={r.enabled} />{t.scriptEnabled}{#if r.enabled && !r.fresh}<small>{sensorText(values.get(`script_${r.id}`))}</small>{/if}</label>
@@ -123,9 +123,9 @@
       </select>
     {/if}
     <button type="button" onclick={save}>{t.save}</button>
+    <Help text={examples.length ? `${t.scriptSensorsHint} ${t.scriptExampleHint}` : t.scriptSensorsHint} about={t.scriptSensors} />
     {#if saved}<small role="status">{t.saved}</small>{/if}
   </div>
-  {#if examples.length}<p class="hint">{t.scriptExampleHint}</p>{/if}
   {#if error}<p class="error-text" role="alert">{error}</p>{/if}
 </details>
 

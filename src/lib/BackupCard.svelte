@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings backup: Rust writes the file; for a restore the browser file picker reads it and Rust checks it.
   import { invoke } from "@tauri-apps/api/core";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
 
   let savedTo = $state("");
@@ -35,8 +36,7 @@
 </script>
 
 <section class="card" aria-labelledby="backup">
-  <h2 id="backup">{t.backup}</h2>
-  <p class="hint">{t.backupHint}</p>
+  <div class="with-help"><h2 id="backup">{t.backup}</h2><Help text={t.backupHint} about={t.backup} /></div>
   {#if pending}
     <p role="alert">{t.restoreConfirm}</p>
     {#if pending.programs.length > 0}

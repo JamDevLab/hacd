@@ -2,6 +2,7 @@
   // Movable/resizable options plus reset for one tray popup; saved on change.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount, type Snippet } from "svelte";
+  import Help from "./Help.svelte";
   import { t } from "./i18n";
 
   let { popup, canMove = true, onreset, children }: { popup: "flyout" | "dashboard"; canMove?: boolean; onreset?: () => void; children?: Snippet } = $props();
@@ -21,8 +22,7 @@
 </script>
 
 <section class="card" aria-labelledby="win">
-  <h2 id="win">{t.popupWindow}</h2>
-  <p class="hint">{canMove ? t.popupWindowHint : t.popupWindowLightHint}</p>
+  <div class="with-help"><h2 id="win">{t.popupWindow}</h2><Help text={canMove ? t.popupWindowHint : t.popupWindowLightHint} about={t.popupWindow} /></div>
   {#if canMove}
   <label class="check">
     <input type="checkbox" bind:checked={style.movable} onchange={save} />
@@ -45,7 +45,8 @@
     flex-direction: column;
     gap: var(--space-2);
   }
-  p {
+  p,
+  .with-help {
     margin: 0;
   }
 </style>
