@@ -25,6 +25,7 @@ mod windows_impl {
     use std::ffi::c_void;
     use std::sync::OnceLock;
     use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Duration;
     use windows::Win32::Foundation::{ERROR_SUCCESS, HANDLE, LPARAM, WPARAM};
     use windows::Win32::System::Power::{
         DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, POWERBROADCAST_SETTING,
@@ -73,6 +74,14 @@ mod windows_impl {
                     &mut handle,
                 )
             };
+            // The first report comes from another thread. Without this wait the sensor list, which
+            // asks only once, would show the sensor as not available.
+            for _ in 0..50 {
+                if result != ERROR_SUCCESS || STATE.load(Ordering::Relaxed) != UNKNOWN {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
             result == ERROR_SUCCESS
         });
         match STATE.load(Ordering::Relaxed) {
