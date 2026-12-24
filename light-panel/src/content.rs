@@ -4,6 +4,7 @@ use crate::protocol::{Card, Event, Fetch};
 use crate::theme::Palette;
 use eframe::egui::{self, ColorImage, Rect, Stroke, TextureHandle, TextureOptions, pos2, vec2};
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::{Duration, Instant};
 
 const RETRY: Duration = Duration::from_secs(30);
@@ -67,7 +68,13 @@ impl Contents {
                 let every = (seconds > 0).then(|| Duration::from_secs(seconds));
                 (fetch, p.key, every)
             }
-            None if card.graph => (Fetch::History(id), 0, Some(HISTORY)),
+            None if card.graph => {
+                // The title changes when another sensor is chosen for the card.
+                // shortcut: with a title of its own the old graph stays up to 5 minutes.
+                let mut hasher = DefaultHasher::new();
+                card.title.hash(&mut hasher);
+                (Fetch::History(id), hasher.finish(), Some(HISTORY))
+            }
             None => {
                 self.0.remove(&id);
                 return;

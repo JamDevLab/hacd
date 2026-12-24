@@ -31,7 +31,7 @@
       <small class="clamp1">{subline}</small>
     {:else}
       <span class="line">
-        <MediaArt cardId={card.id} track={title} size={card.h > 1 ? 56 : 40} />
+        <MediaArt cardId={card.id} {entity} size={card.h > 1 ? 56 : 40} />
         <span class="text">
           <span class="name clamp1">{headline}</span>
           <small class="clamp1">{subline}</small>

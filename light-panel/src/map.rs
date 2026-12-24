@@ -18,6 +18,8 @@ const TILE: f64 = 256.0;
 const ZOOMS: std::ops::RangeInclusive<u8> = 5..=17;
 /// At most this often while dragging, to spare the tile server.
 const ASK_EVERY: Duration = Duration::from_millis(250);
+/// After this pause tiles that did not come are asked for again.
+const RETRY: Duration = Duration::from_secs(30);
 const WHEEL_EVERY: Duration = Duration::from_millis(150);
 const EARTH_M: f64 = 40_075_016.686;
 
@@ -129,6 +131,9 @@ impl Map {
     fn ask(&mut self, shown: &[(Key, Rect)]) {
         if self.asked.is_some_and(|t| t.elapsed() < ASK_EVERY) {
             return;
+        }
+        if self.asked.is_some_and(|t| t.elapsed() > RETRY) {
+            self.tiles.retain(|_, t| t.is_some());
         }
         let known = |k: &Key| self.tiles.contains_key(k);
         let mut need: Vec<_> = shown.iter().map(|s| s.0).filter(|k| !known(k)).collect();

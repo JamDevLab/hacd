@@ -14,7 +14,7 @@
   const load = () =>
     invoke<[number, number][]>("get_sensor_history", { cardId: card.id })
       .then((p) => (points = p))
-      .catch(() => (points = []));
+      .catch(() => {}); // keep the last graph; the next try is in a few minutes
   onMount(() => {
     load();
     const timer = setInterval(load, REFRESH_MS);

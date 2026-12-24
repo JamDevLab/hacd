@@ -30,7 +30,7 @@
 
 <PanelPopup title={cardName(card, entity)} {subtitle} {onclose}>
   <div class="now">
-    <MediaArt cardId={card.id} track={title} size={120} />
+    <MediaArt cardId={card.id} {entity} size={120} />
     <strong>{title || t.nothingPlaying}</strong>
   </div>
   {#if duration && position !== null && supports(entity, "seek")}

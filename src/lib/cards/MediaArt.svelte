@@ -3,15 +3,21 @@
   import { invoke } from "@tauri-apps/api/core";
   import { mdiMusicNote } from "@mdi/js";
   import Icon from "../Icon.svelte";
+  import type { Entity } from "../types";
 
-  let { cardId, track, size = 40 }: { cardId: string; track: string; size?: number } = $props();
+  let { cardId, entity, size = 40 }: { cardId: string; entity: Entity; size?: number } = $props();
+
+  // Some players report the title first and the cover a moment later.
+  const picture = $derived(`${entity.attrs.media_title} ${entity.attrs.entity_picture_local} ${entity.attrs.entity_picture}`);
 
   let src = $state("");
   $effect(() => {
-    track;
+    picture;
+    let current = true; // a slow answer for the previous track must not replace the new cover
     invoke<string | null>("get_media_art", { cardId })
-      .then((a) => (src = a ?? ""))
-      .catch(() => (src = ""));
+      .then((a) => { if (current) src = a ?? ""; })
+      .catch(() => { if (current) src = ""; });
+    return () => (current = false);
   });
 </script>
 
