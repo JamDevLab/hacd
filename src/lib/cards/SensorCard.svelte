@@ -47,9 +47,9 @@
   }
   svg {
     width: 100%;
-    flex: 1;
-    min-height: 28px;
-    height: 0;
+    /* A fixed base: with `flex: 1` the height follows the width and stretches the whole row. */
+    flex: 1 0 28px;
+    height: 28px;
   }
   path {
     fill: none;
