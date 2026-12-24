@@ -40,6 +40,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Der Sensor „Monitor an“ konnte unter Windows nicht verfügbar sein, weil die App ihn las, bevor Windows den Zustand gemeldet hatte.
 - Personenkarten zeigen eine Person, die ohne Koordinaten zuhause ist, an der Home-Zone. Ist die Karte aus oder fehlt der Standort, steht das jetzt dort.
 - Mediaplayer-Karten zeigen Cover aus dem Internet (aus der Kopie in Home Assistant).
+- Die Personen-Landkarte blieb in einem großen Schnellzugriff leer.
 
 ## [0.4.1] - 2026-12-23
 

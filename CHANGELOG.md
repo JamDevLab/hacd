@@ -40,6 +40,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The sensor "Monitor on" could be unavailable on Windows because the app read it before Windows had reported the state.
 - Person cards show a person who is at home without coordinates at the home zone. If the map is off or there is no location, the card says so.
 - Media player cards show covers from the internet (from the copy in Home Assistant).
+- The person map stayed empty in a large quick panel.
 
 ## [0.4.1] - 2026-12-23
 

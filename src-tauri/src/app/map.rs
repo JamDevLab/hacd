@@ -12,8 +12,8 @@ use base64::Engine;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
-/// A viewport needs at most a handful of tiles; this bounds what one call may fetch.
-const MAX_TILES: usize = 25;
+/// Bounds what one call may fetch; a map as big as a 2560x1440 screen shows up to 84 tiles.
+const MAX_TILES: usize = 100;
 
 #[derive(Serialize)]
 pub struct Position {
