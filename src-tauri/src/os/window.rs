@@ -120,6 +120,23 @@ impl ActiveWindow for SystemWindow {
     }
 }
 
+/// Windows: keeps a shown window off the screen while it takes its size and draws (DWM cloaking).
+#[cfg(windows)]
+pub fn set_cloaked(window: &tauri::WebviewWindow, cloaked: bool) {
+    use windows::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute};
+    use windows::core::BOOL;
+
+    let Ok(hwnd) = window.hwnd() else { return };
+    let value = BOOL::from(cloaked);
+    let result = unsafe { DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, (&raw const value).cast(), 4) };
+    if let Err(e) = result {
+        log::warn!("window cloak={cloaked}: {e}");
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_cloaked(_window: &tauri::WebviewWindow, _cloaked: bool) {}
+
 /// `None` behaves like an unsupported OS.
 #[cfg(test)]
 pub struct MockWindow(pub Option<WindowInfo>);

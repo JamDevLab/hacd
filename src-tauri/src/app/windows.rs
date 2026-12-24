@@ -1,8 +1,10 @@
 //! Window helpers: on-demand creation from tauri.conf.json, popup closing, events to open windows.
 
 use super::util::lock;
+use crate::os::window::set_cloaked;
 use serde::Serialize;
 use std::sync::Mutex;
+use tauri::webview::PageLoadEvent;
 use tauri::{
     AppHandle, Emitter, Manager, Monitor, PhysicalPosition, WebviewWindow, WebviewWindowBuilder,
     Window, WindowEvent, Wry,
@@ -20,6 +22,8 @@ static ARMED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Windows reports short blurs while a popup opens (e.g. when the webview takes focus), so a
 /// popup closes only if it is still unfocused after this.
 const BLUR_GRACE: std::time::Duration = std::time::Duration::from_millis(200);
+
+const CLOAK_LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// A rectangle in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -77,12 +81,28 @@ pub fn show_main(app: &AppHandle) {
     let built = builder(app, MAIN_WINDOW).and_then(|b| {
         b.inner_size(size.width, size.height)
             .maximized(size.maximized)
+            .visible(false)
+            .on_page_load(|w, load| {
+                if load.event() == PageLoadEvent::Finished {
+                    set_cloaked(&w, false);
+                }
+            })
             .build()
             .map_err(|e| e.to_string())
     });
-    if let Err(e) = built {
-        log::error!("could not open main window: {e}");
-    }
+    let window = match built {
+        Ok(w) => w,
+        Err(e) => return log::error!("could not open main window: {e}"),
+    };
+    // Shown right away, a maximized window appears small and empty first and then jumps.
+    set_cloaked(&window, true);
+    let _ = window.show();
+    let _ = window.set_focus();
+    // If the page never reports that it has loaded, the window must still appear.
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(CLOAK_LIMIT).await;
+        set_cloaked(&window, false);
+    });
 }
 
 /// Sends an event to every UI window that currently exists (not to a paused quick panel: that could
