@@ -40,7 +40,12 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Der Sensor „Monitor an“ konnte unter Windows nicht verfügbar sein, weil die App ihn las, bevor Windows den Zustand gemeldet hatte.
 - Personenkarten zeigen eine Person, die ohne Koordinaten zuhause ist, an der Home-Zone. Ist die Karte aus oder fehlt der Standort, steht das jetzt dort.
 - Mediaplayer-Karten zeigen Cover aus dem Internet (aus der Kopie in Home Assistant).
-- Die Personen-Landkarte blieb in einem großen Schnellzugriff leer.
+- Die Personen-Landkarte blieb in einem großen Schnellzugriff leer. Kartenkacheln, die nicht geladen wurden, fordert die App erneut an.
+- Skript-Sensoren und eigene Programme: Ein Programm, das ein anderes im Hintergrund weiterlaufen lässt, blockiert die App nicht mehr, und Ausgaben mit Zeichen aus einer alten Windows-Codepage gehen nicht mehr verloren.
+- Dashboard: Eine vollständige Adresse auf Home Assistant wechselt jetzt auch auf die zweite Adresse.
+- Schnellzugriff: Wählst du für eine Kamera- oder Sensor-Karte eine andere Entität, siehst du sofort deren Bild oder Verlauf.
+- Mediaplayer-Karten laden das Cover neu, wenn es erst nach dem Titel ankommt, und zeigen nicht mehr das Cover des vorherigen Titels.
+- Integration: Der Mediaplayer zeigt keine alte Lautstärke mehr, wenn der PC keine meldet.
 
 ## [0.4.1] - 2026-12-23
 

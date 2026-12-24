@@ -40,7 +40,12 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The sensor "Monitor on" could be unavailable on Windows because the app read it before Windows had reported the state.
 - Person cards show a person who is at home without coordinates at the home zone. If the map is off or there is no location, the card says so.
 - Media player cards show covers from the internet (from the copy in Home Assistant).
-- The person map stayed empty in a large quick panel.
+- The person map stayed empty in a large quick panel. Map tiles that did not load are asked for again.
+- Script sensors and custom programs: a program that leaves another one running in the background no longer blocks the app, and output with characters in an old Windows code page is no longer lost.
+- Dashboard: a full address on Home Assistant also switches to the second address.
+- Quick panel: choosing another entity for a camera or sensor card shows its picture or graph at once.
+- Media player cards load the cover again when it arrives after the title, and no longer show the cover of the previous track.
+- Integration: the media player no longer shows an old volume when the PC does not report one.
 
 ## [0.4.1] - 2026-12-23
 
