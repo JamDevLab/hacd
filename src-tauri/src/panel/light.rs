@@ -42,8 +42,10 @@ pub struct LightCard {
     /// Everything else the card can do, shown after a click on its corner; empty = no corner.
     pub detail: Vec<DetailRow>,
     pub picture: Option<LightPicture>,
-    /// History graph under the value.
+    /// History graph under the value; a click opens it with a scale.
     pub graph: bool,
+    /// For the scale of the graph.
+    pub unit: String,
     /// A click opens the map.
     pub map: Option<LightPosition>,
     /// Why a click opens no map; shown instead of doing nothing.
@@ -225,6 +227,11 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
         short: entity.map_or_else(String::new, |e| short(card, e, control.is_some(), de)),
         picture: entity.and_then(|e| picture(card, e)),
         graph: card.kind == CardType::Sensor && entity.is_some(),
+        unit: entity
+            .filter(|_| card.kind == CardType::Sensor)
+            .and_then(|e| text(e, "unit_of_measurement"))
+            .unwrap_or("")
+            .into(),
         map,
         hint: if lost { no_location_hint(de) } else { "" },
         corner: entity
@@ -286,6 +293,17 @@ mod tests {
         assert_eq!(s.cards[0].title, "Mine");
         assert_eq!(s.cards[0].state, "21.5 °C");
         assert!(!s.cards[0].on);
+    }
+
+    #[test]
+    fn sensor_cards_have_a_graph_with_its_unit() {
+        let mut layout = layout("");
+        layout.cards[0].kind = CardType::Sensor;
+        layout.cards[0].entity = "sensor.power".into();
+        let attrs = json!({"unit_of_measurement": "W"});
+        let attrs = attrs.as_object().unwrap().clone();
+        let s = state(&layout, &[entity("sensor.power", "412", attrs)], false);
+        assert!(s.cards[0].graph && s.cards[0].unit == "W");
     }
 
     #[test]

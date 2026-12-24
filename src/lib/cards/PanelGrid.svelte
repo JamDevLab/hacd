@@ -77,7 +77,7 @@
       {:else if card.type === "alarm"}
         <AlarmCard {card} {entity} {act} />
       {:else if card.type === "sensor"}
-        <SensorCard {card} {entity} />
+        <SensorCard {card} {entity} {onpopup} />
       {:else if card.type === "weather"}
         <WeatherCard {card} {entity} />
       {:else if card.type === "media_player"}

@@ -290,7 +290,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | Platzhalter | Leere Zelle ohne Entität, um Lücken im Raster zu lassen. Mit „Platzhalter hinzufügen“ einfügen. |
 | PC-Befehl | Startet eines deiner eigenen Programme von der Seite „PC-Befehle“ auf diesem PC, ohne Home Assistant. Hat keine Entität. Mit „PC-Befehl hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
-| Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
+| Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Ein Klick öffnet die Grafik mit Skala und Zeiten; mit der Maus siehst du Wert und Uhrzeit eines Punkts. Nur Zahlenwerte. |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. „Bild drehen“ dreht es um 90, 180 oder 270 Grad. „Bildausschnitt“ verschiebt den sichtbaren Teil auf der Karte, wenn das Bild nicht ganz hineinpasst, zum Beispiel bei Hochkant. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 

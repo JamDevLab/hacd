@@ -42,7 +42,9 @@ pub fn draw(
 ) -> Option<Input> {
     let (fill, text, muted) = card_colors(p, card);
     let hinting = card.tap.is_none() && !card.hint.is_empty();
-    let clickable = card.tap.is_some() || card.opens() || hinting;
+    // Without a history there is nothing to open.
+    let opens = card.opens() && (!card.graph || contents.history(&card.id).is_some());
+    let clickable = card.tap.is_some() || opens || hinting;
     let sense = if clickable {
         egui::Sense::click()
     } else {
@@ -175,7 +177,7 @@ pub fn draw(
     if body.clicked() {
         input = match (&card.confirm, &card.tap) {
             (Some(_), _) if !local.asking => Some(Input::Ask),
-            (_, None) if card.opens() => Some(Input::Detail),
+            (_, None) if opens => Some(Input::Detail),
             (_, None) if hinting => Some(Input::Ask),
             (_, tap) => tap.clone().map(Input::Run),
         };

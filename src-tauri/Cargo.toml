@@ -37,6 +37,8 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-log = "2"
 tauri-plugin-autostart = "2"
 log = "0.4.35"
+# Already in Cargo.lock (via tauri); local time of history points.
+time = { version = "0.3", features = ["local-offset"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-updater = "2"
 

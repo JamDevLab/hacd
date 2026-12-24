@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Display only: current value with its unit and a sparkline of the last hours (history comes from Rust).
+  // Current value with its unit and a sparkline of the last hours (history comes from Rust); a click opens it with a scale.
   import { invoke } from "@tauri-apps/api/core";
   import { onMount } from "svelte";
   import { t } from "../i18n";
@@ -7,7 +7,7 @@
   import { sparkline } from "./sparkline";
   import type { Card, Entity } from "../types";
 
-  let { card, entity }: { card: Card; entity: Entity } = $props();
+  let { card, entity, onpopup }: { card: Card; entity: Entity; onpopup?: (cardId: string) => void } = $props();
 
   const REFRESH_MS = 5 * 60_000;
   let points = $state<[number, number][]>([]);
@@ -25,7 +25,8 @@
   const line = $derived(sparkline(points, 120, 36));
 </script>
 
-<div class="pcard">
+<!-- Without a history there is nothing to open. -->
+<svelte:element this={line ? "button" : "div"} type={line ? "button" : undefined} class="pcard" role={line ? "button" : undefined} onclick={line ? () => onpopup?.(card.id) : undefined}>
   <span class="name">{cardName(card, entity)}</span>
   <strong class="value">{entity.state}{unit ? ` ${unit}` : ""}</strong>
   {#if line}
@@ -33,7 +34,7 @@
   {:else}
     <small>{t.sensorNoHistory}</small>
   {/if}
-</div>
+</svelte:element>
 
 <style>
   .value {

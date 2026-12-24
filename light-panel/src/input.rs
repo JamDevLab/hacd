@@ -1,5 +1,6 @@
 //! Reads the app's lines on its own thread and decodes pictures there, so the window stays smooth.
 
+use crate::content::History;
 use crate::protocol::{self, Answer, State};
 use crate::window::Place;
 use base64::Engine;
@@ -22,7 +23,7 @@ pub enum Message {
     State(Box<State>),
     /// `None`: not available.
     Picture(String, Option<ColorImage>),
-    History(String, Option<Vec<[f64; 2]>>),
+    History(String, Option<History>),
     Tiles(u8, Vec<Tile>),
     Show(Place),
     Hide,
@@ -79,7 +80,9 @@ fn message(line: &str) -> Option<Message> {
             let turned = data.as_deref().and_then(|d| decode(d, rotate));
             Message::Picture(id, turned)
         }
-        Answer::History { id, points } => Message::History(id, points),
+        Answer::History { id, points, times } => {
+            Message::History(id, points.map(|points| History { points, times }))
+        }
         Answer::Tiles { zoom, tiles } => {
             let tiles = tiles.into_iter().map(|(x, y, d)| (x, y, picture(d)));
             Message::Tiles(zoom, tiles.collect())
@@ -153,7 +156,9 @@ mod tests {
     #[test]
     fn answers_and_states_are_told_apart() {
         let m = message(r#"{"answer":{"history":{"id":"c1","points":[[1,2.5]]}}}"#);
-        assert!(matches!(m, Some(Message::History(id, Some(p))) if id == "c1" && p.len() == 1));
+        assert!(
+            matches!(m, Some(Message::History(id, Some(p))) if id == "c1" && p.points.len() == 1)
+        );
         let m = message(r#"{"answer":{"tiles":{"zoom":3,"tiles":[[1,2,null]]}}}"#);
         assert!(matches!(m, Some(Message::Tiles(3, t)) if t.len() == 1 && t[0].2.is_none()));
         assert!(matches!(

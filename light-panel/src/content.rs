@@ -16,7 +16,14 @@ enum Content {
     Waiting,
     Failed,
     Picture(TextureHandle),
-    Graph(Vec<[f64; 2]>),
+    Graph(History),
+}
+
+#[derive(Debug, Default)]
+pub struct History {
+    pub points: Vec<[f64; 2]>,
+    /// Local time of each point, ready to show.
+    pub times: Vec<String>,
 }
 
 struct Slot {
@@ -89,8 +96,8 @@ impl Contents {
         self.came(id, content);
     }
 
-    pub fn history_came(&mut self, id: &str, points: Option<Vec<[f64; 2]>>) {
-        self.came(id, points.map(Content::Graph));
+    pub fn history_came(&mut self, id: &str, history: Option<History>) {
+        self.came(id, history.map(Content::Graph));
     }
 
     fn came(&mut self, id: &str, content: Option<Content>) {
@@ -111,7 +118,15 @@ impl Contents {
     pub fn graph(&self, id: &str) -> Option<&[[f64; 2]]> {
         match &self.0.get(id)?.content {
             Content::Waiting => Some(&[]),
-            Content::Graph(p) if p.len() > 1 => Some(p),
+            Content::Graph(h) if h.points.len() > 1 => Some(&h.points),
+            _ => None,
+        }
+    }
+
+    /// Two or more points and their times, for the big view.
+    pub fn history(&self, id: &str) -> Option<&History> {
+        match &self.0.get(id)?.content {
+            Content::Graph(h) if h.points.len() > 1 => Some(h),
             _ => None,
         }
     }
@@ -136,7 +151,7 @@ pub fn graph(ui: &egui::Ui, rect: Rect, points: &[[f64; 2]], p: &Palette) {
         .add(egui::Shape::line(line, Stroke::new(1.5, p.accent)));
 }
 
-fn line(points: &[[f64; 2]], rect: Rect) -> Vec<egui::Pos2> {
+pub fn line(points: &[[f64; 2]], rect: Rect) -> Vec<egui::Pos2> {
     let ends = |i: usize| {
         let values = points.iter().map(|p| p[i]);
         (
@@ -178,7 +193,7 @@ mod tests {
         assert!(!slot.due(2, ten, after(11)), "one question at a time");
         assert!(slot.due(1, ten, after(21)), "the answer got lost");
         slot.open = false;
-        slot.content = Content::Graph(vec![]);
+        slot.content = Content::Graph(History::default());
         assert!(!slot.due(1, ten, after(9)) && slot.due(1, ten, after(10)));
         assert!(!slot.due(1, None, after(999)) && slot.due(2, None, after(1)));
         slot.content = Content::Failed;

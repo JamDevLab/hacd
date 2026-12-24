@@ -61,7 +61,8 @@ pub fn path(entity_id: &str, start: i64, end: i64) -> Option<String> {
     })
 }
 
-/// `[unix seconds, value]` pairs of the numeric states, at most `MAX_POINTS`.
+/// `[unix seconds, value]` pairs of the numeric states, at most `MAX_POINTS`. A long series keeps
+/// the lowest and highest value of each stretch, so the ends of the scale are real.
 pub fn points(body: &Value) -> Vec<[f64; 2]> {
     let all: Vec<[f64; 2]> = body[0]
         .as_array()
@@ -76,8 +77,26 @@ pub fn points(body: &Value) -> Vec<[f64; 2]> {
             Some([parse_iso(at)?, value])
         })
         .collect();
-    let step = all.len().div_ceil(MAX_POINTS).max(1);
-    all.into_iter().step_by(step).collect()
+    if all.len() <= MAX_POINTS {
+        return all;
+    }
+    let stretch = all.len().div_ceil(MAX_POINTS / 2);
+    all.chunks(stretch)
+        .flat_map(|c| {
+            let (mut low, mut high) = (0, 0);
+            for (i, p) in c.iter().enumerate() {
+                if p[1] < c[low][1] {
+                    low = i;
+                }
+                if p[1] > c[high][1] {
+                    high = i;
+                }
+            }
+            let (first, last) = (low.min(high), low.max(high));
+            let last = (first != last).then_some(c[last]);
+            std::iter::once(c[first]).chain(last)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -108,10 +127,13 @@ mod tests {
         let p = points(&body);
         assert_eq!(p.len(), 1);
         assert_eq!(p[0][1], 21.5);
-        let many: Vec<_> = (0..1000)
-            .map(|i| json!({"state": i.to_string(), "last_changed": "2026-12-12T10:00:00+00:00"}))
+        let state = |i: i32| if i == 777 { -5 } else { i % 500 };
+        let many: Vec<_> = (0..1001)
+            .map(|i| json!({"state": state(i).to_string(), "last_changed": iso_utc(i.into())}))
             .collect();
-        assert!(points(&json!([many])).len() <= MAX_POINTS);
+        let p = points(&json!([many]));
+        assert!(p.len() <= MAX_POINTS && p.is_sorted_by(|a, b| a[0] < b[0]));
+        assert!(p.contains(&[777.0, -5.0]) && p.contains(&[499.0, 499.0]));
         assert!(points(&json!([])).is_empty());
     }
 

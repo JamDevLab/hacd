@@ -80,6 +80,9 @@ pub struct Card {
     pub picture: Option<Picture>,
     #[serde(default)]
     pub graph: bool,
+    /// Of the values in the graph.
+    #[serde(default)]
+    pub unit: String,
     pub map: Option<Position>,
     /// Why a click opens nothing.
     #[serde(default)]
@@ -97,9 +100,9 @@ impl Card {
         self.picture.as_ref().is_some_and(|p| p.kind == "camera")
     }
 
-    /// A click opens the big view (map, camera); such cards have no action.
+    /// A click opens the big view (map, camera, graph); such cards have no action.
     pub fn opens(&self) -> bool {
-        self.tap.is_none() && (self.map.is_some() || self.is_camera())
+        self.tap.is_none() && (self.map.is_some() || self.graph || self.is_camera())
     }
 }
 
@@ -135,6 +138,9 @@ pub enum Answer {
     History {
         id: String,
         points: Option<Vec<[f64; 2]>>,
+        /// Local time of each point, ready to show.
+        #[serde(default)]
+        times: Vec<String>,
     },
     Tiles {
         zoom: u8,

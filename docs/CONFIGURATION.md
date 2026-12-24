@@ -290,7 +290,7 @@ The switchable entities of the cards come first in the search overlay. Settings 
 | Spacer | Empty cell without an entity, to leave gaps in the grid. Add it with "Add spacer". |
 | PC command | Starts one of your own programs from the "PC commands" page on this PC, without Home Assistant. Has no entity. Add it with "Add PC command". |
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
-| Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. Numeric states only. |
+| Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. A click opens the graph with a scale and times; the mouse shows value and time of a point. Numeric states only. |
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. "Rotate picture" turns it by 90, 180 or 270 degrees. "Visible part of the picture" moves the part you see on the card if the picture does not fit, for example an upright one. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 

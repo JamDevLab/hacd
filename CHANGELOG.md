@@ -16,6 +16,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Camera cards: the picture can be rotated by 90, 180 or 270 degrees.
 - Light quick panel: a camera opens on up to a quarter of the screen, and on the full screen after another click.
 - Light quick panel: the size can be changed and is remembered, and the panel can stay loaded in the background (off by default).
+- Sensor cards: a click opens the history graph with a scale and times, and the mouse shows value and time of a point (both quick panels).
 - Person cards: the distance to home in the corner (option of the card).
 - Camera cards: choose which part of the picture the card shows, for example with an upright camera.
 - Hotkeys can send the event `hacd_hotkey` to Home Assistant instead of switching an entity.

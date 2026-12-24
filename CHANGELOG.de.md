@@ -16,6 +16,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Kamera-Karten: Das Bild lässt sich um 90, 180 oder 270 Grad drehen.
 - Leichter Schnellzugriff: Eine Kamera öffnet sich auf bis zu einem Viertel des Bildschirms und nach einem weiteren Klick im Vollbild.
 - Leichter Schnellzugriff: Die Größe lässt sich ändern und wird gemerkt, und er kann im Hintergrund geladen bleiben (standardmäßig aus).
+- Sensor-Karten: Ein Klick öffnet die Verlaufsgrafik mit Skala und Zeiten, und mit der Maus siehst du Wert und Uhrzeit eines Punkts (in beiden Schnellzugriffen).
 - Personenkarten: die Entfernung nach Hause in der Ecke (Option der Karte).
 - Kamera-Karten: Du wählst, welchen Teil des Bildes die Karte zeigt, zum Beispiel bei einer Kamera im Hochformat.
 - Hotkeys können das Ereignis `hacd_hotkey` an Home Assistant senden, statt eine Entität zu schalten.

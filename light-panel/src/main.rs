@@ -4,6 +4,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod camera;
+mod chart;
 mod content;
 mod detail;
 mod fonts;
@@ -243,7 +244,10 @@ impl Panel {
             return true;
         }
         let back = detail::title(ui, card, &self.state.back_label, p);
-        let (sent, height) = if let Some(at) = card.map.as_ref().filter(|_| card.opens()) {
+        let (sent, height) = if card.graph {
+            chart::show(ui, self.contents.history(&card.id), &card.unit, p);
+            (None, chart::HEIGHT)
+        } else if let Some(at) = card.map.as_ref().filter(|_| card.opens()) {
             let map = self.map.get_or_insert_with(Map::new);
             map.show(ui, card, at, picture, p);
             (None, map::HEIGHT)
