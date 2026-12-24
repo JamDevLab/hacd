@@ -271,6 +271,8 @@ fn feed(app: &AppHandle, stdin: &Mutex<ChildStdin>, open: &AtomicBool, closed: &
     let mut last = String::new();
     while !closed.load(Ordering::Relaxed) {
         if !open.load(Ordering::SeqCst) {
+            // `reveal` sends a state of its own, so `last` is no longer what the panel shows.
+            last.clear();
             std::thread::sleep(PUSH_EVERY);
             continue;
         }

@@ -277,6 +277,7 @@ impl Panel {
 impl eframe::App for Panel {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         let messages: Vec<_> = self.rx.iter().flat_map(Receiver::try_iter).collect();
+        let mut just_shown = false;
         for message in messages {
             match message {
                 Message::State(s) => self.take(*s),
@@ -289,14 +290,14 @@ impl eframe::App for Panel {
                 }
                 Message::Show(place) => {
                     self.show(ctx, place);
-                    // Focus and keys are still those of the last shown frame.
-                    return;
+                    just_shown = true;
                 }
-                Message::Hide if self.shown => return self.hide(ctx),
+                Message::Hide if self.shown => self.hide(ctx),
                 Message::Hide => {}
             }
         }
-        if !self.shown {
+        // Then focus and keys are still those of the last shown frame.
+        if !self.shown || just_shown {
             return;
         }
         // For pictures that are due and chosen values that expire.

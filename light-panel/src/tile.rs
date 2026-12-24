@@ -340,9 +340,14 @@ fn degrees(value: f64) -> String {
     format!("{}°", (value * 10.0).round() / 10.0)
 }
 
-fn step(c: &Control, value: f64, up: bool) -> Input {
+/// Not `clamp`: that panics when an entity reports a minimum above its maximum.
+fn stepped(c: &Control, value: f64, up: bool) -> f64 {
     let next = if up { value + c.step } else { value - c.step };
-    Input::Set(c.action.clone(), next.max(c.min).min(c.max))
+    next.max(c.min).min(c.max)
+}
+
+fn step(c: &Control, value: f64, up: bool) -> Input {
+    Input::Set(c.action.clone(), stepped(c, value, up))
 }
 
 /// − and + share the whole width of a narrow tile.
@@ -355,7 +360,7 @@ fn halves(ui: &mut egui::Ui, c: &Control, value: f64) -> Option<Input> {
         (pos2(area.max.x - size.x, area.min.y), "plus", true),
     ] {
         let place = egui::UiBuilder::new().max_rect(Rect::from_min_size(min, size));
-        let next = degrees((if up { value + c.step } else { value - c.step }).clamp(c.min, c.max));
+        let next = degrees(stepped(c, value, up));
         let glyph = crate::icons::glyph(icon);
         if ui
             .scope_builder(place, |ui| icon_button(ui, size, glyph, &next))
@@ -386,6 +391,19 @@ pub fn stepper(ui: &mut egui::Ui, c: &Control, value: f64, text: Color32) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn swapped_limits_of_a_thermostat_do_not_panic() {
+        let c = Control {
+            stepper: true,
+            action: "temperature".into(),
+            value: 20.0,
+            min: 30.0,
+            max: 10.0,
+            step: 0.5,
+        };
+        assert_eq!(stepped(&c, 20.0, true), 10.0);
+    }
 
     /// Lights report colours like 28.395, and showing one must not send it back.
     #[test]
