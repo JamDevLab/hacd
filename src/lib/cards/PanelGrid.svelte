@@ -41,7 +41,7 @@
 </script>
 
 <div class="grid" style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))">
-  {#each layout.cards as card, i (`${card.id} ${card.entity}`)}
+  {#each layout.cards as card, i (`${card.id} ${card.entity} ${card.hours}`)}
     {@const entity = byId.get(card.entity) ?? missing(card.entity)}
     {@const act = (action: string, value?: Value) => onaction(card.id, action, value)}
     <div

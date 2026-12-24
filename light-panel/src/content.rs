@@ -32,6 +32,8 @@ struct Slot {
     asked: Instant,
     open: bool,
     content: Content,
+    /// Failed answers in a row; one is forgiven, so a short gap does not blank the picture.
+    misses: u8,
 }
 
 impl Slot {
@@ -40,11 +42,25 @@ impl Slot {
         if self.open {
             return age > LOST;
         }
-        let every = match self.content {
-            Content::Failed => Some(every.map_or(RETRY, |e| e.min(RETRY))),
-            _ => every,
+        let every = if self.misses > 0 {
+            Some(every.map_or(RETRY, |e| e.min(RETRY)))
+        } else {
+            every
         };
         key != self.key || every.is_some_and(|e| age >= e)
+    }
+
+    fn answered(&mut self, content: Option<Content>) {
+        self.open = false;
+        if let Some(content) = content {
+            self.content = content;
+            self.misses = 0;
+            return;
+        }
+        self.misses = self.misses.saturating_add(1);
+        if self.misses > 1 || matches!(self.content, Content::Waiting) {
+            self.content = Content::Failed;
+        }
     }
 }
 
@@ -69,10 +85,8 @@ impl Contents {
                 (fetch, p.key, every)
             }
             None if card.graph => {
-                // The title changes when another sensor is chosen for the card.
-                // shortcut: with a title of its own the old graph stays up to 5 minutes.
                 let mut hasher = DefaultHasher::new();
-                card.title.hash(&mut hasher);
+                card.graph_key.hash(&mut hasher);
                 (Fetch::History(id), hasher.finish(), Some(HISTORY))
             }
             None => {
@@ -85,12 +99,17 @@ impl Contents {
         if slot.is_some_and(|s| !s.due(key, every, now)) {
             return;
         }
-        let content = self.0.remove(&card.id).map(|s| s.content);
+        let old = self.0.remove(&card.id);
+        // The content of another key is not forgiven: it shows the wrong camera or track.
+        let misses = old
+            .as_ref()
+            .map_or(0, |s| if s.key == key { s.misses } else { 1 });
         let slot = Slot {
             key,
             asked: now,
             open: true,
-            content: content.unwrap_or(Content::Waiting),
+            content: old.map_or(Content::Waiting, |s| s.content),
+            misses,
         };
         self.0.insert(card.id.clone(), slot);
         crate::send(&Event::Fetch(fetch));
@@ -109,8 +128,7 @@ impl Contents {
 
     fn came(&mut self, id: &str, content: Option<Content>) {
         if let Some(slot) = self.0.get_mut(id) {
-            slot.open = false;
-            slot.content = content.unwrap_or(Content::Failed);
+            slot.answered(content);
         }
     }
 
@@ -195,6 +213,7 @@ mod tests {
             asked: start,
             open: true,
             content: Content::Waiting,
+            misses: 0,
         };
         let ten = Some(Duration::from_secs(10));
         assert!(!slot.due(2, ten, after(11)), "one question at a time");
@@ -203,8 +222,11 @@ mod tests {
         slot.content = Content::Graph(History::default());
         assert!(!slot.due(1, ten, after(9)) && slot.due(1, ten, after(10)));
         assert!(!slot.due(1, None, after(999)) && slot.due(2, None, after(1)));
-        slot.content = Content::Failed;
+        slot.answered(None);
         assert!(!slot.due(1, None, after(29)) && slot.due(1, None, after(30)));
+        assert!(matches!(slot.content, Content::Graph(_)), "one is forgiven");
+        slot.answered(None);
+        assert!(matches!(slot.content, Content::Failed));
     }
 
     #[test]

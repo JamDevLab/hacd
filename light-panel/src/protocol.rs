@@ -80,6 +80,9 @@ pub struct Card {
     pub picture: Option<Picture>,
     #[serde(default)]
     pub graph: bool,
+    /// Another key: load the graph again.
+    #[serde(default)]
+    pub graph_key: String,
     /// Of the values in the graph.
     #[serde(default)]
     pub unit: String,

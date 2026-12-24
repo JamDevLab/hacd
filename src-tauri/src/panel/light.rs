@@ -44,6 +44,8 @@ pub struct LightCard {
     pub picture: Option<LightPicture>,
     /// History graph under the value; a click opens it with a scale.
     pub graph: bool,
+    /// Changes with what the graph shows, so the panel loads it again.
+    pub graph_key: String,
     /// For the scale of the graph.
     pub unit: String,
     /// A click opens the map.
@@ -259,6 +261,7 @@ fn light_card(card: &Card, entities: &[Entity], de: bool) -> LightCard {
             .filter(|_| is_printer)
             .and_then(|e| printer::progress(card, e, entities)),
         graph: card.kind == CardType::Sensor && entity.is_some(),
+        graph_key: format!("{} {}", card.entity, card.hours),
         unit: entity
             .filter(|_| card.kind == CardType::Sensor)
             .and_then(|e| text(e, "unit_of_measurement"))
@@ -336,6 +339,9 @@ mod tests {
         let attrs = attrs.as_object().unwrap().clone();
         let s = state(&layout, &[entity("sensor.power", "412", attrs)], false);
         assert!(s.cards[0].graph && s.cards[0].unit == "W");
+        let before = s.cards[0].graph_key.clone();
+        layout.cards[0].hours = 48;
+        assert_ne!(state(&layout, &[], false).cards[0].graph_key, before);
     }
 
     #[test]

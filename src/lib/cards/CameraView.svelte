@@ -15,7 +15,8 @@
   /** As sent by HA; `src` is the turned one. */
   let raw = $state("");
   let src = $state("");
-  let failed = $state(false);
+  /** Failures in a row; one is forgiven, so a short gap does not blank the picture. */
+  let misses = $state(0);
   let loading = false;
 
   async function load() {
@@ -23,9 +24,9 @@
     loading = true;
     try {
       raw = await invoke<string>("get_camera_image", { cardId: card.id });
-      failed = false;
+      misses = 0;
     } catch {
-      failed = true;
+      misses++;
     } finally {
       loading = false;
     }
@@ -35,7 +36,7 @@
   $effect(() => {
     if (!raw) return;
     let stale = false;
-    rotated(raw, turn).then((s) => stale || (src = s), () => stale || (failed = true));
+    rotated(raw, turn).then((s) => stale || (src = s), () => stale || (misses = 2));
     return () => (stale = true);
   });
 
@@ -46,7 +47,7 @@
   });
 </script>
 
-{#if src && !failed}
+{#if src && misses < 2}
   <img {src} alt={cardName(card, entity)} style:object-fit={fit} style:object-position={`${at}% ${at}%`} />
 {:else}
   <small>{t.cameraUnavailable}</small>

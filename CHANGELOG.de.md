@@ -43,7 +43,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Die Personen-Landkarte blieb in einem großen Schnellzugriff leer. Kartenkacheln, die nicht geladen wurden, fordert die App erneut an.
 - Skript-Sensoren und eigene Programme: Ein Programm, das ein anderes im Hintergrund weiterlaufen lässt, blockiert die App nicht mehr, und Ausgaben mit Zeichen aus einer alten Windows-Codepage gehen nicht mehr verloren.
 - Dashboard: Eine vollständige Adresse auf Home Assistant wechselt jetzt auch auf die zweite Adresse.
-- Schnellzugriff: Wählst du für eine Kamera- oder Sensor-Karte eine andere Entität, siehst du sofort deren Bild oder Verlauf.
+- Schnellzugriff: Wählst du für eine Kamera- oder Sensor-Karte eine andere Entität oder für den Verlauf eine andere Stundenzahl, siehst du sofort das neue Bild oder den neuen Verlauf.
+- Kamerabilder und Verläufe verschwinden nicht mehr, wenn ein einzelnes Nachladen fehlschlägt.
 - Mediaplayer-Karten laden das Cover neu, wenn es erst nach dem Titel ankommt, und zeigen nicht mehr das Cover des vorherigen Titels.
 - Integration: Der Mediaplayer zeigt keine alte Lautstärke mehr, wenn der PC keine meldet.
 
