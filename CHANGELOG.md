@@ -16,6 +16,11 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Camera cards: the picture can be rotated by 90, 180 or 270 degrees.
 - Light quick panel: a camera opens on up to a quarter of the screen, and on the full screen after another click.
 - Light quick panel: the size can be changed and is remembered, and the panel can stay loaded in the background (off by default).
+- Person cards: the distance to home in the corner (option of the card).
+- Camera cards: choose which part of the picture the card shows, for example with an upright camera.
+- Hotkeys can send the event `hacd_hotkey` to Home Assistant instead of switching an entity.
+- PC command `command_brightness` sets the screen brightness: laptop screens on Windows and Linux, external monitors on Windows if they support DDC/CI. With the integration it is a slider.
+- Sensors for paired Bluetooth devices (connected or not, Windows and Linux) and for open windows of a program (Windows).
 
 ### Changed
 
@@ -23,9 +28,12 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - If the light quick panel cannot open its window (no OpenGL 2, as in some virtual machines), the app opens the web view panel instead.
 - Light quick panel: names are semibold and the text uses the Windows 11 system font.
 - Light quick panel: a thermostat in one cell shows current and target temperature with bigger buttons, and is orange while heating or blue while cooling.
+- The settings window opens larger and remembers its size. Pages show their sections side by side, and the quick panel editor shows the panel next to the options of the selected card.
 
 ### Fixed
 
+- The sensor "Monitor on" could be unavailable on Windows because the app read it before Windows had reported the state.
+- Person cards show a person who is at home without coordinates at the home zone. If the map is off or there is no location, the card says so.
 - Media player cards show covers from the internet (from the copy in Home Assistant).
 
 ## [0.4.1] - 2026-12-23

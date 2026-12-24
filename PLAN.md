@@ -78,7 +78,10 @@ The background service (see Open) is large and gets its own design first.
 ## Done (0.5.0)
 
 - **Light quick panel:** details of lights, thermostats, covers and media players, last notifications, history graph, camera (quarter and full screen), cover art, person map, resizing, staying loaded, Windows 11 font. Default for new installs, falls back to the web view panel without OpenGL 2.
-- **Camera cards:** rotation.
+- **Cards:** camera rotation and visible part, distance to home in the corner of a person card.
+- **Sensors and commands:** paired Bluetooth devices, open windows of a program (Windows), screen brightness, hotkeys that send an event.
+- **Settings window:** two columns, larger, remembers its size.
+- Not yet confirmed on real hardware: monitor sensor after the fix, brightness (DDC/CI and laptop), window and Bluetooth sensors, window size.
 
 ## Known gaps
 
@@ -93,7 +96,8 @@ The background service (see Open) is large and gets its own design first.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Remove the web view quick panel once the light one has proved itself as the default (it cannot be moved yet, and needs OpenGL 2).
 - macOS.
-- Later: Bluetooth devices, Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
+- winget: `tools/winget-manifest.mjs` writes the manifest after a release, see `docs/DEVELOPMENT.md`. Not submitted yet.
+- Later: Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
 - Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.

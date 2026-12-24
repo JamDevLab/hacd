@@ -18,7 +18,8 @@ Legend: have / partial / missing, seen from hacd. "Script sensor" means a sensor
 | WebcamActive, MicrophoneActive | have |
 | WebcamProcess, MicrophoneProcess | missing on purpose (privacy) |
 | ActiveWindow | have, Windows only |
-| NamedWindow, NamedActiveWindow, WindowState | missing |
+| NamedWindow | have by program (`window_<name>`, Windows), not by title |
+| NamedActiveWindow, WindowState | missing |
 | GpuLoad, GpuTemperature | load: have (Intel on Linux: missing); temperature: NVIDIA, AMD on Linux |
 | CurrentClockSpeed | missing (script sensor) |
 | CurrentVolume, Audio | partial: volume, muted, audio playing, output and input devices; no per-app data |
@@ -29,7 +30,7 @@ Legend: have / partial / missing, seen from hacd. "Script sensor" means a sensor
 | Display, Screenshot | missing |
 | ProcessActive | have |
 | WindowsUpdates, Printers, ServiceState | Windows: own sensors through the Windows APIs. Linux: script sensor with a ready-made example |
-| BluetoothDevices, BluetoothLeDevices | missing |
+| BluetoothDevices, BluetoothLeDevices | paired devices: have (Windows, Linux); no scan for others |
 | ActiveDesktop, AccentColor | missing |
 | GeoLocation | partial: home or away only, no coordinates |
 | Powershell, WmiQuery, PerformanceCounter | partial: script sensor |
@@ -113,7 +114,7 @@ Numbers refer to hass-agent/HASS.Agent unless noted. Reaction counts are low; "c
 13. [#323 KeyCommand hold key](https://github.com/hass-agent/HASS.Agent/issues/323) and LAB02 #323 stuck keys: media/key presses as commands. **hacd:** Media keys: have. Other keys: missing.
 14. [#357 Own tray icon](https://github.com/hass-agent/HASS.Agent/issues/357) and [#262 no-tray / cannot be closed](https://github.com/hass-agent/HASS.Agent/issues/262): tray options. **hacd:** Partial: tray icon styles, no own icon file.
 15. [#190 Send parameter to a command](https://github.com/hass-agent/HASS.Agent/issues/190) and [#38 custom sensor from JSON](https://github.com/hass-agent/HASS.Agent/issues/38): parameterised commands, custom sensors. **hacd:** Have: fixed typed parameters, script sensors with JSON.
-16. [#223 winget distribution](https://github.com/hass-agent/HASS.Agent/issues/223), [#524 config backup](https://github.com/hass-agent/HASS.Agent/issues/524), [#153 multi-GPU](https://github.com/hass-agent/HASS.Agent/issues/153), [#390 on-demand screenshot](https://github.com/hass-agent/HASS.Agent/issues/390). **hacd:** Config backup: have. winget, multi-GPU, screenshot: missing.
+16. [#223 winget distribution](https://github.com/hass-agent/HASS.Agent/issues/223), [#524 config backup](https://github.com/hass-agent/HASS.Agent/issues/524), [#153 multi-GPU](https://github.com/hass-agent/HASS.Agent/issues/153), [#390 on-demand screenshot](https://github.com/hass-agent/HASS.Agent/issues/390). **hacd:** Config backup: have. winget: prepared, not submitted. Multi-GPU, screenshot: missing.
 
 ### Complaints and bugs to avoid
 - **Antivirus false positives from the Satellite Service driver** (#235 Defender block, 12 reactions; #355, #329, #332, #43, #260, #163 "vulnerable driver"; LAB02 #441, #434). Biggest pain. Avoid kernel drivers, services and unsigned helper binaries; keep one user-space process.

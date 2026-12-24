@@ -45,7 +45,12 @@ Der Sensor **Aktives Fenster** sendet den Titel des Fensters im Vordergrund (auf
 
 Platte und Netzwerk: Unter Sensoren kann der Platten-Sensor ein anderes Laufwerk oder einen anderen Mountpunkt lesen, und die Netzwerkraten zählen eine Schnittstelle statt aller summierten Nicht-Loopback-Schnittstellen. Die Wahl gilt ab der nächsten Runde. Die lokale IP ist immer die Adresse, mit der das Betriebssystem nach außen geht. Der Diagnose-Sensor „hacd commands“ enthält außerdem die MAC-Adresse dieses Adapters, die die [Integration](INTEGRATION.de.md) für Wake-on-LAN braucht. Unter „Erweitert“ lässt sich das Aktualisierungsintervall ändern (normal 10 bis 3600 s, schnell 2 bis 60 s für Kamera, Mikrofon, Gerade läuft und Audio); kürzere Intervalle bedeuten mehr Daten und CPU.
 
-„Weitere Laufwerke, Adapter, Programme und Dienste“ auf derselben Seite legt zusätzliche Sensoren an, bis zu 10 je Art. Ein Laufwerk ergibt `disk_usage_<laufwerk>`, ein Adapter `network_received_<adapter>` und `network_sent_<adapter>`, ein Programm `process_<name>` (an, solange ein Programm mit diesem Dateinamen läuft), ein Windows-Dienst `service_<name>` (an, solange er läuft). Gib den „Dienstnamen“ aus den Eigenschaften des Dienstes in `services.msc` ein, zum Beispiel `Spooler`; er kann vom Anzeigenamen abweichen. Ein abgezogenes Laufwerk, ein fehlender Adapter und ein unbekannter Dienst werden als nicht verfügbar angezeigt.
+„Weitere Laufwerke, Adapter, Programme und Geräte“ auf derselben Seite legt zusätzliche Sensoren an, bis zu 10 je Art. Ein Laufwerk ergibt `disk_usage_<laufwerk>`, ein Adapter `network_received_<adapter>` und `network_sent_<adapter>`, ein Programm `process_<name>` (an, solange ein Programm mit diesem Dateinamen läuft), ein Windows-Dienst `service_<name>` (an, solange er läuft). Gib den „Dienstnamen“ aus den Eigenschaften des Dienstes in `services.msc` ein, zum Beispiel `Spooler`; er kann vom Anzeigenamen abweichen. Ein abgezogenes Laufwerk, ein fehlender Adapter und ein unbekannter Dienst werden als nicht verfügbar angezeigt.
+
+An derselben Stelle gibt es zwei weitere Arten:
+
+- „Hat dieses Programm ein Fenster offen?“ (nur Windows) ergibt `window_<name>`. Der Sensor ist an, solange das Programm ein Fenster hat, auch ein minimiertes. Ein Programm, das nur im Tray sitzt, zählt als geschlossen. Gib den Dateinamen ein, zum Beispiel `steam.exe`. Apps aus dem Microsoft Store gehören alle zu `ApplicationFrameHost.exe` und lassen sich deshalb nicht unterscheiden.
+- „Ist dieses Bluetooth-Gerät verbunden?“ ergibt `bluetooth_<name>` für ein bereits gekoppeltes Gerät, zum Beispiel ein Headset, unter Windows und Linux (BlueZ). Die App sucht keine Geräte und verbindet auch keine. Ein nicht mehr gekoppeltes Gerät und ein PC mit ausgeschaltetem Bluetooth werden als nicht verfügbar angezeigt.
 
 Der Sensor **Monitor an** (standardmäßig aus) ist aus, wenn alle Bildschirme aus sind; ein gedimmter Bildschirm zählt als an. Windows meldet den Zustand selbst, unter Linux kommt er aus `/sys/class/drm`.
 
@@ -63,6 +68,7 @@ Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardm
 
 - Ist deine Adresse immer öffentlich (z. B. Nabu Casa) oder nutzt du ein VPN, trag die Namen deiner WLANs zuhause ein. Ist der PC im WLAN, zählen nur diese Namen als zuhause. Am Kabel entscheidet weiterhin die Adresse.
 - „Abwesend“ kann nur gemeldet werden, wenn Home Assistant von außen erreichbar ist. Sonst bleibt der letzte Zustand stehen.
+- Home Assistant ordnet den Tracker des PCs der Person zu, mit deren Konto du dich angemeldet hast. Bei einer Person gilt der Tracker, der sich zuletzt geändert hat, und dieser hat keine Koordinaten. Zeigt die Person im Schnellzugriff keine Entfernung oder keine Karte, oder „zuhause“, obwohl du unterwegs bist, entferne den PC in Home Assistant bei der Person (Einstellungen > Personen) und lass dort nur das Handy.
 
 ## Benachrichtigungen
 
@@ -98,6 +104,7 @@ Herunterfahren, Neustart und Abmelden zeigen einen Countdown von 30 Sekunden mit
 | `command_sleep` | | `systemctl suspend` | `rundll32 powrprof.dll,SetSuspendState` |
 | `command_shutdown` / `command_restart` | | `systemctl poweroff` / `reboot` | `shutdown.exe /s` bzw. `/r /t 0` |
 | `command_volume` | `level` 0-100 | `wpctl set-volume` (PipeWire) | Core Audio (Standard-Ausgabegerät) |
+| `command_brightness` | `level` 0-100 | nur der eingebaute Laptop-Bildschirm, über logind | Laptop-Bildschirm über den Grafiktreiber, externe Monitore über DDC/CI (muss im Menü des Monitors an sein); stellt jeden Bildschirm ein, der sich dimmen lässt |
 | `command_mute` | | `wpctl set-mute` | Core Audio (Standard-Ausgabegerät) |
 | `command_unmute` | | `wpctl set-mute ... 0` | Core Audio (Standard-Ausgabegerät) |
 | `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
@@ -270,7 +277,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | Entität | Symbol, Name, Zustand. Ein Klick schaltet, wenn die Domain das kann, sonst nur Anzeige. |
 | Taste | Szene, Skript, Button oder Input-Button: Klick führt aus. |
 | Schalter | Schalter, Input-Boolean, Ventilator oder Automation: Klick schaltet um. |
-| Person | Name und Zone. Ein Klick zeigt die Entfernung zu Hause. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Ziehen verschiebt, Mausrad oder Knöpfe zoomen, ein Knopf springt zurück zur Person; Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
+| Person | Name und Zone. Ein Klick zeigt die Entfernung nach Hause. „Entfernung zum Zuhause in der Ecke zeigen“ schreibt sie direkt auf die Karte. Eine Person, die zuhause ist, aber keine Koordinaten hat, erscheint an deiner Home-Zone. Mit „Karte auf Personenkarten zeigen“ (Seite Schnellzugriff, standardmäßig aus) öffnet ein Klick ein Popup über dem Schnellzugriff mit einer OpenStreetMap-Karte, Zone und Entfernung (Ziehen verschiebt, Mausrad oder Knöpfe zoomen, ein Knopf springt zurück zur Person; Esc oder ein Klick daneben schließt es). Die Kacheln kommen von openstreetmap.org, das deine IP-Adresse und den Kartenausschnitt sieht; sie werden 7 Tage auf der Platte zwischengespeichert. |
 | Licht | Umschalten und ein Helligkeitsregler (`light.turn_on` mit `brightness_pct`) für dimmbare Lampen. |
 | Rollladen | Auf, Stopp, Zu, ein Positionsregler und Schnellpositionen (Standard 20/50/100 %, pro Karte änderbar), wenn der Rollladen seine Position meldet. „Details im Popup“ öffnet dieselben Regler größer über das ⋯-Menü (ein Klick schaltet weiter um). |
 | Klima | Ist- und Solltemperatur, Minus/Plus in 0,5er-Schritten, Heiz-/Kühlmodus. Mit „Details im Popup“ (für Klimaanlagen) schaltet ein Klick weiter ein/aus und das ⋯-Menü öffnet ein Popup mit großem Sollwert-Regler, allen Modi, Lüfter, Lamellen und Voreinstellung. Thermostate im Heiz-/Kühlbereich zeigen zwei Zielwerte (Min und Max). |
@@ -284,7 +291,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | PC-Befehl | Startet eines deiner eigenen Programme von der Seite „PC-Befehle“ auf diesem PC, ohne Home Assistant. Hat keine Entität. Mit „PC-Befehl hinzufügen“ einfügen. |
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Nur Zahlenwerte. |
-| Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. „Bild drehen“ dreht es um 90, 180 oder 270 Grad. Kein Videostream. |
+| Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. „Bild drehen“ dreht es um 90, 180 oder 270 Grad. „Bildausschnitt“ verschiebt den sichtbaren Teil auf der Karte, wenn das Bild nicht ganz hineinpasst, zum Beispiel bei Hochkant. Kein Videostream. |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 
 Im Editor bekommt jede Karte auf Wunsch einen eigenen Namen, eines von 30 Symbolen und eine Farbe für den Zustand „an“. „Entität“ > „Ändern“ tauscht die Entität und behält das Aussehen; passt der Kartentyp nicht zur neuen Entität, gilt deren Standardtyp. X, Esc oder ein zweiter Klick auf die Karte schließt ihre Felder.
@@ -320,6 +327,20 @@ Auf der Seite Suche kannst du mit dem Entitätsfilter einzelne Entitäten ausble
 ## Hotkeys
 
 Auf der Seite „Hotkeys“ verknüpfst du eine globale Taste oder Kombination (zum Beispiel `Pause` oder `Strg+Alt+L`) mit einer Home-Assistant-Entität. Beim Drücken ruft die App über die bestehende WebSocket-Verbindung genau einen festen Dienst auf: `toggle` für Licht, Schalter, Ventilator, input_boolean, Automation und Rollladen, `media_play_pause` für media_player, `turn_on` für Szene und Skript, `press` für button und input_button. Die Entität kommt nur aus deinen Einstellungen. Bei Licht, Schalter, Ventilator und input_boolean sendet die App `turn_on` oder `turn_off` statt `toggle`, wenn der Zustand bekannt ist. So klappen auch schnelle Tastendrücke hintereinander. Einzelne Tasten und `F13`-`F24` funktionieren ohne Zusatztaste. Während du eine Taste aufnimmst, sind alle Hotkeys aus. So kannst du auch eine bereits belegte Taste drücken, etwa um zwei zu tauschen. Schlägt ein Aufruf fehl, zeigt eine kurze Benachrichtigung den Fehler.
+
+„Hotkey für ein Ereignis“ braucht keine Entität. Die Taste sendet das Ereignis `hacd_hotkey` an Home Assistant, mit dem Namen, den du eingegeben hast, den Tasten und der Geräte-ID des PCs. Was dann passiert, legt eine Automation fest:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: hacd_hotkey
+    event_data:
+      name: Filmabend
+actions:
+  - action: scene.turn_on
+    target:
+      entity_id: scene.filmabend
+```
 
 Unter Linux funktionieren globale Hotkeys nur mit X11, nicht mit Wayland. Sonderzeichen, Umlaute sowie Y und Z klappen dort nur mit US-Tastaturbelegung.
 

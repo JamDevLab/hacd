@@ -45,7 +45,12 @@ The **active window** sensor sends the title of the focused window (cut at 255 c
 
 Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside. The diagnostic sensor "hacd commands" also carries the MAC address of that adapter, which the [integration](INTEGRATION.md) needs for Wake-on-LAN. Under "Advanced" the update interval (normal 10 to 3600 s, fast 2 to 60 s for camera, microphone, now playing and audio) can be changed; shorter intervals mean more data and CPU.
 
-"More drives, adapters, programs and services" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs), a Windows service `service_<name>` (on while it runs). Enter the "Service name" from the service's properties in `services.msc`, for example `Spooler`, which can differ from the display name. An unplugged drive or adapter and an unknown service are shown as unavailable.
+"More drives, adapters, programs and devices" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs), a Windows service `service_<name>` (on while it runs). Enter the "Service name" from the service's properties in `services.msc`, for example `Spooler`, which can differ from the display name. An unplugged drive or adapter and an unknown service are shown as unavailable.
+
+Two more kinds in the same place:
+
+- "Does this program have a window open?" (Windows only) gives `window_<name>`. It is on while the program shows a window, minimized ones included. A program that only sits in the tray counts as closed. Enter the file name, for example `steam.exe`. Apps from the Microsoft Store all belong to `ApplicationFrameHost.exe`, so they cannot be told apart.
+- "Is this Bluetooth device connected?" gives `bluetooth_<name>` for a device that is already paired, for example a headset, on Windows and on Linux (BlueZ). The app does not search for devices and does not connect them. A device that is no longer paired and a PC with Bluetooth switched off are shown as unavailable.
 
 The **monitor on** sensor (off by default) is off when every screen is off; a dimmed screen counts as on. Windows reports the display state itself, Linux reads it from `/sys/class/drm`.
 
@@ -63,6 +68,7 @@ Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills
 
 - If your address is always public (for example Nabu Casa) or you use a VPN, enter the names of your home Wi-Fi. While the PC is on Wi-Fi, only these names count as home. With a cable the address still decides.
 - "Away" can only be reported if Home Assistant is reachable from outside. Otherwise the last state stays.
+- Home Assistant adds the PC's tracker to the person whose account you signed in with. For a person, the tracker that changed last wins, and this one has no coordinates. If the person in the quick panel shows no distance or no map, or "home" while you are out, remove the PC from the person in Home Assistant (Settings > People) and leave only the phone.
 
 ## Notifications
 
@@ -98,6 +104,7 @@ Shutdown, restart and log off show a 30 second countdown with a Cancel button. S
 | `command_sleep` | | `systemctl suspend` | `rundll32 powrprof.dll,SetSuspendState` |
 | `command_shutdown` / `command_restart` | | `systemctl poweroff` / `reboot` | `shutdown.exe /s` or `/r /t 0` |
 | `command_volume` | `level` 0-100 | `wpctl set-volume` (PipeWire) | Core Audio (default output device) |
+| `command_brightness` | `level` 0-100 | built-in laptop screen only, through logind | laptop screen through the display driver, external monitors through DDC/CI (must be on in the monitor's own menu); sets every screen that can be dimmed |
 | `command_mute` | | `wpctl set-mute` | Core Audio (default output device) |
 | `command_unmute` | | `wpctl set-mute ... 0` | Core Audio (default output device) |
 | `command_hibernate` | | `systemctl hibernate` | `shutdown.exe /h` |
@@ -270,7 +277,7 @@ The switchable entities of the cards come first in the search overlay. Settings 
 | Entity | Icon, name, state. A click switches if the domain supports it, otherwise display only. |
 | Button | Scene, script, button or input button: click runs it. |
 | Switch | Switch, input boolean, fan or automation: click toggles. |
-| Person | Name and zone. A click shows the distance to home. With "Show a map on person cards" (Quick panel page, off by default) a click opens a popup over the quick panel with an OpenStreetMap map, zone and distance (drag to move, mouse wheel or buttons to zoom, a button jumps back to the person; Esc or a click outside closes it). The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
+| Person | Name and zone. A click shows the distance to home. "Show the distance to home in the corner" puts it on the card itself. A person at home without coordinates is shown at your home zone. With "Show a map on person cards" (Quick panel page, off by default) a click opens a popup over the quick panel with an OpenStreetMap map, zone and distance (drag to move, mouse wheel or buttons to zoom, a button jumps back to the person; Esc or a click outside closes it). The tiles come from openstreetmap.org, which sees your IP address and the map area; they are cached on disk for 7 days. |
 | Light | Toggle and a brightness slider (`light.turn_on` with `brightness_pct`) for dimmable lights. |
 | Cover | Open, stop, close, a position slider and quick positions (default 20/50/100 %, editable per card) if the cover reports its position. "Details in a popup" opens the same controls bigger from the ⋯ menu (a click still toggles). |
 | Climate | Current and target temperature, minus/plus in 0.5 steps, HVAC mode. With "Details in a popup" (for air conditioners) a click still switches on/off and the ⋯ menu opens a popup with a big target stepper, all modes, fan, swing and preset instead. Thermostats in heat/cool mode with a range show two targets (min and max). |
@@ -284,7 +291,7 @@ The switchable entities of the cards come first in the search overlay. Settings 
 | PC command | Starts one of your own programs from the "PC commands" page on this PC, without Home Assistant. Has no entity. Add it with "Add PC command". |
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
 | Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. Numeric states only. |
-| Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. "Rotate picture" turns it by 90, 180 or 270 degrees. No video stream. |
+| Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. "Rotate picture" turns it by 90, 180 or 270 degrees. "Visible part of the picture" moves the part you see on the card if the picture does not fit, for example an upright one. No video stream. |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 
 In the editor every card can get its own name, one of 30 icons and a colour for its "on" state. "Entity" > "Change" swaps the entity and keeps the look; if the card type does not fit the new entity, its default type is used. X, Esc or a second click on the card closes its fields.
@@ -320,6 +327,20 @@ Search page: the entity filter hides single entities ("Hide these entities") or 
 ## Hotkeys
 
 In the "Hotkeys" page a global key or combination (for example `Pause` or `Ctrl+Alt+L`) is bound to a Home Assistant entity. Pressing it calls one fixed service over the existing WebSocket connection: `toggle` for light, switch, fan, input_boolean, automation and cover, `media_play_pause` for media_player, `turn_on` for scene and script, `press` for button and input_button. The entity comes only from your settings. For light, switch, fan and input_boolean the app sends `turn_on` or `turn_off` instead of `toggle` when the state is known, so quick presses in a row work. Single keys and `F13`-`F24` work without a modifier. While you record a key, all hotkeys are off, so you can also press one that is already in use, for example to swap two. If a call fails, a short notification shows the error.
+
+"Hotkey for an event" does not need an entity. The key sends the event `hacd_hotkey` to Home Assistant with the name you typed, the keys and the device id of the PC. An automation decides what happens:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: hacd_hotkey
+    event_data:
+      name: movie night
+actions:
+  - action: scene.turn_on
+    target:
+      entity_id: scene.movie_night
+```
 
 On Linux, global hotkeys work on X11 only, not on Wayland. Symbols, umlauts and the keys Y and Z only work there with a US keyboard layout.
 

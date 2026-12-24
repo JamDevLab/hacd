@@ -177,6 +177,8 @@ passive, friendly_name`, plus `last_changed` etc.), sorted by entity_id.
 After this, every request and response must be encrypted (section 1).
 
 ### Others present
+**Person:** the config flow adds this tracker to the person of the registering user (`mobile_app/config_flow.py:44-54`). It counts as a GPS tracker, and `person/__init__.py::_update_state` takes the GPS tracker that was updated last, home or away. So a tracker without coordinates can hide the phone's position. Remedy: remove the PC from the person in HA.
+
 `update_location` (`webhook.py:427-436`, schema `device_tracker.py:53-72`): optional `location_name` ("home"/"not_home"/zone slug),
 `gps` `[lat, lon]` (requires `gps_accuracy`), `gps_accuracy`, `battery`, `speed`, `altitude`, `course`,
 `vertical_accuracy`, `in_zones`, `raw_gps`, `raw_gps_accuracy`. `conversation_process`

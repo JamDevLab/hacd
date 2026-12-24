@@ -41,12 +41,12 @@ HA Companion Desktop (`hacd`) is an unofficial community project: a small tray a
 
 ## Features
 
-- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume and now playing are optional and off until you switch them on. Your own programs can report script sensors too.
+- **Sensors**: CPU and memory usage and last boot by default. Disk, temperatures, battery, network, Wi-Fi, latency to HA, external IP, VPN, idle time, camera and microphone in use, audio playing, active window, volume, now playing, connected Bluetooth devices, and running programs and their open windows are optional and off until you switch them on. Your own programs can report script sensors too.
 - **Notifications**: with images, action buttons and a reply text field, as system notifications or in the app's own toast window. Sound: a system sound by name, silent, or your own file.
-- **PC commands**: lock, sleep, shutdown (with countdown), volume, media keys, open URL, play a sound file from HA, read a text aloud (speech made by HA), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
+- **PC commands**: lock, sleep, shutdown (with countdown), volume, screen brightness, media keys, open URL, play a sound file from HA, read a text aloud (speech made by HA), and your own programs. Only commands you enable run, and Home Assistant never sends program text.
 - **Quick panel**: cards on a grid of 2 to 6 columns at the tray icon: entity, button, switch, person, light (brightness, colour), cover, climate, camera, lock, vacuum, humidifier, alarm panel, weather, media player (cover art, seek, volume), sensor with a history graph, and custom service call, each with an icon of your choice. Edit them with drag and drop on the Quick panel page. The panel is a small native window; a larger web view panel is available as an option.
 - **Search**: a hotkey that searches all entities, with an optional entity filter.
-- **Hotkeys**: one key calls one fixed service on one entity.
+- **Hotkeys**: one key calls one fixed service on one entity, or sends an event for your automations.
 - **Assist**: type or speak a sentence in a small window, Home Assistant runs it and answers. Opens from the tray menu, the search, a card or a hotkey.
 - **Home or away**: the PC can fill its `device_tracker` (off by default, no coordinates).
 - **Backup**: save all settings to a file and restore them, without the token.

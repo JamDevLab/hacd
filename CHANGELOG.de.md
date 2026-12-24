@@ -16,6 +16,11 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Kamera-Karten: Das Bild lässt sich um 90, 180 oder 270 Grad drehen.
 - Leichter Schnellzugriff: Eine Kamera öffnet sich auf bis zu einem Viertel des Bildschirms und nach einem weiteren Klick im Vollbild.
 - Leichter Schnellzugriff: Die Größe lässt sich ändern und wird gemerkt, und er kann im Hintergrund geladen bleiben (standardmäßig aus).
+- Personenkarten: die Entfernung nach Hause in der Ecke (Option der Karte).
+- Kamera-Karten: Du wählst, welchen Teil des Bildes die Karte zeigt, zum Beispiel bei einer Kamera im Hochformat.
+- Hotkeys können das Ereignis `hacd_hotkey` an Home Assistant senden, statt eine Entität zu schalten.
+- PC-Befehl `command_brightness` stellt die Bildschirmhelligkeit ein: Laptop-Bildschirme unter Windows und Linux, externe Monitore unter Windows, wenn sie DDC/CI können. Mit der Integration ist es ein Regler.
+- Sensoren für gekoppelte Bluetooth-Geräte (verbunden oder nicht, Windows und Linux) und für offene Fenster eines Programms (Windows).
 
 ### Geändert
 
@@ -23,9 +28,12 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Kann der leichte Schnellzugriff sein Fenster nicht öffnen (kein OpenGL 2, etwa in manchen virtuellen Maschinen), öffnet die App stattdessen den als Web-View.
 - Leichter Schnellzugriff: Namen sind halbfett, und der Text nutzt die Systemschrift von Windows 11.
 - Leichter Schnellzugriff: Eine Heizung mit nur einem Feld zeigt aktuelle und Zieltemperatur mit größeren Knöpfen und ist beim Heizen orange, beim Kühlen blau.
+- Das Einstellungsfenster öffnet sich größer und merkt sich seine Größe. Die Seiten zeigen ihre Bereiche nebeneinander, und beim Bearbeiten des Schnellzugriffs stehen die Optionen der gewählten Karte neben der Vorschau.
 
 ### Behoben
 
+- Der Sensor „Monitor an“ konnte unter Windows nicht verfügbar sein, weil die App ihn las, bevor Windows den Zustand gemeldet hatte.
+- Personenkarten zeigen eine Person, die ohne Koordinaten zuhause ist, an der Home-Zone. Ist die Karte aus oder fehlt der Standort, steht das jetzt dort.
 - Mediaplayer-Karten zeigen Cover aus dem Internet (aus der Kopie in Home Assistant).
 
 ## [0.4.1] - 2026-12-23

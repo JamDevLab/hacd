@@ -65,6 +65,15 @@ One-time setup for the update signature:
 
 The release workflow turns on `bundle.createUpdaterArtifacts` itself, so local builds need no key.
 
+### winget
+
+winget installs from the public list [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). Each version is added there with a pull request that contains three small YAML files: the download address, its checksum and a description. The installer itself stays on GitHub Releases.
+
+1. After the release, download its `SHA256SUMS.txt` and run `node tools/winget-manifest.mjs X.Y.Z SHA256SUMS.txt .tools/winget`. It prints the folder with the three files.
+2. On Windows, check them with `winget validate <folder>`. For a test install, run `winget settings --enable LocalManifestFiles` once as administrator, then `winget install --manifest <folder>`.
+3. Fork `microsoft/winget-pkgs`, copy the `manifests` folder into it and open a pull request, one per version. The first time, Microsoft's bot asks you to accept its contributor agreement (CLA). Automatic checks scan and install the package. The installer is not code-signed, so an antivirus false positive can hold it up.
+4. Once it is merged, `winget install JamDevLab.HACompanionDesktop` works.
+
 ## Screenshots and social preview
 
 `node tools/make-screenshots.mjs` renders the README screenshots with demo data (vite dev server, headless Chrome, a mocked Tauri API) into `docs/screenshots/{en,de}/` (settings, quick panel, Quick panel settings page, search overlay, dashboard, toast). `light-panel.png` is a capture of the light panel's window (`hacd-light-panel --demo`) and is not made by the script. Edit the `DEMO` data at the top of the script when pages call new commands. `node tools/make-social.mjs` builds `docs/social-preview.png` from them. Set `CHROME` if Chrome is not in a standard place.

@@ -66,7 +66,7 @@ const DEMO = {
   get_sensor_intervals: [60, 10],
   get_location_config: [false, []],
   get_script_sensors: [],
-  get_extra_sensors: { chosen: { disks: ['/data'], interfaces: [], processes: ['steam'], services: [] }, mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], programs: ['firefox', 'steam'], has_services: false },
+  get_extra_sensors: { chosen: { disks: ['/data'], interfaces: [], processes: ['steam'], services: [], windows: [], bluetooth: ['WH-1000XM4'] }, mounts: ['/', '/data'], interfaces: ['eth0', 'wlan0'], programs: ['firefox', 'steam'], has_services: false, has_windows: false, bluetooth: ['WH-1000XM4', 'MX Master 3'] },
   get_search_filter: { mode: 'hide', entities: ['sensor.*_battery', 'update.*'] },
   get_sound_names: ['Default', 'Bell', 'Chime', 'Pop'],
   get_overlay_hotkeys: ['Ctrl+Alt+H', ''], get_hotkeys: [], get_dashboard_config: { url: 'http://homeassistant.local:8123/lovelace/0' }, hotkey_supported: true,
@@ -185,8 +185,8 @@ try {
   for (const p of ['/flyout', '/']) { await cdp('Page.navigate', { url: base + p }); await sleep(6000); } // first requests make vite compile the pages
   for (const [lang, sensors, panelPage] of [['en', 'Sensors', 'Quick panel'], ['de', 'Sensoren', 'Schnellzugriff']]) {
     await shot(lang, 'panel', 460, 780, `${base}/flyout`);
-    await shot(lang, 'settings', 1000, 760, `${base}/`, { click: sensors });
-    await shot(lang, 'quick-panel-settings', 1000, 1100, `${base}/`, { click: panelPage, run: () => evalJs(`[...document.querySelectorAll('button, a')].find((b) => /^(Edit|Bearbeiten)$/.test(b.textContent.trim()))?.click()`) });
+    await shot(lang, 'settings', 1240, 840, `${base}/`, { click: sensors });
+    await shot(lang, 'quick-panel-settings', 1240, 900, `${base}/`, { click: panelPage, run: () => evalJs(`[...document.querySelectorAll('button, a')].find((b) => /^(Edit|Bearbeiten)$/.test(b.textContent.trim()))?.click()`) });
     await shot(lang, 'overlay', 640, 420, `${base}/overlay`, { run: () => evalJs(`document.querySelector('input')?.focus()`) });
     await shot(lang, 'dashboard', 800, 600, null, { html: dashboardHtml(lang) });
   }
