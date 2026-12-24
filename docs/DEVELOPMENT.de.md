@@ -72,7 +72,7 @@ winget installiert aus der öffentlichen Liste [microsoft/winget-pkgs](https://g
 1. Lade nach dem Release dessen `SHA256SUMS.txt` herunter und starte `node tools/winget-manifest.mjs X.Y.Z SHA256SUMS.txt .tools/winget`. Das Skript gibt den Ordner mit den drei Dateien aus.
 2. Prüfe sie unter Windows mit `winget validate <ordner>`. Für eine Testinstallation einmal als Administrator `winget settings --enable LocalManifestFiles` ausführen, danach `winget install --manifest <ordner>`.
 3. Forke `microsoft/winget-pkgs`, kopiere den Ordner `manifests` hinein und öffne einen Pull Request, einen je Version. Beim ersten Mal bittet dich ein Bot von Microsoft, die Vereinbarung für Beitragende (CLA) anzunehmen. Automatische Prüfungen scannen und installieren das Paket. Der Installer ist nicht signiert, ein Fehlalarm eines Virenscanners kann es also aufhalten.
-4. Nach dem Merge funktioniert `winget install JamDevLab.HACompanionDesktop`.
+4. Nach dem Merge funktioniert `winget install JamDevLab.hacd`.
 
 ## Screenshots und Social Preview
 

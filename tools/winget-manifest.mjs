@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const [version, sums, out] = process.argv.slice(2);
 if (!/^\d+\.\d+\.\d+$/.test(version ?? "") || !sums || !out) throw new Error("usage: <version> <SHA256SUMS.txt> <output-dir>");
-const id = "JamDevLab.HACompanionDesktop";
+const id = "JamDevLab.hacd";
 const repo = "https://github.com/JamDevLab/hacd";
 const file = `hacd-${version}-windows-x64-setup.exe`;
 const sha = readFileSync(sums, "utf8").split("\n").map((l) => l.trim().split(/\s+\*?/)).find(([, name]) => name === file)?.[0];
@@ -48,7 +48,7 @@ Tags:
 ReleaseNotesUrl: ${repo}/releases/tag/v${version}`,
   ),
 };
-const dir = join(out, "manifests", "j", "JamDevLab", "HACompanionDesktop", version);
+const dir = join(out, "manifests", "j", "JamDevLab", "hacd", version);
 mkdirSync(dir, { recursive: true });
 for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
 console.log(dir);
