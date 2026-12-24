@@ -130,9 +130,6 @@ pub struct HaClient {
     http: reqwest::Client,
 }
 
-/// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`. Credentials are refused:
-/// the token is the only credential, and it must not end up in the settings file. The path
-/// always ends in `/`, so `join` keeps a sub-path such as `/ha`.
 /// Counts what arrives: Content-Length is missing in a chunked answer.
 async fn read_json(mut resp: reqwest::Response, max: usize) -> Result<Value, HaError> {
     let mut bytes = Vec::new();
@@ -145,6 +142,9 @@ async fn read_json(mut resp: reqwest::Response, max: usize) -> Result<Value, HaE
     serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
 }
 
+/// Accepts only http/https base URLs, e.g. `http://127.0.0.1:8123`. Credentials are refused:
+/// the token is the only credential, and it must not end up in the settings file. The path
+/// always ends in `/`, so `join` keeps a sub-path such as `/ha`.
 pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
     let mut url = Url::parse(input.trim()).map_err(|e| HaError::InvalidUrl(e.to_string()))?;
     if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
