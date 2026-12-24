@@ -385,3 +385,17 @@ Source: `homeassistant/components/tts/__init__.py` (core 2026.10.4).
 ## Media player pictures
 
 From `homeassistant/components/media_player/entity.py` (dev branch, read 2026-12-23): when `media_image_remotely_accessible` is true, `entity_picture` is the external `media_image_url`, and the extra attribute `entity_picture_local` holds the path `/api/media_player_proxy/<entity_id>?token=...&cache=<hash>`. Otherwise `entity_picture` is that path and the extra attribute is missing. The view also accepts the bearer token.
+
+## 8. Entity registry over WebSocket
+
+Source: `homeassistant/components/config/entity_registry.py`, `homeassistant/helpers/entity_registry.py` (core dev branch, read 2026-12-24). The three commands work without admin rights; update and remove need them.
+
+- `config/entity_registry/list`: every entry with `unique_id`, but large (our WebSocket limit is 2 MiB).
+- `config/entity_registry/list_for_display`: `{"entity_categories", "entities": [{"ei": entity_id, "pl": platform, "di": device_id, ...}]}`. Compact, without `unique_id`.
+- `config/entity_registry/get_entries` with `entity_ids: [...]`: object `entity_id` to entry (`unique_id`, `config_entry_id`, `platform`, `disabled_by`, ...) or `null`.
+
+Moonraker integration (custom component, 1.16.0): platform `moonraker`, `unique_id` is `<config_entry_id>_<key>`. The entity ids depend on the language, the keys do not. Keys in use: see `ha/printer.rs`. `print_time_left` is in hours unless the user chose another unit in HA.
+
+## 9. Is this Home Assistant?
+
+`GET /manifest.json` is public and has `"name": "Home Assistant"`. Used before a switch to the other address, so no token goes to an unknown device.

@@ -16,6 +16,15 @@ Enter the Home Assistant URL and a device name, then choose how to sign in: "Bro
 
 > **Note:** with an `http://` URL the token is sent unencrypted over the network. That is fine on the PC that runs Home Assistant (`localhost`, `127.0.0.1`). For any other host use `https://`. The app shows a warning for `http://` addresses on other hosts.
 
+### Second address
+
+For a laptop that leaves the house, enter a second address of the same Home Assistant under "Second address", for example the external one. Every 20 seconds the app checks both: it uses the first address whenever that one answers and the second one otherwise. The page shows the address in use.
+
+- The token goes to the address in use, so enter only your own addresses. Before it switches, the app reads a public file (`manifest.json`) without the token and checks that Home Assistant answers there.
+- Use `https://` for both addresses if you can. In a foreign network, a local `http://` address can belong to another device.
+- The dashboard needs its own sign-in once per address.
+- "Save backup" writes the address into the file, but "Restore from file" does not take it over: this PC keeps the second address it had.
+
 ## Sensors and privacy
 
 Every sensor beyond CPU, memory and last boot is off by default. The camera and microphone sensors only report "in use" yes or no, never which program uses them and never any picture or sound.
@@ -292,6 +301,7 @@ The switchable entities of the cards come first in the search overlay. Settings 
 | Media player | Click toggles play/pause; the popup shows cover art, seek, previous/next and volume. |
 | Sensor | Current value with unit and a graph of the last 1 to 168 hours (default 24), loaded from HA's history every 5 minutes. A click opens the graph with a scale and times; the mouse shows value and time of a point. Numeric states only. |
 | Camera | Still image from HA, reloaded every 5 to 300 seconds, only while the quick panel is open. A click opens a bigger view that reloads every second. "Rotate picture" turns it by 90, 180 or 270 degrees. "Visible part of the picture" moves the part you see on the card if the picture does not fit, for example an upright one. No video stream. |
+| 3D printer | For Klipper printers with the [Moonraker integration](https://github.com/marcolivierarsenault/moonraker-home-assistant). Shows progress, time left, temperatures and, on two rows, the webcam (without one, the preview of the file). A click opens a bigger picture, file, layer, nozzle and bed with their targets, and buttons to pause, resume and cancel. Cancelling asks first. Add it with "Add 3D printer"; the app finds the printer's entities itself. With several printers it takes the first one; choose another under "Entity" > "Change" (any entity of that printer that is offered there). |
 | Custom | Label, icon and one service call `domain.service` on one entity with a small JSON data object (for example `light.turn_on` with `{"brightness_pct": 30}`). |
 
 In the editor every card can get its own name, one of 30 icons and a colour for its "on" state. "Entity" > "Change" swaps the entity and keeps the look; if the card type does not fit the new entity, its default type is used. X, Esc or a second click on the card closes its fields.

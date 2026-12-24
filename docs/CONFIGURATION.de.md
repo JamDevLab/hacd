@@ -16,6 +16,15 @@ Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung
 
 > **Hinweis:** Bei einer `http://`-URL wird das Token unverschlüsselt durchs Netzwerk gesendet. Auf dem PC, auf dem Home Assistant selbst läuft (`localhost`, `127.0.0.1`), ist das in Ordnung. Für jeden anderen Rechner nutze `https://`. Die App zeigt bei `http://`-Adressen auf anderen Rechnern eine Warnung.
 
+### Zweite Adresse
+
+Für einen Laptop, der auch unterwegs läuft, trägst du unter „Zweite Adresse“ eine weitere Adresse desselben Home Assistant ein, zum Beispiel die externe. Die App prüft alle 20 Sekunden beide: Sie nutzt die erste Adresse, sobald diese antwortet, und sonst die zweite. Die Seite zeigt, welche gerade benutzt wird.
+
+- Das Token geht an die benutzte Adresse, trage also nur eigene ein. Vor dem Wechsel liest die App ohne Token eine öffentliche Datei (`manifest.json`) und prüft, ob dort Home Assistant antwortet.
+- Nutze wenn möglich für beide Adressen `https://`. Eine lokale `http://`-Adresse kann in einem fremden Netz zu einem anderen Gerät gehören.
+- Im Dashboard meldest du dich für jede Adresse einmal an.
+- „Sicherung speichern“ schreibt die Adresse in die Datei, „Aus Datei wiederherstellen“ übernimmt sie aber nicht: Dieser PC behält seine bisherige zweite Adresse.
+
 ## Sensoren und Datenschutz
 
 Jeder Sensor außer CPU, Speicher und letztem Start ist standardmäßig aus. Die Sensoren für Kamera und Mikrofon melden nur „in Benutzung“ ja oder nein, nie welches Programm sie nutzt und nie ein Bild oder einen Ton.
@@ -292,6 +301,7 @@ Die schaltbaren Entitäten der Karten stehen in der Suche zuerst. Einstellungen 
 | Mediaplayer | Klick wechselt Wiedergabe/Pause; das Popup zeigt Cover, Position, Titelwechsel und Lautstärke. |
 | Sensor | Aktueller Wert mit Einheit und Verlaufsgrafik der letzten 1 bis 168 Stunden (Standard 24), alle 5 Minuten aus dem Verlauf von HA geladen. Ein Klick öffnet die Grafik mit Skala und Zeiten; mit der Maus siehst du Wert und Uhrzeit eines Punkts. Nur Zahlenwerte. |
 | Kamera | Standbild von HA, alle 5 bis 300 Sekunden neu geladen, nur solange der Schnellzugriff offen ist. Ein Klick öffnet eine größere Ansicht, die jede Sekunde neu lädt. „Bild drehen“ dreht es um 90, 180 oder 270 Grad. „Bildausschnitt“ verschiebt den sichtbaren Teil auf der Karte, wenn das Bild nicht ganz hineinpasst, zum Beispiel bei Hochkant. Kein Videostream. |
+| 3D-Drucker | Für Klipper-Drucker mit der [Moonraker-Integration](https://github.com/marcolivierarsenault/moonraker-home-assistant). Zeigt Fortschritt, Restzeit, Temperaturen und bei zwei Zeilen die Webcam (ohne Webcam die Vorschau der Datei). Ein Klick öffnet ein größeres Bild, Datei, Schicht, Düse und Bett mit Zielwerten und Knöpfe zum Pausieren, Fortsetzen und Abbrechen. Vor dem Abbrechen fragt die Karte nach. Du fügst sie mit „3D-Drucker hinzufügen“ ein, die Entitäten des Druckers findet die App selbst. Bei mehreren Druckern nimmt sie den ersten; einen anderen wählst du unter „Entität“ > „Ändern“ (irgendeine dort angebotene Entität dieses Druckers). |
 | Eigene Aktion | Beschriftung, Symbol und ein Dienstaufruf `domain.service` auf einer Entität mit einem kleinen JSON-Objekt als Daten (zum Beispiel `light.turn_on` mit `{"brightness_pct": 30}`). |
 
 Im Editor bekommt jede Karte auf Wunsch einen eigenen Namen, eines von 30 Symbolen und eine Farbe für den Zustand „an“. „Entität“ > „Ändern“ tauscht die Entität und behält das Aussehen; passt der Kartentyp nicht zur neuen Entität, gilt deren Standardtyp. X, Esc oder ein zweiter Klick auf die Karte schließt ihre Felder.

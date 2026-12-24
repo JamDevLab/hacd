@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23), 0.5.0 is prepared: the light quick panel is the default for new installs. The maintainer still has to test the camera view, the update from 0.4.1 and a fresh install on Windows, and the light panel on Ubuntu. Last updated 2026-12-23.
+Status: 0.4.1 is released (2026-12-23), 0.5.0 is prepared: the light quick panel is the default for new installs. The maintainer still has to test the camera view, the update from 0.4.1 and a fresh install on Windows, and the light panel on Ubuntu. Last updated 2026-12-24.
 
 ## Goal
 
@@ -78,10 +78,12 @@ The background service (see Open) is large and gets its own design first.
 ## Done (0.5.0)
 
 - **Light quick panel:** details of lights, thermostats, covers and media players, last notifications, history graph, camera (quarter and full screen), cover art, person map, resizing, staying loaded, Windows 11 font. Default for new installs, falls back to the web view panel without OpenGL 2.
+- **Second address** of HA: the first one whenever it answers, else the second (checked every 20 s).
+- **3D printer card** for the Moonraker integration (Klipper) with webcam. Its entities are found by `unique_id` in the entity registry.
 - **Cards:** camera rotation and visible part, distance to home in the corner of a person card.
 - **Sensors and commands:** paired Bluetooth devices, open windows of a program (Windows), screen brightness, hotkeys that send an event.
 - **Settings window:** two columns, larger, remembers its size.
-- Not yet confirmed on real hardware: monitor sensor after the fix, brightness (DDC/CI and laptop), window and Bluetooth sensors, window size.
+- Not yet confirmed on real hardware: printer card, second address, monitor sensor after the fix, brightness (DDC/CI and laptop), window and Bluetooth sensors, window size.
 
 ## Known gaps
 
@@ -96,8 +98,6 @@ The background service (see Open) is large and gets its own design first.
 - Next (0.6.0), agreed on 2026-12-24:
   - Camera window opened from HA by a command (camera entity and duration, floating in a corner). The camera entity is checked against the cameras on the panel or an own allowlist.
   - Sensor for the screen brightness, off by default, polled rarely (DDC/CI is slow), main screen only.
-  - Second address for HA (local first, external as fallback).
-  - 3D printer card for the entities of the Moonraker integration (Klipper).
   - Looks for the panels: a few presets on top of the design tokens. No blur, no animated borders.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Remove the web view quick panel once the light one has proved itself as the default (it cannot be moved yet, and needs OpenGL 2).

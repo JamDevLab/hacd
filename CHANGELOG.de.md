@@ -21,6 +21,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Kamera-Karten: Du wählst, welchen Teil des Bildes die Karte zeigt, zum Beispiel bei einer Kamera im Hochformat.
 - Hotkeys können das Ereignis `hacd_hotkey` an Home Assistant senden, statt eine Entität zu schalten. „Beispiel“ zeigt die passende Automation.
 - PC-Befehl `command_brightness` stellt die Bildschirmhelligkeit ein: Laptop-Bildschirme unter Windows und Linux, externe Monitore unter Windows, wenn sie DDC/CI können. Mit der Integration ist es ein Regler.
+- Zweite Adresse für Home Assistant (Seite Verbindung), zum Beispiel die externe für einen Laptop. Die App nutzt sie, solange die erste nicht antwortet.
+- Karte „3D-Drucker“ für Klipper-Drucker mit der Moonraker-Integration: Fortschritt, Restzeit, Temperaturen, Webcam und Knöpfe zum Pausieren, Fortsetzen und Abbrechen.
 - Sensoren für gekoppelte Bluetooth-Geräte (verbunden oder nicht, Windows und Linux) und für offene Fenster eines Programms (Windows).
 
 ### Geändert
