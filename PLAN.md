@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.4.1 is released (2026-12-23), 0.5.0 is prepared: the light quick panel is the default for new installs. The maintainer still has to test the camera view, the update from 0.4.1 and a fresh install on Windows, and the light panel on Ubuntu. Last updated 2026-12-24.
+Status: 0.4.1 is released (2026-12-23), 0.5.0 is prepared: the light quick panel is the default for new installs. The maintainer tested the last build on 2026-12-25 without open errors, except script sensors on Windows (covered by tests in CI). Last updated 2026-12-25.
 
 ## Goal
 

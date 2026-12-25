@@ -6,7 +6,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-23
+## [0.5.0] - 2026-12-25
 
 ### Hinzugefügt
 
