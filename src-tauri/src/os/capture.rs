@@ -117,3 +117,35 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn a_background_program_does_not_block_and_the_output_arrives() {
+        let start = Instant::now();
+        let script = "echo 21.5& start /b ping -n 20 127.0.0.1";
+        let out = run("cmd", &["/c".into(), script.into()], Duration::from_secs(8));
+        assert!(out.is_ok_and(|o| o.starts_with("21.5")));
+        assert!(start.elapsed() < Duration::from_secs(12));
+    }
+
+    #[test]
+    fn output_in_the_old_code_page_is_kept() {
+        // Writes the byte 0x81, a u umlaut in code page 850.
+        let script = "$o = [Console]::OpenStandardOutput(); $o.Write([byte[]](97, 0x81, 98), 0, 3)";
+        let args = ["-NoProfile".into(), "-Command".into(), script.into()];
+        let out = run("powershell", &args, Duration::from_secs(60));
+        assert_eq!(out.as_deref(), Ok("a\u{fffd}b"));
+    }
+
+    #[test]
+    fn says_why_there_is_no_output() {
+        let limit = Duration::from_secs(8);
+        let missing = run("definitely-not-a-program", &[], limit);
+        assert_eq!(missing, Err(RunError::NotFound));
+        let failed = run("cmd", &["/c".into(), "exit 3".into()], limit);
+        assert_eq!(failed, Err(RunError::Failed(Some(3))));
+    }
+}
