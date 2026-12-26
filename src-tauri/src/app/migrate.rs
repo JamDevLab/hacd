@@ -5,7 +5,8 @@ use crate::os::{KeyringStore, OsError, SecretStore};
 use std::path::Path;
 use tauri::{App, Manager};
 
-/// Copies what the new install lacks; the old data stays untouched so a downgrade still works.
+/// Copies what the new install lacks; the old data stays so a downgrade still works,
+/// until "Disconnect" deletes the old token too.
 pub fn from_legacy(app: &App, settings_path: &Path, secret_keys: &[&str]) {
     let Ok(config_root) = app.path().config_dir() else {
         return;

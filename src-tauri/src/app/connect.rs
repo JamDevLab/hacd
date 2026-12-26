@@ -128,7 +128,13 @@ pub fn disconnect(window: tauri::WebviewWindow, app: AppHandle) -> Result<(), St
     Ok(())
 }
 
-fn forget_token(secrets: &dyn SecretStore) -> Result<(), OsError> {
+pub(super) fn forget_token(secrets: &dyn SecretStore) -> Result<(), OsError> {
+    forget_in(secrets, &os::KeyringStore::legacy())
+}
+
+/// The old entry goes first: `migrate` would copy it back at the next start.
+fn forget_in(secrets: &dyn SecretStore, legacy: &dyn SecretStore) -> Result<(), OsError> {
+    legacy.delete(SECRET_TOKEN)?;
     secrets.delete(SECRET_TOKEN)
 }
 
@@ -192,8 +198,11 @@ mod tests {
         let secrets = MemorySecrets::default();
         secrets.set(SECRET_TOKEN, "t").unwrap();
         secrets.set(SECRET_WEBHOOK_ID, "w").unwrap();
-        forget_token(&secrets).unwrap();
-        forget_token(&secrets).unwrap();
+        let legacy = MemorySecrets::default();
+        legacy.set(SECRET_TOKEN, "old").unwrap();
+        forget_in(&secrets, &legacy).unwrap();
+        forget_in(&secrets, &legacy).unwrap();
+        assert_eq!(legacy.get(SECRET_TOKEN).unwrap(), None);
         assert_eq!(secrets.get(SECRET_TOKEN).unwrap(), None);
         assert_eq!(
             secrets.get(SECRET_WEBHOOK_ID).unwrap().as_deref(),
