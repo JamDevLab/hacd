@@ -42,19 +42,19 @@ pub fn test_run(program: &str, args: &[String]) -> TestRun {
 
 #[derive(Default)]
 pub struct ScriptRunner {
-    last: HashMap<String, (Instant, Option<Sensor>)>,
+    /// By script id: what ran, when, and its latest sensor.
+    last: HashMap<String, (ScriptSensor, Instant, Option<Sensor>)>,
 }
 
 impl ScriptRunner {
     /// Runs every enabled script whose interval has passed (one after another, each with a time
     /// limit) and returns the latest sensors of all enabled scripts. A failing script keeps its
-    /// previous value.
+    /// previous value; an edited one starts over.
     pub async fn round(&mut self, defs: &[ScriptSensor]) -> Vec<Sensor> {
-        self.last
-            .retain(|id, _| defs.iter().any(|d| &d.id == id && d.enabled));
+        self.last.retain(|_, (ran, ..)| defs.contains(ran));
         let mut out = Vec::new();
         for def in defs.iter().filter(|d| d.enabled && d.check().is_ok()) {
-            let due = self.last.get(&def.id).is_none_or(|(at, _)| {
+            let due = self.last.get(&def.id).is_none_or(|(_, at, _)| {
                 at.elapsed() >= Duration::from_secs(u64::from(def.interval_secs))
             });
             if due {
@@ -69,11 +69,13 @@ impl ScriptRunner {
                     .as_deref()
                     .and_then(parse_output)
                     .map(|(state, attrs)| to_sensor(def, state, attrs));
-                let kept = self.last.remove(&def.id).and_then(|(_, s)| s);
-                self.last
-                    .insert(def.id.clone(), (Instant::now(), fresh.or(kept)));
+                let kept = self.last.remove(&def.id).and_then(|(.., s)| s);
+                self.last.insert(
+                    def.id.clone(),
+                    (def.clone(), Instant::now(), fresh.or(kept)),
+                );
             }
-            out.extend(self.last.get(&def.id).and_then(|(_, s)| s.clone()));
+            out.extend(self.last.get(&def.id).and_then(|(.., s)| s.clone()));
         }
         out
     }
@@ -96,5 +98,25 @@ mod tests {
             json!({"result": "failed", "code": 1})
         );
         assert_eq!(test_run("definitely-not-a-program", &[]), TestRun::NotFound);
+    }
+
+    #[tokio::test]
+    async fn an_edited_script_runs_at_once() {
+        let mut def = ScriptSensor {
+            id: "a".into(),
+            name: "A".into(),
+            program: "echo".into(),
+            args: vec!["one".into()],
+            interval_secs: 3600,
+            unit: String::new(),
+            enabled: true,
+        };
+        let mut runner = ScriptRunner::default();
+        assert_eq!(runner.round(&[def.clone()]).await[0].state, json!("one"));
+        def.args = vec!["two".into()];
+        assert_eq!(runner.round(&[def.clone()]).await[0].state, json!("two"));
+        // A changed script that fails must not show the value of the old one.
+        def.program = "false".into();
+        assert!(runner.round(&[def]).await.is_empty());
     }
 }
