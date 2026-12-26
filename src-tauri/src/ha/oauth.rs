@@ -86,6 +86,7 @@ pub async fn wait_for_code(listener: TcpListener, state: &str) -> Result<String,
 
 /// Trades the code for a short-lived access token.
 pub async fn exchange(base: &Url, port: u16, code: &str) -> Result<String, HaError> {
+    super::guard::check(base).await?;
     let http = reqwest::Client::builder()
         .timeout(STEP_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
@@ -124,6 +125,7 @@ pub async fn long_lived_token(
     access_token: &str,
     name: &str,
 ) -> Result<String, HaError> {
+    super::guard::check(base).await?;
     let bad = |m: &str| HaError::InvalidResponse(m.to_owned());
     let url = super::ws::websocket_url(base);
     let (stream, _) = timeout(STEP_TIMEOUT, tokio_tungstenite::connect_async(url.as_str()))

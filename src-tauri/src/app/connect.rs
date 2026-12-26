@@ -5,6 +5,7 @@ use super::util::{lock, require_main};
 use super::{AppState, Conn, SECRET_TOKEN, SECRET_WEBHOOK_ID, hotkeys, notifications, sensor_loop};
 use crate::actions::Action;
 use crate::ha::client::HaClient;
+use crate::ha::guard;
 use crate::ha::oauth;
 use crate::ha::registration::{self, RegistrationRequest};
 use crate::ha::ws_client::PushChannel;
@@ -35,6 +36,10 @@ pub async fn login_with_browser(
 ) -> Result<(), String> {
     require_main(&window)?;
     let base = HaClient::new(&ha_url).map_err(|e| e.to_string())?;
+    // Before the user types a password into a page that may not be Home Assistant.
+    guard::check(base.base_url())
+        .await
+        .map_err(|e| e.to_string())?;
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
         .await
         .map_err(|e| e.to_string())?;
