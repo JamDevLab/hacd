@@ -29,37 +29,27 @@ fn parse_nmcli(output: &str) -> Option<WifiReading> {
 }
 
 /// `netsh wlan show interfaces`: `    SSID   : name` and `    Signal : 85%` per interface; the `BSSID`
-/// line is skipped by matching the key exactly. Only an interface whose state is "connected" counts.
+/// line is skipped by matching the key exactly. Windows translates every other label and the state, so
+/// the signal is the only value in percent, and connected is what has both.
 #[cfg(any(windows, test))]
 fn parse_netsh(output: &str) -> Option<WifiReading> {
     let mut best = None;
-    let (mut ssid, mut signal, mut connected) = (None, None, false);
+    let (mut ssid, mut signal) = (None, None);
     for line in output.lines().chain(std::iter::once("")) {
         let Some((key, value)) = line.split_once(':') else {
             // A blank line ends one interface block.
             if line.trim().is_empty() {
-                if connected && best.is_none() {
-                    best = ssid.take().zip(signal.take());
-                }
-                (ssid, signal, connected) = (None, None, false);
+                best = best.or(ssid.take().zip(signal.take()));
+                (ssid, signal) = (None, None);
             }
             continue;
         };
         let value = value.trim();
-        match key.trim() {
-            "SSID" => ssid = Some(value.to_owned()),
-            "Signal" => {
-                signal = value
-                    .trim_end_matches('%')
-                    .parse::<u8>()
-                    .ok()
-                    .map(|s| s.min(100))
-            }
-            "State" | "Status" | "Zustand" => {
-                connected = value.eq_ignore_ascii_case("connected")
-                    || value.eq_ignore_ascii_case("verbunden")
-            }
-            _ => {}
+        if key.trim() == "SSID" {
+            ssid = Some(value.to_owned());
+        } else if let Some(percent) = value.strip_suffix('%') {
+            // A profile named "Cafe 100%" follows the signal.
+            signal = signal.or(percent.trim().parse::<u8>().ok().map(|s| s.min(100)));
         }
     }
     best.map(|(ssid, signal_percent)| WifiReading {
@@ -133,6 +123,14 @@ mod tests {
             parse_netsh(out),
             Some(WifiReading {
                 ssid: "HomeNet".into(),
+                signal_percent: 85
+            })
+        );
+        let spanish = "    Nombre : Wi-Fi\n    Estado : conectado\n    SSID : Cafe 100%\n    BSSID : aa:bb:cc:dd:ee:ff\n    Señal : 85 %\n    Perfil : Cafe 100%\n";
+        assert_eq!(
+            parse_netsh(spanish),
+            Some(WifiReading {
+                ssid: "Cafe 100%".into(),
                 signal_percent: 85
             })
         );
