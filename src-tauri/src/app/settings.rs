@@ -328,6 +328,16 @@ impl Settings {
         self.panel_layout = Some(layout);
     }
 
+    /// Saves the change first: after a failed save the old settings stay in force, as the UI shows.
+    pub fn change(&mut self, path: &Path, edit: impl FnOnce(&mut Self)) -> Result<(), String> {
+        let mut new = self.clone();
+        edit(&mut new);
+        new.save(path)
+            .map_err(|e| format!("could not save settings: {e}"))?;
+        *self = new;
+        Ok(())
+    }
+
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -479,6 +489,25 @@ mod tests {
         };
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_save_changes_nothing() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../.tools/test-tmp")
+            .join(uuid::Uuid::new_v4().to_string());
+        let mut s = Settings::default();
+        // A directory in place of the file: the rename fails.
+        std::fs::create_dir_all(dir.join("settings.json")).unwrap();
+        assert!(
+            s.change(&dir.join("settings.json"), |s| s.commands.lock = true)
+                .is_err()
+        );
+        assert!(!s.commands.lock);
+        s.change(&dir.join("ok.json"), |s| s.commands.lock = true)
+            .unwrap();
+        assert!(s.commands.lock);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

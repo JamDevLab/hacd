@@ -43,11 +43,10 @@ pub fn set_commands_config(
     require_main(&window)?;
     let custom = actions::trimmed(config.custom);
     actions::validate_allowlist(&custom)?;
-    let mut s = lock(&state.settings);
-    s.commands = config.enabled;
-    s.custom_commands = custom;
-    s.save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))
+    lock(&state.settings).change(&state.settings_path, |s| {
+        s.commands = config.enabled;
+        s.custom_commands = custom;
+    })
 }
 
 /// The built-in checkboxes save on their own, so an unfinished custom row cannot block them.
@@ -58,10 +57,7 @@ pub fn set_enabled_commands(
     enabled: EnabledCommands,
 ) -> Result<(), String> {
     require_main(&window)?;
-    let mut s = lock(&state.settings);
-    s.commands = enabled;
-    s.save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))
+    lock(&state.settings).change(&state.settings_path, |s| s.commands = enabled)
 }
 
 /// Stop button in the settings: ends a sound started by `command_play_sound` or a test.

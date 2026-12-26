@@ -25,12 +25,8 @@ pub fn set_second_url(
 ) -> Result<(), String> {
     require_main(&window)?;
     let mut s = lock(&state.settings);
-    let mut new = s.clone();
-    new.ha_url_second = address::check_second(&s.ha_url, &url)?;
-    new.save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))?;
-    *s = new;
-    Ok(())
+    let second = address::check_second(&s.ha_url, &url)?;
+    s.change(&state.settings_path, |s| s.ha_url_second = second)
 }
 
 /// Must run before the services start.

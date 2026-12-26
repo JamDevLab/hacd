@@ -137,10 +137,7 @@ pub fn set_allow_external_images(
     allow: bool,
 ) -> Result<(), String> {
     require_main(&window)?;
-    let mut s = lock(&state.settings);
-    s.allow_external_images = allow;
-    s.save(&state.settings_path)
-        .map_err(|e| format!("could not save settings: {e}"))
+    lock(&state.settings).change(&state.settings_path, |s| s.allow_external_images = allow)
 }
 
 /// Takes effect in the webview windows on reload and in the tray menu after a restart.
