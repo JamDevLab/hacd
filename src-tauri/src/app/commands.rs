@@ -88,7 +88,12 @@ fn warn_disabled(app: &AppHandle, name: &str) {
 
 /// Cancel button of the countdown toast.
 #[tauri::command]
-pub fn cancel_pending_command(state: State<'_, AppState>) {
+pub fn cancel_pending_command(app: AppHandle) {
+    cancel_pending(&app);
+}
+
+pub(super) fn cancel_pending(app: &AppHandle) {
+    let state = app.state::<AppState>();
     if let Some(cancel) = lock(&state.pending).take() {
         let _ = cancel.send(());
     }
@@ -106,11 +111,11 @@ pub async fn handle(app: AppHandle, name: String, data: Value) {
 
 async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let resolved = {
+    let resolve = || {
         let s = lock(&state.settings);
         actions::resolve(name, data, &s.commands, &s.custom_commands)
     };
-    let action = match resolved {
+    let action = match resolve() {
         Ok(action) => action,
         Err(Rejection::Disabled) => {
             warn_disabled(app, name);
@@ -128,12 +133,18 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         return Ok(());
     }
     match &action {
-        Action::PlaySound(url) => return play_sound(app, url).await,
+        Action::PlaySound(url) => {
+            let _turn = sound_turn().await?;
+            return play_sound(app, url).await;
+        }
         Action::Speak {
             text,
             engine,
             language,
-        } => return speak(app, text, engine.clone(), language.as_deref()).await,
+        } => {
+            let _turn = sound_turn().await?;
+            return speak(app, text, engine.clone(), language.as_deref()).await;
+        }
         Action::StopSound => {
             os::sound::stop();
             return Ok(());
@@ -161,13 +172,27 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         }
         _ => {}
     }
-    if action.is_destructive() && !countdown(app, &action).await? {
-        return Err("cancelled".into());
+    if action.is_destructive() {
+        if !countdown(app, &action).await? {
+            return Err("cancelled".into());
+        }
+        // Disconnected or switched off during the countdown.
+        if lock(&state.conn).is_none() || resolve().is_err() {
+            return Err("no longer allowed".into());
+        }
     }
     tauri::async_runtime::spawn_blocking(move || os::command::execute(&action))
         .await
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())
+}
+
+/// Pushed sounds load one after the other. A flood of them ends here instead of filling the memory.
+async fn sound_turn() -> Result<tokio::sync::MutexGuard<'static, ()>, String> {
+    static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    tokio::time::timeout(Duration::from_secs(15), TURN.lock())
+        .await
+        .map_err(|_| Rejection::RateLimited.to_string())
 }
 
 /// Fetches the audio file from HA (same host only, size and type checked) and plays it.
@@ -185,7 +210,7 @@ pub(super) async fn play_sound(app: &AppHandle, url: &str) -> Result<(), String>
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file = dir.join(format!("play.{}", audio.extension()));
-    std::fs::write(&file, &audio.bytes).map_err(|e| e.to_string())?;
+    super::settings::write_private(&file, &audio.bytes).map_err(|e| e.to_string())?;
     os::sound::play(&file).map_err(|e| e.to_string())
 }
 

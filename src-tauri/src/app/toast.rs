@@ -1,7 +1,7 @@
 //! Our own toast window. It exists only while a toast is shown: an idle tray app holds no
 //! webview at all (WebView2 alone costs hundreds of MB).
 
-use super::notifications::Toast;
+use super::notifications::{COUNTDOWN_TAG, Toast};
 use super::util::lock;
 use super::windows::builder;
 use std::sync::Mutex;
@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewWi
 const LABEL: &str = "toast";
 const TOAST_WIDTH: f64 = 380.0;
 const MARGIN: f64 = 16.0;
+const MAX_PENDING: usize = 10;
 
 #[derive(Default)]
 struct Queue {
@@ -39,6 +40,7 @@ pub fn show(app: &AppHandle, toast: Toast) {
             return;
         }
         q.pending.push(toast);
+        drop_oldest(&mut q.pending);
         !std::mem::replace(&mut q.creating, true)
     };
     // Built outside the lock: the window's own events take it on the main thread.
@@ -46,6 +48,15 @@ pub fn show(app: &AppHandle, toast: Toast) {
     {
         log::warn!("toast window: {e}");
         reset(app);
+    }
+}
+
+/// The page shows only three, and each can hold an image. The countdown keeps its Cancel button.
+fn drop_oldest(pending: &mut Vec<Toast>) {
+    if pending.len() > MAX_PENDING
+        && let Some(i) = (pending.iter()).position(|t| t.tag() != Some(COUNTDOWN_TAG))
+    {
+        pending.remove(i);
     }
 }
 
@@ -58,8 +69,9 @@ pub fn clear(app: &AppHandle, tag: &str) {
     }
 }
 
-/// Destroys the window and forgets what it showed.
+/// Destroys the window and forgets what it showed. A shutdown must not go on without its Cancel button.
 pub fn reset(app: &AppHandle) {
+    super::commands::cancel_pending(app);
     *lock(&QUEUE) = Queue::default();
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.destroy();
@@ -124,6 +136,18 @@ pub fn toast_layout(app: AppHandle, height: f64) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flood_drops_the_oldest_toasts_but_not_the_countdown() {
+        let mut pending = vec![Toast::test(0, Some(COUNTDOWN_TAG))];
+        for id in 1..=20 {
+            pending.push(Toast::test(id, None));
+            drop_oldest(&mut pending);
+        }
+        assert_eq!(pending.len(), MAX_PENDING);
+        assert_eq!(pending[0].tag(), Some(COUNTDOWN_TAG));
+        assert_eq!(pending[1].id(), 12);
+    }
 
     #[test]
     fn toast_height_stays_on_screen() {

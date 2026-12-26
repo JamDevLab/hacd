@@ -35,6 +35,28 @@ impl Toast {
     }
 }
 
+#[cfg(test)]
+impl Toast {
+    pub(super) fn test(id: u64, tag: Option<&str>) -> Self {
+        let notification = Notification {
+            title: String::new(),
+            message: String::new(),
+            tag: tag.map(Into::into),
+            image: None,
+            actions: Vec::new(),
+        };
+        Self {
+            id,
+            notification,
+            image_data: None,
+        }
+    }
+
+    pub(super) fn id(&self) -> u64 {
+        self.id
+    }
+}
+
 /// One received notification as shown in the history. No image, actions or secrets.
 #[derive(Serialize, Clone)]
 pub struct NotificationEntry {
@@ -134,8 +156,11 @@ impl Drop for AbortOnDrop {
 /// Shows a notification the way the user chose (system or toast window).
 pub(super) async fn show(app: &AppHandle, notification: Notification) {
     let allow_external = lock(&app.state::<AppState>().settings).allow_external_images;
+    // Each can take 5 MiB until its notification is shown; in a flood the others come without.
+    static IMAGES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    let slot = IMAGES.try_acquire();
     let image = match (&notification.image, conn_parts(app)) {
-        (Some(image), Some((client, token, _))) => client
+        (Some(image), Some((client, token, _))) if slot.is_ok() => client
             .fetch_image(&token, image, allow_external)
             .await
             .map_err(|e| log::info!("notification image ignored: {e}"))
@@ -233,12 +258,13 @@ fn save_image(app: &AppHandle, id: u64, img: &Image) -> Option<PathBuf> {
     let dir = app.path().app_cache_dir().ok()?.join("notification-images");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!("{}.{}", id % 20, img.extension()));
-    std::fs::write(&path, &img.bytes).ok()?;
+    // It can be a camera picture.
+    super::settings::write_private(&path, &img.bytes).ok()?;
     Some(path)
 }
 
 /// Tag of the countdown toast; the toast page sends its Cancel button to `cancel_pending_command`.
-const COUNTDOWN_TAG: &str = "pc-command-countdown";
+pub(super) const COUNTDOWN_TAG: &str = "pc-command-countdown";
 pub const CANCEL_ACTION: &str = "__cancel_command";
 
 /// Shows the countdown in the toast window (always visible, unlike OS notifications).
