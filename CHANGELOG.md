@@ -6,6 +6,19 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- PC commands: the limit of one run per 5 seconds could be bypassed by adding a changing `id` to a command. Only your own programs are now limited per id.
+- "Reset all settings" deleted your home Wi-Fi names but kept the address, so the app would send its token to an `http://` address on any Wi-Fi again. The names now stay.
+- If the settings file could not be written, a PC command or the option for external images could stay switched on although the settings showed it as off.
+- Notification images from other servers: more spellings of local addresses are blocked, for example `[::ffff:192.168.1.1]`.
+- Linux (.deb): the light quick panel was installed but not found, so the web view panel opened instead.
+- Linux (.deb): "Install and restart" failed because the app was offered the AppImage. This works for updates from the next release on.
+- Linux: `<` and `&` in notifications are shown as text on desktops that support markup.
+- The Wi-Fi sensors kept the last network and signal after the Wi-Fi was disconnected. They now become unavailable.
+- Script sensors: after a change the program runs at once. Before, the old value could stay until the old interval had passed.
+- Integration: commands reach the right PC when you rename it or when two devices have the same name.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

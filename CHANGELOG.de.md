@@ -6,6 +6,19 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Behoben
+
+- PC-Befehle: Die Grenze von einer Ausführung pro 5 Sekunden ließ sich mit einer wechselnden `id` im Befehl umgehen. Nur deine eigenen Programme werden jetzt pro ID begrenzt.
+- „Alle Einstellungen zurücksetzen“ löschte deine WLAN-Namen für zuhause, behielt aber die Adresse. Die App hätte ihr Token damit wieder in jedem WLAN an eine `http://`-Adresse geschickt. Die Namen bleiben jetzt erhalten.
+- Ließ sich die Einstellungsdatei nicht schreiben, konnte ein PC-Befehl oder die Option für externe Bilder eingeschaltet bleiben, obwohl die Einstellungen „aus“ zeigten.
+- Bilder von anderen Servern in Benachrichtigungen: Weitere Schreibweisen lokaler Adressen sind gesperrt, zum Beispiel `[::ffff:192.168.1.1]`.
+- Linux (.deb): Der leichte Schnellzugriff war installiert, wurde aber nicht gefunden. Stattdessen öffnete sich der Web-Schnellzugriff.
+- Linux (.deb): „Installieren und neu starten“ schlug fehl, weil der App das AppImage angeboten wurde. Das klappt für Updates ab der nächsten Version.
+- Linux: `<` und `&` in Benachrichtigungen erscheinen auch auf Desktops mit Markup-Unterstützung als Text.
+- Die WLAN-Sensoren behielten nach dem Trennen das letzte Netz und Signal. Jetzt werden sie „nicht verfügbar“.
+- Skript-Sensoren: Nach einer Änderung läuft das Programm sofort. Vorher konnte der alte Wert stehen bleiben, bis das alte Intervall abgelaufen war.
+- Integration: Befehle erreichen den richtigen PC, auch wenn du ihn umbenennst oder zwei Geräte gleich heißen.
+
 ## [0.5.0] - 2026-12-25
 
 ### Hinzugefügt
