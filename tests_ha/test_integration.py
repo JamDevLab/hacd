@@ -100,6 +100,15 @@ async def test_flow_lists_only_hacd_pcs(hass: HomeAssistant) -> None:
     assert done["type"] == "create_entry" and done["title"] == "Desk PC"
 
 
+async def test_flow_shows_who_registered_a_pc(hass: HomeAssistant, hass_admin_user) -> None:
+    hass_admin_user.name = "Anna"
+    mine, other = _mobile(hass), _mobile(hass)
+    hass.config_entries.async_update_entry(mine, data={**mine.data, "user_id": hass_admin_user.id})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    labels = result["data_schema"].schema["mobile_app_entry"].container
+    assert labels == {mine.entry_id: "Desk PC (Anna)", other.entry_id: "Desk PC (?)"}
+
+
 async def test_flow_aborts_without_a_pc(hass: HomeAssistant) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     assert result["type"] == "abort" and result["reason"] == "no_pc"
