@@ -6,6 +6,14 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Sensors: rules for the title of the active window (Windows). You enter a text such as "Zoom" and Home Assistant gets on or off. The title is checked on the PC and is not sent.
+
+### Changed
+
+- **Check your automations:** the sensor "Active window" now sends only the program, for example `firefox.exe`, and no longer the window title. The title has its own sensor "Active window title", which is off after the update. If an automation uses the title, switch that sensor on or add a title rule. Titles that were already sent stay in the history of Home Assistant.
+
 ### Fixed
 
 - PC commands: the limit of one run per 5 seconds could be bypassed by adding a changing `id` to a command. Only your own programs are now limited per id.

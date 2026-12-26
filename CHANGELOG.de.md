@@ -6,6 +6,14 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Sensoren: Regeln für den Titel des aktiven Fensters (Windows). Du gibst einen Text wie „Zoom“ ein, und Home Assistant bekommt an oder aus. Der Titel wird auf dem PC geprüft und nicht gesendet.
+
+### Geändert
+
+- **Prüfe deine Automationen:** Der Sensor „Aktives Fenster“ sendet jetzt nur noch das Programm, zum Beispiel `firefox.exe`, und nicht mehr den Fenstertitel. Der Titel hat den eigenen Sensor „Titel des aktiven Fensters“, der nach dem Update aus ist. Nutzt eine Automation den Titel, schalte diesen Sensor ein oder lege eine Titel-Regel an. Bereits gesendete Titel bleiben im Verlauf von Home Assistant.
+
 ### Behoben
 
 - PC-Befehle: Die Grenze von einer Ausführung pro 5 Sekunden ließ sich mit einer wechselnden `id` im Befehl umgehen. Nur deine eigenen Programme werden jetzt pro ID begrenzt.

@@ -53,15 +53,16 @@ Script sensors (Sensors page → "Sensors from your own programs") run a program
 - Entries are checked once per sensor round, so the interval is at least the sensor interval.
 - The HA entity is `script_<id>`. The id is fixed when you add the entry, and removing an entry leaves its entity in HA (delete it there).
 
-The **active window** sensor sends the title of the focused window (cut at 255 characters) and the program's file name to Home Assistant, which stores it in its history. Titles can contain document names, web page titles or chat partners, so it is off by default and Windows only. Switching a sensor off disables its entity in Home Assistant.
+The **active window** sensor sends the file name of the program in front, for example `firefox.exe`. The window title has its own sensor, **active window title** (cut at 255 characters). Titles can contain document names, web page titles or chat partners, and Home Assistant stores them in its history. Both sensors are off by default and Windows only. If you only need to know whether a certain window is in front, use a title rule (see below) and leave the title sensor off. Switching a sensor off disables its entity in Home Assistant.
 
 Disk and network: under Sensors, the disk sensor can read another drive or mount point and the network rates can count one interface instead of all non-loopback interfaces summed. The choice applies at the next round. Local IP is always the address the OS uses to reach the outside. The diagnostic sensor "hacd commands" also carries the MAC address of that adapter, which the [integration](INTEGRATION.md) needs for Wake-on-LAN. Under "Advanced" the update interval (normal 10 to 3600 s, fast 2 to 60 s for camera, microphone, now playing and audio) can be changed; shorter intervals mean more data and CPU.
 
 "More drives, adapters, programs and devices" on the same page adds sensors next to these, up to 10 of each kind. A drive gives `disk_usage_<drive>`, an adapter `network_received_<adapter>` and `network_sent_<adapter>`, a program `process_<name>` (on while a program with that file name runs), a Windows service `service_<name>` (on while it runs). Enter the "Service name" from the service's properties in `services.msc`, for example `Spooler`, which can differ from the display name. An unplugged drive or adapter and an unknown service are shown as unavailable.
 
-Two more kinds in the same place:
+Three more kinds in the same place:
 
 - "Does this program have a window open?" (Windows only) gives `window_<name>`. It is on while the program shows a window, minimized ones included. A program that only sits in the tray counts as closed. Enter the file name, for example `steam.exe`. Apps from the Microsoft Store all belong to `ApplicationFrameHost.exe`, so they cannot be told apart.
+- "Does the active window's title contain this text?" (Windows only) gives `title_<text>`. It is on while the title of the window in front contains your text; upper and lower case do not matter. The title is checked on the PC and is not sent. Your text is: it becomes the name of the sensor in Home Assistant. The check runs once per sensor round (every 30 seconds unless you change it), so a window that is in front only briefly can be missed.
 - "Is this Bluetooth device connected?" gives `bluetooth_<name>` for a device that is already paired, for example a headset, on Windows and on Linux (BlueZ). The app does not search for devices and does not connect them. A device that is no longer paired and a PC with Bluetooth switched off are shown as unavailable.
 
 The **monitor on** sensor (off by default) is off when every screen is off; a dimmed screen counts as on. Windows reports the display state itself, Linux reads it from `/sys/class/drm`.
