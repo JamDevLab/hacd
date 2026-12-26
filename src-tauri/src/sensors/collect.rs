@@ -16,7 +16,7 @@ use super::power::battery_sensors;
 use super::presence::{camera_sensor, idle_sensors, microphone_sensor};
 use super::system::{disk_sensor, system_sensors};
 use super::upkeep::{print_jobs_sensor, restart_sensor, updates_sensor};
-use super::wifi::wifi_sensors;
+use super::wifi::{lost_wifi_sensors, wifi_sensors};
 use crate::ha::webhook::Sensor;
 use crate::os::audio::{Audio, SystemAudio};
 use crate::os::battery::{BatteryInfo, SystemBattery};
@@ -58,6 +58,8 @@ pub struct Sources {
     pub upkeep: Box<dyn Upkeep>,
     pub bluetooth: Box<dyn Bluetooth>,
     pub extra: ExtraSensors,
+    /// A Wi-Fi was connected in this run.
+    pub wifi_seen: bool,
 }
 
 impl Sources {
@@ -82,6 +84,7 @@ impl Sources {
             upkeep: Box::new(SystemUpkeep),
             bluetooth: Box::new(SystemBluetooth),
             extra: ExtraSensors::default(),
+            wifi_seen: false,
         })
     }
 
@@ -166,9 +169,15 @@ impl Sources {
                 out.push(vpn_sensor(self.network.vpn_active()));
             }
             if wants(&["wifi_ssid", "wifi_signal"])
-                && let Ok(Some(w)) = self.wifi.read()
+                && let Ok(w) = self.wifi.read()
             {
-                out.extend(wifi_sensors(&w));
+                self.wifi_seen |= w.is_some();
+                match w {
+                    Some(w) => out.extend(wifi_sensors(&w)),
+                    // Without an update HA would show the old network for good.
+                    None if self.wifi_seen => out.extend(lost_wifi_sensors()),
+                    None => {}
+                }
             }
             if wants(&["idle_time", "user_active"])
                 && let Ok(secs) = self.idle.idle_seconds()
@@ -329,6 +338,7 @@ mod tests {
             }),
             bluetooth: Box::new(MockBluetooth(vec![("Buds", true)])),
             extra: ExtraSensors::default(),
+            wifi_seen: false,
         }
     }
 
@@ -405,6 +415,23 @@ mod tests {
         let v = sources().collect(&t, false);
         assert_eq!(ids(&v), ["camera_in_use", "audio_playing", "now_playing"]);
         assert_eq!(v[0].state, serde_json::json!(true));
+    }
+
+    #[test]
+    fn a_lost_wifi_becomes_unavailable_but_no_wifi_at_all_is_left_out() {
+        let mut t = SensorToggles::default();
+        for d in super::super::CATALOG {
+            t.set(d.id, d.id.starts_with("wifi_"));
+        }
+        let mut s = sources();
+        let connected = std::mem::replace(&mut s.wifi, Box::new(MockWifi(None)));
+        assert!(s.collect(&t, true).is_empty());
+        s.wifi = connected;
+        assert_eq!(s.collect(&t, true)[0].state, serde_json::json!("Home"));
+        s.wifi = Box::new(MockWifi(None));
+        let v = s.collect(&t, true);
+        assert_eq!(ids(&v), ["wifi_ssid", "wifi_signal"]);
+        assert!(v.iter().all(|s| s.state == "unavailable"));
     }
 
     #[test]

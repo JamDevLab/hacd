@@ -1,5 +1,6 @@
 //! Wi-Fi name and signal strength.
 
+use super::extra::or_unavailable;
 use crate::ha::webhook::{Sensor, SensorType};
 use crate::os::wifi::WifiReading;
 use serde_json::json;
@@ -22,6 +23,16 @@ pub fn wifi_sensors(w: &WifiReading) -> Vec<Sensor> {
         )
         .measurement("%"),
     ]
+}
+
+/// The same sensors while no Wi-Fi is connected.
+pub fn lost_wifi_sensors() -> impl Iterator<Item = Sensor> {
+    wifi_sensors(&WifiReading {
+        ssid: String::new(),
+        signal_percent: 0,
+    })
+    .into_iter()
+    .map(|s| or_unavailable(s, false))
 }
 
 #[cfg(test)]

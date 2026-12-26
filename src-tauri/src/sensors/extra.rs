@@ -121,7 +121,7 @@ fn renamed(s: Sensor, target: &str) -> Sensor {
 }
 
 /// `false`: the drive, adapter or service is not there right now.
-fn or_unavailable(s: Sensor, there: bool) -> Sensor {
+pub(super) fn or_unavailable(s: Sensor, there: bool) -> Sensor {
     if there {
         s
     } else {
