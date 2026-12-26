@@ -38,16 +38,26 @@ pub fn monitor_sensor(on: bool) -> Sensor {
     )
 }
 
-pub fn active_window_sensor(w: &WindowInfo) -> Sensor {
+/// Program and title are separate sensors: a title can hold private text and needs its own switch.
+pub fn active_window_sensors(w: &WindowInfo) -> Vec<Sensor> {
     let title: String = w.title.chars().take(MAX_STATE_CHARS).collect();
-    Sensor::new(
-        SensorType::Sensor,
-        "active_window",
-        "Active window",
-        "mdi:application",
-        json!(title),
-    )
-    .attributes(json!({ "process": w.process }))
+    vec![
+        Sensor::new(
+            SensorType::Sensor,
+            "active_window",
+            "Active window",
+            "mdi:application",
+            json!(w.process),
+        )
+        .attributes(json!({ "process": w.process })),
+        Sensor::new(
+            SensorType::Sensor,
+            "active_window_title",
+            "Active window title",
+            "mdi:format-title",
+            json!(title),
+        ),
+    ]
 }
 
 pub fn audio_playing_sensor(playing: bool) -> Sensor {
@@ -90,9 +100,21 @@ mod tests {
             title: "ä".repeat(300),
             process: "app.exe".into(),
         };
-        let s = active_window_sensor(&w);
-        assert_eq!(s.state.as_str().unwrap().chars().count(), 255);
-        assert_eq!(s.attributes["process"], json!("app.exe"));
+        let v = active_window_sensors(&w);
+        assert_eq!(v[1].state.as_str().unwrap().chars().count(), 255);
+    }
+
+    #[test]
+    fn the_program_sensor_never_holds_the_title() {
+        let v = active_window_sensors(&WindowInfo {
+            title: "Secret".into(),
+            process: "app.exe".into(),
+        });
+        assert_eq!(
+            (v[0].unique_id, &v[0].state),
+            ("active_window", &json!("app.exe"))
+        );
+        assert!(!serde_json::to_string(&v[0]).unwrap().contains("Secret"));
     }
 
     #[test]

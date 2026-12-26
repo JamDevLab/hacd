@@ -11,7 +11,7 @@
 
   let { values, active = $bindable(false) }: { values: Map<string, SensorValue>; active: boolean } = $props();
   let config = $state<ExtraConfig | null>(null);
-  let drafts = $state({ processes: "", services: "", windows: "" });
+  let drafts = $state({ processes: "", services: "", windows: "", titles: "" });
   let error = $state("");
 
   // An unplugged drive is not in the system list any more but must stay visible to be removable.
@@ -26,8 +26,8 @@
       : [],
   );
 
-  const PREFIX = { disks: "disk_usage", processes: "process", services: "service", windows: "window", bluetooth: "bluetooth" };
-  type Named = "processes" | "services" | "windows";
+  const PREFIX = { disks: "disk_usage", processes: "process", services: "service", windows: "window", bluetooth: "bluetooth", titles: "title" };
+  type Named = "processes" | "services" | "windows" | "titles";
   function valueOf(key: keyof ExtraSensors, name: string): string {
     const get = (prefix: string) => sensorText(values.get(`${prefix}_${targetSlug(name)}`));
     return key === "interfaces" ? `↓ ${get("network_received")} · ↑ ${get("network_sent")}` : get(PREFIX[key]);
@@ -71,9 +71,10 @@
   });
 </script>
 
-{#snippet named(key: Named, label: string, placeholder: string)}
+{#snippet named(key: Named, label: string, placeholder: string, hint = "")}
   <fieldset>
     <legend>{label}</legend>
+    {#if hint}<small>{hint}</small>{/if}
     {#each config!.chosen[key] as name (name)}
       <div class="program">
         <span>{name}</span>
@@ -93,7 +94,7 @@
         add(key);
       }}
     >
-      <input type="text" list={key === "services" ? undefined : "running-programs"} bind:value={drafts[key]} aria-label={label} {placeholder} autocomplete="off" />
+      <input type="text" list={key === "processes" || key === "windows" ? "running-programs" : undefined} bind:value={drafts[key]} aria-label={label} {placeholder} autocomplete="off" />
       <button type="submit" disabled={!drafts[key].trim()}>{t.extraAdd}</button>
     </form>
   </fieldset>
@@ -123,7 +124,10 @@
       </fieldset>
     {/each}
     {@render named("processes", t.extraPrograms, t.extraProgramPlaceholder)}
-    {#if config.has_windows}{@render named("windows", t.extraWindows, t.extraProgramPlaceholder)}{/if}
+    {#if config.has_windows}
+      {@render named("windows", t.extraWindows, t.extraProgramPlaceholder)}
+      {@render named("titles", t.extraTitles, t.extraTitlePlaceholder, t.extraTitleHint)}
+    {/if}
     {#if config.has_services}{@render named("services", t.extraServices, t.extraServicePlaceholder)}{/if}
     <datalist id="running-programs">
       {#each config.programs as p}<option value={p}></option>{/each}

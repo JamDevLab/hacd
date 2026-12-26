@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 const MAX_PER_KIND: usize = 10;
 const MAX_NAME_CHARS: usize = 100;
-const PREFIXES: [&str; 7] = [
+const PREFIXES: [&str; 8] = [
     "disk_usage_",
     "network_received_",
     "network_sent_",
@@ -23,6 +23,7 @@ const PREFIXES: [&str; 7] = [
     "service_",
     "window_",
     "bluetooth_",
+    "title_",
 ];
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -39,6 +40,8 @@ pub struct ExtraSensors {
     pub windows: Vec<String>,
     /// Names of paired Bluetooth devices.
     pub bluetooth: Vec<String>,
+    /// Texts to look for in the focused window's title. Only on or off leaves the PC.
+    pub titles: Vec<String>,
 }
 
 /// `D:\` → `d`, `/mnt/data` → `mnt_data`, `/` → `root`. Other letters keep their code point so
@@ -68,6 +71,7 @@ impl ExtraSensors {
             &self.services,
             &self.windows,
             &self.bluetooth,
+            &self.titles,
         ] {
             if list.len() > MAX_PER_KIND {
                 return Err(format!(
@@ -102,6 +106,7 @@ impl ExtraSensors {
             .chain(with(PREFIXES[4], &self.services))
             .chain(with(PREFIXES[5], &self.windows))
             .chain(with(PREFIXES[6], &self.bluetooth))
+            .chain(with(PREFIXES[7], &self.titles))
     }
 
     /// `id` belongs to this module but the user removed its target.
@@ -186,6 +191,19 @@ pub fn window_sensor(program: &str, open: &BTreeSet<String>) -> Sensor {
     .device_class("opening")
 }
 
+/// `title` is `None` when the system does not tell.
+pub fn title_sensor(text: &str, title: Option<&str>) -> Sensor {
+    let found = title.map(|t| t.to_lowercase().contains(&text.trim().to_lowercase()));
+    let s = Sensor::new(
+        SensorType::BinarySensor,
+        intern(&format!("title_{}", slug(text))),
+        intern(&format!("Window title contains {text}")),
+        "mdi:text-search",
+        json!(found.unwrap_or(false)),
+    );
+    or_unavailable(s, found.is_some())
+}
+
 /// Unavailable without Bluetooth and for a device that is no longer paired.
 pub fn bluetooth_sensor(name: &str, devices: Option<&BTreeMap<String, bool>>) -> Sensor {
     let connected = devices.and_then(|d| d.get(name));
@@ -248,6 +266,21 @@ mod tests {
         let s = service_sensor("Spooler", Some(true));
         assert_eq!((s.unique_id, s.state), ("service_spooler", json!(true)));
         assert_eq!(service_sensor("Spoler", None).state, json!("unavailable"));
+    }
+
+    #[test]
+    fn title_rule_sends_on_or_off_and_never_the_title() {
+        let s = title_sensor("Besprechung", Some("BESPRECHUNG mit Dana | Teams"));
+        assert_eq!((s.unique_id, &s.state), ("title_besprechung", &json!(true)));
+        assert!(!serde_json::to_string(&s).unwrap().contains("Dana"));
+        assert_eq!(title_sensor("Übung", Some("übung.docx")).state, json!(true));
+        assert_eq!(title_sensor("Zoom", Some("")).state, json!(false));
+        assert_eq!(title_sensor("Zoom", None).state, json!("unavailable"));
+        let e = ExtraSensors {
+            titles: list(&["Zoom"]),
+            ..Default::default()
+        };
+        assert!(!e.is_removed("title_zoom") && e.is_removed("title_teams"));
     }
 
     #[test]

@@ -2,12 +2,12 @@
 
 use super::SensorToggles;
 use super::desktop::{
-    active_window_sensor, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
+    active_window_sensors, audio_playing_sensor, fullscreen_sensor, locked_sensor, monitor_sensor,
     volume_sensors,
 };
 use super::extra::{
     ExtraSensors, bluetooth_sensor, disk_sensors, interface_sensors, process_sensor,
-    service_sensor, window_sensor,
+    service_sensor, title_sensor, window_sensor,
 };
 use super::hardware::{cpu_temperature_sensor, gpu_sensors};
 use super::media::now_playing_sensor;
@@ -199,10 +199,11 @@ impl Sources {
             {
                 out.push(fullscreen_sensor(full));
             }
-            if wants(&["active_window"])
-                && let Ok(w) = self.window.read()
-            {
-                out.push(active_window_sensor(&w));
+            if wants(&["active_window", "active_window_title"]) || !self.extra.titles.is_empty() {
+                let w = self.window.read().ok();
+                let title = w.as_ref().map(|w| w.title.as_str());
+                extras.extend(self.extra.titles.iter().map(|t| title_sensor(t, title)));
+                out.extend(w.iter().flat_map(active_window_sensors));
             }
             if wants(&["volume_level", "volume_muted"])
                 && let Ok(v) = self.audio.read()
@@ -368,6 +369,7 @@ mod tests {
         s.extra = ExtraSensors {
             windows: vec!["app".into()],
             bluetooth: vec!["Buds".into()],
+            titles: vec!["doc".into()],
             disks: vec!["D:\\".into()],
             interfaces: vec!["eth0".into()],
             processes: vec!["Steam".into(), "obs64".into()],
@@ -388,11 +390,13 @@ mod tests {
                 "process_obs64",
                 "service_spooler",
                 "window_app",
-                "bluetooth_buds"
+                "bluetooth_buds",
+                "title_doc"
             ]
         );
         assert_eq!(v[6].state, serde_json::json!(true));
         assert_eq!(v[7].state, serde_json::json!(true));
+        assert_eq!(v[8].state, serde_json::json!(true));
         assert_eq!(v[3].state, serde_json::json!(true));
         assert_eq!(v[4].state, serde_json::json!(false));
         assert!(s.collect(&t, false).is_empty());
@@ -406,6 +410,21 @@ mod tests {
         t.set("last_boot", false);
         t.set("battery_charging", true);
         assert_eq!(ids(&sources().collect(&t, true)), ["battery_charging"]);
+    }
+
+    #[test]
+    fn title_leaves_the_pc_only_with_its_own_switch() {
+        let mut t = SensorToggles::default();
+        for d in super::super::CATALOG {
+            t.set(d.id, d.id == "active_window");
+        }
+        let mut s = sources();
+        s.extra.titles = vec!["doc".into()];
+        let v = s.collect(&t, true);
+        assert_eq!(ids(&v), ["active_window", "title_doc"]);
+        assert!(!serde_json::to_string(&v).unwrap().contains("Doc"));
+        t.set("active_window_title", true);
+        assert_eq!(s.collect(&t, true)[1].state, serde_json::json!("Doc"));
     }
 
     #[test]
@@ -462,6 +481,7 @@ mod tests {
             "session_locked",
             "fullscreen_app",
             "active_window",
+            "active_window_title",
             "volume_level",
             "volume_muted",
             "now_playing",

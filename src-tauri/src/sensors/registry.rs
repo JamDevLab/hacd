@@ -98,6 +98,7 @@ mod tests {
 
     const NONE: ExtraSensors = ExtraSensors {
         windows: Vec::new(),
+        titles: Vec::new(),
         bluetooth: Vec::new(),
         disks: vec![],
         interfaces: vec![],

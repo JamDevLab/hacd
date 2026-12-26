@@ -37,7 +37,7 @@
   let extraOn = $state(false);
   const shown = $derived(entries.filter((e) => (!onlyOn || e.enabled) && matches(query, t.sensorNames[e.id], e.id, t.sensorGroups[e.group])));
   const locationShown = $derived((!onlyOn || locationOn) && matches(query, t.location, t.locationReport, "device_tracker"));
-  const extraShown = $derived((!onlyOn || extraOn) && matches(query, t.extraSensors, t.extraDisks, t.extraInterfaces, t.extraPrograms, t.extraServices, t.extraWindows, t.extraBluetooth));
+  const extraShown = $derived((!onlyOn || extraOn) && matches(query, t.extraSensors, t.extraDisks, t.extraInterfaces, t.extraPrograms, t.extraServices, t.extraWindows, t.extraTitles, t.extraBluetooth));
   const scriptsShown = $derived((!onlyOn || scriptsOn) && matches(query, t.scriptSensors));
   const advancedShown = $derived(!onlyOn && matches(query, t.advanced, t.sensorInterval, t.sensorIntervalFast));
 
