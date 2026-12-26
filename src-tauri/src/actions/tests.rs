@@ -305,6 +305,23 @@ fn rate_limiter_blocks_the_same_key_within_five_seconds() {
 }
 
 #[test]
+fn only_own_programs_are_limited_per_id() {
+    let program = Action::Run {
+        program: "p".into(),
+        args: vec![],
+    };
+    let (a, b) = (json!({"id": "a"}), json!({"id": "b"}));
+    assert_eq!(
+        rate_key("command_lock", &Action::Lock, &a),
+        rate_key("command_lock", &Action::Lock, &b)
+    );
+    assert_ne!(
+        rate_key("command_run", &program, &a),
+        rate_key("command_run", &program, &b)
+    );
+}
+
+#[test]
 fn media_and_volume_skip_the_rate_limit() {
     assert!(!Action::Media(MediaKey::PlayPause).is_rate_limited());
     assert!(!Action::SetVolume(30).is_rate_limited());

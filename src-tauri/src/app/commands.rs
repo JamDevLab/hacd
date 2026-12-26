@@ -122,8 +122,7 @@ async fn run(app: &AppHandle, name: &str, data: &Value) -> Result<(), String> {
         }
         Err(e) => return Err(e.to_string()),
     };
-    // One key per command; custom programs are limited per id.
-    let key = format!("{name}:{}", data["id"].as_str().unwrap_or_default());
+    let key = actions::rate_key(name, &action, data);
     if action.is_rate_limited() && !lock(&state.rate_limit).allow(&key, Instant::now()) {
         return Err(Rejection::RateLimited.to_string());
     }

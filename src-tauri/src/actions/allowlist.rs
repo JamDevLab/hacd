@@ -2,6 +2,7 @@
 
 use super::{Action, Rejection};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
@@ -63,6 +64,15 @@ pub fn validate_allowlist(list: &[CustomAction]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// What counts as "the same command": its name, and for the user's own programs also the id.
+/// The id of any other command comes unchecked from HA and must not get around the limit.
+pub fn rate_key(name: &str, action: &Action, data: &Value) -> String {
+    match action {
+        Action::Run { .. } => format!("{name}:{}", data["id"].as_str().unwrap_or_default()),
+        _ => name.into(),
+    }
 }
 
 /// Allows the same command only once per [`RATE_LIMIT`]. Time is passed in for tests.
