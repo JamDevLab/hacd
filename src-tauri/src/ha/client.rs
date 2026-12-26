@@ -143,8 +143,13 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 pub struct HaClient {
     base: Url,
     http: reqwest::Client,
-    /// For other servers.
-    external: reqwest::Client,
+}
+
+fn builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        // The webhook id is the credential; never send it to a redirect target.
+        .redirect(reqwest::redirect::Policy::none())
 }
 
 /// Counts what arrives: Content-Length is missing in a chunked answer.
@@ -192,19 +197,9 @@ pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
 
 impl HaClient {
     pub fn new(base_url: &str) -> Result<Self, HaError> {
-        let builder = || {
-            reqwest::Client::builder()
-                .timeout(TIMEOUT)
-                // The webhook id is the credential; never send it to a redirect target.
-                .redirect(reqwest::redirect::Policy::none())
-        };
         Ok(Self {
             base: parse_base_url(base_url)?,
             http: builder().build().map_err(net_err)?,
-            external: builder()
-                .dns_resolver(Arc::new(PublicOnly))
-                .build()
-                .map_err(net_err)?,
         })
     }
 
@@ -282,7 +277,9 @@ impl HaClient {
         let req = if same_origin {
             self.http.get(url).bearer_auth(token)
         } else {
-            self.external.get(url)
+            // Built only when needed: a second TLS setup costs memory in every client.
+            let external = builder().dns_resolver(Arc::new(PublicOnly)).build();
+            external.map_err(net_err)?.get(url)
         };
         let mut resp = self.send(req).await?;
         let status = resp.status().as_u16();
