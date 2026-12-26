@@ -16,7 +16,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Manager};
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc};
 
 static NEXT_TOAST_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -129,7 +129,7 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
                 record(&app, &n);
                 // Own task: a slow image server must not delay later pushes.
                 let app = app.clone();
-                tauri::async_runtime::spawn(async move { show(&app, n).await });
+                spawn_limited(&SHOWING, "notification", async move { show(&app, n).await });
             }
             // shortcut: clears only our toast window, not OS notifications; add WinRT tags if needed.
             // The countdown keeps its cancel button.
@@ -139,10 +139,32 @@ pub async fn run(app: AppHandle, channel: PushChannel) {
             }
             // Own task: a shutdown countdown must not block further pushes.
             Push::Command { name, data } => {
-                tauri::async_runtime::spawn(super::commands::handle(app.clone(), name, data));
+                let command = super::commands::handle(app.clone(), name, data);
+                spawn_limited(&COMMANDS, "command", command);
             }
         }
     }
+}
+
+/// Separate limits, so a flood of notifications does not hold up a command.
+static SHOWING: Semaphore = Semaphore::const_new(32);
+static COMMANDS: Semaphore = Semaphore::const_new(16);
+
+/// Runs `task` unless too many are running already. False if it was dropped.
+fn spawn_limited(
+    limit: &'static Semaphore,
+    what: &str,
+    task: impl Future<Output = ()> + Send + 'static,
+) -> bool {
+    let Ok(slot) = limit.try_acquire() else {
+        log::warn!("{what} dropped: too many at once");
+        return false;
+    };
+    tauri::async_runtime::spawn(async move {
+        task.await;
+        drop(slot);
+    });
+    true
 }
 
 struct AbortOnDrop(tauri::async_runtime::JoinHandle<()>);
@@ -157,7 +179,7 @@ impl Drop for AbortOnDrop {
 pub(super) async fn show(app: &AppHandle, notification: Notification) {
     let allow_external = lock(&app.state::<AppState>().settings).allow_external_images;
     // Each can take 5 MiB until its notification is shown; in a flood the others come without.
-    static IMAGES: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(8);
+    static IMAGES: Semaphore = Semaphore::const_new(8);
     let slot = IMAGES.try_acquire();
     let image = match (&notification.image, conn_parts(app)) {
         (Some(image), Some((client, token, _))) if slot.is_ok() => client
@@ -329,4 +351,24 @@ pub async fn notification_action(
     reply: Option<String>,
 ) -> Result<(), String> {
     send_action(&app, &action, tag.as_deref(), reply.as_deref()).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_flood_is_dropped_until_a_task_ends() {
+        static LIMIT: Semaphore = Semaphore::const_new(2);
+        let (end, ended) = tokio::sync::oneshot::channel::<()>();
+        assert!(spawn_limited(&LIMIT, "test", async {
+            let _ = ended.await;
+        }));
+        assert!(spawn_limited(&LIMIT, "test", std::future::pending()));
+        assert!(!spawn_limited(&LIMIT, "test", async {}));
+        end.send(()).unwrap();
+        // Returns once the first task has given its slot back.
+        drop(LIMIT.acquire().await.unwrap());
+        assert!(spawn_limited(&LIMIT, "test", async {}));
+    }
 }
