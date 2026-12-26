@@ -416,4 +416,4 @@ Nicht in der Datei: der Token von Home Assistant, die Webhook-ID und die Geräte
 
 ## Alle Einstellungen zurücksetzen
 
-Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück, startet die App neu und zeigt wieder die Einrichtung. Die Home-Assistant-URL, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.
+Seite Info, „Alle Einstellungen zurücksetzen“ (mit Rückfrage): setzt jede Einstellung auf den Standard zurück, startet die App neu und zeigt wieder die Einrichtung. Die Home-Assistant-Adressen, deine WLAN-Namen für zuhause, der Gerätename und die Registrierung (Token, Webhook-ID, Geräte-ID) bleiben erhalten, das Gerät wird also nicht doppelt angelegt. Der Autostart-Eintrag des Betriebssystems bleibt unberührt.

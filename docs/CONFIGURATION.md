@@ -416,4 +416,4 @@ Not in the file: the Home Assistant token, the webhook id and the device id. The
 
 ## Reset all settings
 
-Info page, "Reset all settings" (with a confirmation): sets every setting back to its default, restarts the app and shows the setup steps again. The Home Assistant URL, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.
+Info page, "Reset all settings" (with a confirmation): sets every setting back to its default, restarts the app and shows the setup steps again. The Home Assistant addresses, your home Wi-Fi names, the device name and the registration (token, webhook id, device id) are kept, so the device is not registered twice. The autostart entry of the OS is not touched.
