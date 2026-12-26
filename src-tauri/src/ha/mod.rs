@@ -14,6 +14,7 @@ pub mod history;
 pub mod link;
 pub mod oauth;
 pub mod printer;
+mod public_dns;
 pub mod push;
 pub mod registration;
 pub mod services;

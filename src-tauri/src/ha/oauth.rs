@@ -3,17 +3,20 @@
 //! short-lived access token so the rest of the app needs no refresh logic.
 
 use super::HaError;
+use futures_util::stream::FuturesUnordered;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
 use url::Url;
 
 const WAIT_FOR_LOGIN: Duration = Duration::from_secs(300);
 const STEP_TIMEOUT: Duration = Duration::from_secs(15);
+/// Bounds the open sockets, not the wait: each one is dropped after `STEP_TIMEOUT`.
+const MAX_CONNECTIONS: usize = 200;
 const PAGE: &str = "<!doctype html><meta charset=utf-8><title>HA Companion</title><body style=\"font-family:sans-serif;margin:3em\"><h2>Signed in</h2>You can close this tab and go back to the app.";
 
 pub fn client_id(port: u16) -> String {
@@ -51,29 +54,42 @@ pub fn code_from_request(request: &str, state: &str) -> Option<String> {
     (get("state")? == state).then(|| get("code")).flatten()
 }
 
-/// Waits for the browser to come back to `listener` with a valid code.
+/// Reads one request and answers it; the code if it was the browser with a valid one.
+async fn answer(mut sock: TcpStream, state: &str) -> Option<String> {
+    let mut buf = vec![0u8; 4096];
+    let n = timeout(STEP_TIMEOUT, sock.read(&mut buf))
+        .await
+        .ok()?
+        .ok()?;
+    let code = code_from_request(&String::from_utf8_lossy(&buf[..n]), state);
+    let (status, body) = if code.is_some() {
+        ("200 OK", PAGE)
+    } else {
+        ("404 Not Found", "")
+    };
+    let reply = format!(
+        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    let _ = sock.write_all(reply.as_bytes()).await;
+    code
+}
+
+/// Waits for the browser to come back to `listener` with a valid code. Connections are read side by
+/// side, so a silent stranger cannot hold up the browser.
 pub async fn wait_for_code(listener: TcpListener, state: &str) -> Result<String, HaError> {
     let wait = async {
+        let mut open = FuturesUnordered::new();
         loop {
-            let (mut sock, _) = listener.accept().await.ok()?;
-            let mut buf = vec![0u8; 4096];
-            // A stalled or broken stranger must not end the login: drop it and keep listening.
-            let Ok(Ok(n)) = timeout(STEP_TIMEOUT, sock.read(&mut buf)).await else {
-                continue;
-            };
-            let code = code_from_request(&String::from_utf8_lossy(&buf[..n]), state);
-            let (status, body) = if code.is_some() {
-                ("200 OK", PAGE)
-            } else {
-                ("404 Not Found", "")
-            };
-            let reply = format!(
-                "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            );
-            let _ = sock.write_all(reply.as_bytes()).await;
-            if code.is_some() {
-                return code;
+            tokio::select! {
+                accepted = listener.accept(), if open.len() < MAX_CONNECTIONS => {
+                    open.push(answer(accepted.ok()?.0, state));
+                }
+                Some(code) = open.next() => {
+                    if code.is_some() {
+                        return code;
+                    }
+                }
             }
         }
     };
@@ -109,10 +125,7 @@ pub async fn exchange(base: &Url, port: u16, code: &str) -> Result<String, HaErr
     if status != 200 {
         return Err(HaError::UnexpectedStatus { status });
     }
-    let body: Value = resp
-        .json()
-        .await
-        .map_err(|e| HaError::InvalidResponse(e.to_string()))?;
+    let body: Value = super::client::read_json(resp, 64 * 1024).await?;
     body["access_token"]
         .as_str()
         .map(str::to_owned)
@@ -128,7 +141,12 @@ pub async fn long_lived_token(
     super::guard::check(base).await?;
     let bad = |m: &str| HaError::InvalidResponse(m.to_owned());
     let url = super::ws::websocket_url(base);
-    let (stream, _) = timeout(STEP_TIMEOUT, tokio_tungstenite::connect_async(url.as_str()))
+    let connecting = tokio_tungstenite::connect_async_with_config(
+        url.as_str(),
+        Some(super::ws_client::ws_config()),
+        false,
+    );
+    let (stream, _) = timeout(STEP_TIMEOUT, connecting)
         .await
         .map_err(|_| bad("connect timed out"))?
         .map_err(|e| bad(&e.to_string()))?;
@@ -211,6 +229,10 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let task = tokio::spawn(wait_for_code(listener, "st"));
+        // Connects first and stays silent.
+        let _silent = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
         for path in [
             "/favicon.ico",
             "/callback?code=zzz&state=wrong",

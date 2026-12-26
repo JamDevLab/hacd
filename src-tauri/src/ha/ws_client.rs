@@ -16,7 +16,7 @@ use tokio_tungstenite::tungstenite::{self, Message};
 /// limit (64 MiB) would let a bad server fill our memory.
 const MAX_WS_BYTES: usize = 16 * 1024 * 1024;
 
-fn ws_config() -> WebSocketConfig {
+pub(super) fn ws_config() -> WebSocketConfig {
     WebSocketConfig::default()
         .max_message_size(Some(MAX_WS_BYTES))
         .max_frame_size(Some(MAX_WS_BYTES))

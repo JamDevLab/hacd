@@ -1,10 +1,13 @@
 //! Thin HTTP client. Payloads and response rules live in `registration` and `webhook`.
 
 use super::HaError;
+use super::public_dns::PublicOnly;
 use super::registration::{RegistrationRequest, RegistrationResponse, valid_webhook_id};
 use super::webhook::parse_webhook_response;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::net::IpAddr;
+use std::sync::Arc;
 use std::time::Duration;
 use url::Url;
 
@@ -97,8 +100,7 @@ pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
     Ok((url, same_origin))
 }
 
-/// Loopback, private and link-local targets. shortcut: only IP literals and `localhost` are
-/// caught, not names that resolve to such addresses; add a resolver check if that matters.
+/// Loopback, private and link-local targets. Other names are checked when they are looked up (`PublicOnly`).
 fn is_internal_host(url: &Url) -> bool {
     match url.host() {
         // `Url` has already lowercased the name.
@@ -133,10 +135,12 @@ const TIMEOUT: Duration = Duration::from_secs(15);
 pub struct HaClient {
     base: Url,
     http: reqwest::Client,
+    /// For other servers.
+    external: reqwest::Client,
 }
 
 /// Counts what arrives: Content-Length is missing in a chunked answer.
-async fn read_json(mut resp: reqwest::Response, max: usize) -> Result<Value, HaError> {
+async fn read_limited(mut resp: reqwest::Response, max: usize) -> Result<Vec<u8>, HaError> {
     let mut bytes = Vec::new();
     while let Some(chunk) = resp.chunk().await.map_err(net_err)? {
         if bytes.len() + chunk.len() > max {
@@ -144,6 +148,14 @@ async fn read_json(mut resp: reqwest::Response, max: usize) -> Result<Value, HaE
         }
         bytes.extend_from_slice(&chunk);
     }
+    Ok(bytes)
+}
+
+pub(super) async fn read_json<T: DeserializeOwned>(
+    resp: reqwest::Response,
+    max: usize,
+) -> Result<T, HaError> {
+    let bytes = read_limited(resp, max).await?;
     serde_json::from_slice(&bytes).map_err(|e| HaError::InvalidResponse(e.to_string()))
 }
 
@@ -172,15 +184,19 @@ pub fn parse_base_url(input: &str) -> Result<Url, HaError> {
 
 impl HaClient {
     pub fn new(base_url: &str) -> Result<Self, HaError> {
-        let http = reqwest::Client::builder()
-            .timeout(TIMEOUT)
-            // The webhook id is the credential; never send it to a redirect target.
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(net_err)?;
+        let builder = || {
+            reqwest::Client::builder()
+                .timeout(TIMEOUT)
+                // The webhook id is the credential; never send it to a redirect target.
+                .redirect(reqwest::redirect::Policy::none())
+        };
         Ok(Self {
             base: parse_base_url(base_url)?,
-            http,
+            http: builder().build().map_err(net_err)?,
+            external: builder()
+                .dns_resolver(Arc::new(PublicOnly))
+                .build()
+                .map_err(net_err)?,
         })
     }
 
@@ -208,10 +224,7 @@ impl HaClient {
             .json(req);
         let resp = self.send(request).await?;
         match resp.status().as_u16() {
-            200 | 201 => resp
-                .json()
-                .await
-                .map_err(|e| HaError::InvalidResponse(e.to_string())),
+            200 | 201 => read_json(resp, 64 * 1024).await,
             401 | 403 => Err(HaError::Unauthorized),
             status => Err(HaError::UnexpectedStatus { status }),
         }
@@ -258,10 +271,11 @@ impl HaClient {
                 "external image URLs must not point to this machine or LAN".into(),
             ));
         }
-        let mut req = self.http.get(url);
-        if same_origin {
-            req = req.bearer_auth(token);
-        }
+        let req = if same_origin {
+            self.http.get(url).bearer_auth(token)
+        } else {
+            self.external.get(url)
+        };
         let mut resp = self.send(req).await?;
         let status = resp.status().as_u16();
         if status != 200 {
@@ -348,8 +362,8 @@ impl HaClient {
             .json(body);
         let resp = self.send(request).await?;
         let status = resp.status().as_u16();
-        let text = resp.text().await.map_err(net_err)?;
-        parse_webhook_response(status, &text)
+        let bytes = read_limited(resp, 2 * 1024 * 1024).await?;
+        parse_webhook_response(status, &String::from_utf8_lossy(&bytes))
     }
 }
 
