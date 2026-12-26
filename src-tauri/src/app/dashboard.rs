@@ -235,7 +235,14 @@ fn create(app: &AppHandle, url: Url, click: Click) -> Result<(), String> {
     Ok(())
 }
 
+/// An embedded page can ask for this without a click, so it gets one tab per second.
 fn open_in_browser(url: &Url) {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let now = Instant::now();
+    let last = lock(&LAST).replace(now);
+    if last.is_some_and(|t| now.duration_since(t) < Duration::from_secs(1)) {
+        return;
+    }
     // Same validated path as the `command_open_url` command: fixed program, no shell.
     if let Err(e) = os::command::execute(&Action::OpenUrl(url.to_string())) {
         log::warn!("could not open link in the browser: {e}");

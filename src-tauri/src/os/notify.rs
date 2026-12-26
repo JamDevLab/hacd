@@ -77,6 +77,11 @@ mod imp {
 #[cfg(target_os = "linux")]
 mod imp {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Notifications with buttons that wait for a click; each holds a thread.
+    static WAITING: AtomicUsize = AtomicUsize::new(0);
+    const MAX_WAITING: usize = 20;
 
     /// Services with `body-markup` read the body as simple HTML.
     pub(super) fn body(text: &str, capabilities: &[String]) -> String {
@@ -94,6 +99,9 @@ mod imp {
     }
 
     pub fn show(n: NativeNotification, on_action: OnAction) -> Result<(), OsError> {
+        if !n.actions.is_empty() && WAITING.load(Ordering::Relaxed) >= MAX_WAITING {
+            return Err(OsError::Notification("too many are open".into()));
+        }
         // The D-Bus handle is not `Send`, and waiting for a click blocks: so the whole
         // notification lives on its own thread, which reports back whether showing worked.
         let (shown_tx, shown_rx) = std::sync::mpsc::channel();
@@ -119,11 +127,13 @@ mod imp {
                 Ok(handle) => {
                     let _ = shown_tx.send(Ok(()));
                     if !n.actions.is_empty() {
+                        WAITING.fetch_add(1, Ordering::Relaxed);
                         handle.wait_for_action(|action| {
                             if known_action(&n.actions, action) {
                                 on_action(action.to_string());
                             }
                         });
+                        WAITING.fetch_sub(1, Ordering::Relaxed);
                     }
                 }
                 Err(e) => {
