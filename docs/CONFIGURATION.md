@@ -6,9 +6,9 @@ All settings are in the app's settings window (tray icon → Settings). They are
 
 ## Connection
 
-Enter the Home Assistant URL and a device name, then choose how to sign in: "Browser" or "Token", a long-lived access token (HA → Profile → Security). Once connected, the page shows the address and device name at the top. The app uses the token only once, to register the PC; afterwards it works with the webhook id.
+Enter the Home Assistant URL and a device name, then choose how to sign in: "Browser" or "Token", a long-lived access token (HA → Profile → Security). Once connected, the page shows the address and device name at the top. The app sends the token on every connection for push messages and tiles and when it loads images and sounds from HA. Sensor values and events go through the webhook id, without the token.
 
-- "Search network" fills in the URL for you. It listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and shows what it finds as buttons. It sends nothing to HA, only multicast queries on the LAN. Firewalls or VLANs may block it; then type the URL.
+- "Search network" fills in the URL for you. It listens for 3 seconds for Home Assistant on your local network (mDNS, `_home-assistant._tcp`) and shows what it finds as buttons. It sends nothing to HA, only multicast queries on the LAN. Firewalls or VLANs may block it; then type the URL. Any device on the network can answer the search, so check that the address is yours before you sign in.
 - "Browser" needs no token from you. The app opens Home Assistant's sign-in page and receives the answer on a temporary port on `127.0.0.1` (it waits up to 5 minutes). It then creates a long-lived token named "HA Companion Desktop (device name)" for this PC, which you can revoke under your HA profile → Security.
 - "Disconnect" stops sending and forgets the token. The device stays registered in HA, so connecting again does not create a duplicate.
 
@@ -23,6 +23,7 @@ For a laptop that leaves the house, enter a second address of the same Home Assi
 - The token goes to the address in use, so enter only your own addresses. Before it switches, the app reads a public file (`manifest.json`) without the token and checks that Home Assistant answers there.
 - Use `https://` for both addresses if you can. In a foreign network, a local `http://` address can belong to another device, which could pose as Home Assistant and get the token.
 - If the first address uses `http://`, enter the names of your home Wi-Fi below the second address. On any other Wi-Fi the app then skips the first address and sends nothing to it. This does not work with a network cable, on a Wi-Fi with the same name as yours, or if the app cannot read the name. Switch on the sensor "Wi-Fi network name" to see if it can; Windows 11 may require location services for it.
+- The Wi-Fi names also guard the browser login and a dashboard with its own `http://` address. On any other Wi-Fi such a dashboard does not open, even through a VPN.
 - If the dashboard is loaded when you change networks, its page can try the first address for up to 20 seconds before the app closes it.
 - The dashboard needs its own sign-in once per address.
 - "Save backup" writes the address into the file, but "Restore from file" does not take it over: this PC keeps the second address it had. It also keeps its home Wi-Fi names if it has any.
@@ -77,6 +78,7 @@ When the app quits or the PC shuts down, the app sets its sensors to "unavailabl
 
 Sensors page: "Tell Home Assistant if this PC is at home" (off by default) fills `device_tracker.<pc>` with `home` or `not_home`. The app sends no coordinates. "Home" means that the address of Home Assistant leads into your local network. This works with a network cable (LAN) and with Wi-Fi.
 
+- Without Wi-Fi names the app relies on the DNS answer of the current network, which a foreign network can forge. Entering your home Wi-Fi is safer.
 - If your address is always public (for example Nabu Casa) or you use a VPN, enter the names of your home Wi-Fi. While the PC is on Wi-Fi, only these names count as home. With a cable the address still decides.
 - "Away" can only be reported if Home Assistant is reachable from outside. Otherwise the last state stays.
 - Home Assistant adds the PC's tracker to the person whose account you signed in with. For a person, the tracker that changed last wins, and this one has no coordinates. If the person in the quick panel shows no distance or no map, or "home" while you are out, remove the PC from the person in Home Assistant (Settings > People) and leave only the phone.
@@ -410,7 +412,7 @@ General page, "Language": system language (default), German or English. The wind
 
 ## Backup
 
-Info page: "Save backup" writes all settings, cards, hotkeys and own commands to a file in your downloads folder. "Restore from file" checks the file, lists the programs it would allow the app to start, asks, and restarts the app.
+Info page: "Save backup" writes all settings, cards, hotkeys and own commands to a file in your downloads folder. "Restore from file" checks the file, lists the programs, PC commands and server addresses it would add, asks, and restarts the app. If the file brings another Home Assistant address, the app forgets the saved token and you sign in again. A file whose notification sound is on a network share is refused.
 
 Not in the file: the Home Assistant token, the webhook id and the device id. The connection of the PC stays as it is on restore. On a new PC, connect first, then restore. Autostart is not included either; it is an entry of the operating system.
 

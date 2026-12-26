@@ -134,7 +134,7 @@ a `playerctl` process, so a burst is possible. A token bucket would be more robu
   browser (`app/dashboard.rs`, `ha/dashboard.rs`).
 - No `{@html}` or dynamic HTML in the frontend; Svelte escaping is intact.
 - Push payloads are length-capped and stripped of control characters (`ha/push.rs`).
-- WebSocket frames/messages are capped at 2 MiB (`ha/ws_client.rs`).
+- WebSocket frames/messages are capped at 16 MiB (`ha/ws_client.rs`).
 - Updater verifies minisign signatures; CI actions are pinned by SHA with least-privilege
   permissions and build attestations.
 - No tokens or keys in the repository; fixtures use dummy values.

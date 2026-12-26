@@ -18,6 +18,15 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The Wi-Fi sensors kept the last network and signal after the Wi-Fi was disconnected. They now become unavailable.
 - Script sensors: after a change the program runs at once. Before, the old value could stay until the old interval had passed.
 - Integration: commands reach the right PC when you rename it or when two devices have the same name.
+- Windows: the Wi-Fi name is read in every display language. Before, only English and German worked, so in other languages the home Wi-Fi names did not protect the token.
+- With home Wi-Fi names set, the browser login and a dashboard with its own `http://` address no longer send anything on a foreign Wi-Fi. This also applies through a VPN.
+- Restoring a backup lists new PC commands and server addresses, not only programs. A new Home Assistant address makes the app forget the saved token. Backups with a sound on a network share are refused.
+- "Disconnect" also deletes the token of an older installation, which could come back at the next start.
+- Shutdown and restart stop when the toast window with the Cancel button is lost, when you disconnect, or when you switch the command off during the countdown.
+- Many notifications, sounds or images at once no longer fill the memory. Answers from the server have a size limit.
+- Images from other servers: names that lead to a local address are blocked. With a proxy on a local address these images no longer load.
+- The browser login no longer hangs when another program keeps a connection to its local port open.
+- Integration: the list of PCs shows which user registered each one.
 
 ## [0.5.0] - 2026-12-25
 

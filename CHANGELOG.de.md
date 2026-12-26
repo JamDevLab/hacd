@@ -18,6 +18,15 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Die WLAN-Sensoren behielten nach dem Trennen das letzte Netz und Signal. Jetzt werden sie „nicht verfügbar“.
 - Skript-Sensoren: Nach einer Änderung läuft das Programm sofort. Vorher konnte der alte Wert stehen bleiben, bis das alte Intervall abgelaufen war.
 - Integration: Befehle erreichen den richtigen PC, auch wenn du ihn umbenennst oder zwei Geräte gleich heißen.
+- Windows: Der WLAN-Name wird in jeder Anzeigesprache gelesen. Bisher ging das nur auf Englisch und Deutsch, in anderen Sprachen schützten die WLAN-Namen für zuhause das Token nicht.
+- Sind WLAN-Namen für zuhause eingetragen, senden die Browser-Anmeldung und ein Dashboard mit eigener `http://`-Adresse in fremden WLANs nichts mehr. Das gilt auch über ein VPN.
+- Beim Wiederherstellen einer Sicherung nennt die App auch neue PC-Befehle und Serveradressen, bisher nur Programme. Bei einer neuen Home-Assistant-Adresse vergisst sie das gespeicherte Token. Sicherungen mit einem Ton auf einer Netzwerkfreigabe werden abgelehnt.
+- „Trennen“ löscht auch das Token einer älteren Installation, das beim nächsten Start zurückkommen konnte.
+- Herunterfahren und Neustart brechen ab, wenn das Fenster mit dem Abbrechen-Knopf verloren geht, du die Verbindung trennst oder den Befehl während des Countdowns ausschaltest.
+- Viele Benachrichtigungen, Töne oder Bilder auf einmal füllen nicht mehr den Speicher. Antworten vom Server haben eine Größengrenze.
+- Bilder von anderen Servern: Namen, die auf eine lokale Adresse führen, sind gesperrt. Mit einem Proxy auf einer lokalen Adresse laden diese Bilder nicht mehr.
+- Die Browser-Anmeldung hängt nicht mehr, wenn ein anderes Programm eine Verbindung zu ihrem lokalen Port offen hält.
+- Integration: Die PC-Liste zeigt, welcher Benutzer ein Gerät registriert hat.
 
 ## [0.5.0] - 2026-12-25
 

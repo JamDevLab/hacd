@@ -6,9 +6,9 @@ Alle Einstellungen findest du im Einstellungsfenster der App (Tray-Symbol → Ei
 
 ## Verbindung
 
-Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung: „Browser“ oder „Token“, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit). Ist der PC verbunden, stehen Adresse und Gerätename oben auf der Seite. Die App braucht das Token nur einmal, um den PC zu registrieren. Danach arbeitet sie mit der Webhook-ID.
+Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung: „Browser“ oder „Token“, ein Langzeit-Zugriffstoken (HA → Profil → Sicherheit). Ist der PC verbunden, stehen Adresse und Gerätename oben auf der Seite. Die App sendet das Token bei jeder Verbindung für Push-Nachrichten und Kacheln und wenn sie Bilder und Töne von HA lädt. Sensorwerte und Ereignisse laufen über die Webhook-ID, ohne Token.
 
-- „Im Netzwerk suchen“ trägt die URL für dich ein. Die App lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und zeigt Fundstellen als Knöpfe an. Sie sendet dabei nichts an HA, nur Multicast-Anfragen im LAN. Firewalls oder VLANs können die Suche blockieren; trage die URL dann von Hand ein.
+- „Im Netzwerk suchen“ trägt die URL für dich ein. Die App lauscht 3 Sekunden nach Home Assistant im lokalen Netz (mDNS, `_home-assistant._tcp`) und zeigt Fundstellen als Knöpfe an. Sie sendet dabei nichts an HA, nur Multicast-Anfragen im LAN. Firewalls oder VLANs können die Suche blockieren; trage die URL dann von Hand ein. Jedes Gerät im Netz kann auf die Suche antworten. Prüfe deshalb vor dem Anmelden, ob die Adresse deine ist.
 - Bei „Browser“ brauchst du kein eigenes Token. Die App öffnet die Anmeldeseite von Home Assistant und empfängt die Antwort auf einem temporären Port auf `127.0.0.1` (sie wartet bis zu 5 Minuten). Danach legt sie ein Langzeit-Token „HA Companion Desktop (Gerätename)“ für diesen PC an, das du in HA unter Profil → Sicherheit widerrufen kannst.
 - „Trennen“ beendet das Senden und vergisst das Token. Das Gerät bleibt in HA registriert, ein erneutes Verbinden legt also kein Duplikat an.
 
@@ -23,6 +23,7 @@ Für einen Laptop, der auch unterwegs läuft, trägst du unter „Zweite Adresse
 - Das Token geht an die benutzte Adresse, trage also nur eigene ein. Vor dem Wechsel liest die App ohne Token eine öffentliche Datei (`manifest.json`) und prüft, ob dort Home Assistant antwortet.
 - Nutze wenn möglich für beide Adressen `https://`. Eine lokale `http://`-Adresse kann in einem fremden Netz zu einem anderen Gerät gehören, das sich als Home Assistant ausgeben und das Token bekommen könnte.
 - Nutzt die erste Adresse `http://`, trag unter der zweiten Adresse die Namen deiner WLANs zuhause ein. In jedem anderen WLAN überspringt die App dann die erste Adresse und sendet nichts dorthin. Das wirkt nicht am Netzwerkkabel, in einem WLAN mit demselben Namen wie deinem und wenn die App den Namen nicht lesen kann. Ob sie es kann, zeigt der Sensor „WLAN-Name“; Windows 11 verlangt dafür eventuell die Standortdienste.
+- Die WLAN-Namen schützen auch die Browser-Anmeldung und ein Dashboard mit eigener `http://`-Adresse. In jedem anderen WLAN öffnet sich ein solches Dashboard nicht, auch nicht über ein VPN.
 - Ist das Dashboard beim Netzwechsel geladen, kann seine Seite die erste Adresse noch bis zu 20 Sekunden lang ansprechen, bis die App es schließt.
 - Im Dashboard meldest du dich für jede Adresse einmal an.
 - „Sicherung speichern“ schreibt die Adresse in die Datei, „Aus Datei wiederherstellen“ übernimmt sie aber nicht: Dieser PC behält seine bisherige zweite Adresse. Auch eingetragene WLAN-Namen bleiben erhalten.
@@ -77,6 +78,7 @@ Beim Beenden der App und beim Herunterfahren des PCs setzt die App ihre Sensoren
 
 Seite Sensoren: „Home Assistant melden, ob dieser PC zuhause ist“ (standardmäßig aus) füllt `device_tracker.<pc>` mit `home` oder `not_home`. Die App sendet keine Koordinaten. „Zuhause“ heißt: Die Adresse von Home Assistant führt in dein lokales Netz. Das funktioniert mit Netzwerkkabel (LAN) und WLAN.
 
+- Ohne WLAN-Namen verlässt sich die App auf die DNS-Antwort des aktuellen Netzes, und die kann ein fremdes Netz fälschen. Sicherer ist es, dein WLAN einzutragen.
 - Ist deine Adresse immer öffentlich (z. B. Nabu Casa) oder nutzt du ein VPN, trag die Namen deiner WLANs zuhause ein. Ist der PC im WLAN, zählen nur diese Namen als zuhause. Am Kabel entscheidet weiterhin die Adresse.
 - „Abwesend“ kann nur gemeldet werden, wenn Home Assistant von außen erreichbar ist. Sonst bleibt der letzte Zustand stehen.
 - Home Assistant ordnet den Tracker des PCs der Person zu, mit deren Konto du dich angemeldet hast. Bei einer Person gilt der Tracker, der sich zuletzt geändert hat, und dieser hat keine Koordinaten. Zeigt die Person im Schnellzugriff keine Entfernung oder keine Karte, oder „zuhause“, obwohl du unterwegs bist, entferne den PC in Home Assistant bei der Person (Einstellungen > Personen) und lass dort nur das Handy.
@@ -410,7 +412,7 @@ Seite Allgemein, „Sprache“: Systemsprache (Standard), Deutsch oder English. 
 
 ## Sicherung
 
-Seite Info: „Sicherung speichern“ schreibt alle Einstellungen, Karten, Hotkeys und eigenen Befehle in eine Datei im Download-Ordner. „Aus Datei wiederherstellen“ prüft die Datei, listet die Programme auf, die die App damit starten dürfte, fragt nach und startet die App neu.
+Seite Info: „Sicherung speichern“ schreibt alle Einstellungen, Karten, Hotkeys und eigenen Befehle in eine Datei im Download-Ordner. „Aus Datei wiederherstellen“ prüft die Datei, listet die Programme, PC-Befehle und Serveradressen auf, die dazukämen, fragt nach und startet die App neu. Bringt die Datei eine andere Home-Assistant-Adresse mit, vergisst die App das gespeicherte Token und du meldest dich neu an. Eine Datei, deren Benachrichtigungston auf einer Netzwerkfreigabe liegt, wird abgelehnt.
 
 Nicht in der Datei: der Token von Home Assistant, die Webhook-ID und die Geräte-ID. Die Verbindung des PCs bleibt beim Wiederherstellen, wie sie ist. Auf einem neuen PC erst verbinden, dann wiederherstellen. Auch der Autostart ist nicht dabei, er ist ein Eintrag des Betriebssystems.
 
