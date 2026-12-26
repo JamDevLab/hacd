@@ -61,7 +61,8 @@ pub fn parse_push(event: &Value) -> (Push, Option<String>) {
         }
     } else if message.starts_with("command_") {
         Push::Command {
-            name: message,
+            // It goes to the log, where a line break could fake an entry.
+            name: message.replace('\n', " "),
             data: command_data(data),
         }
     } else {
@@ -154,6 +155,15 @@ impl RecentIds {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_command_name_is_one_line() {
+        let (push, _) = parse_push(&json!({"message": "command_x\n[INFO] fake"}));
+        let Push::Command { name, .. } = push else {
+            panic!("not a command")
+        };
+        assert_eq!(name, "command_x [INFO] fake");
+    }
 
     #[test]
     fn reply_actions_ask_for_a_text() {
