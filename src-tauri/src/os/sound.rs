@@ -48,6 +48,15 @@ impl Choice {
     }
 }
 
+/// A full path on a drive of this PC. Opening a network path (`\\\\server\\share`) makes Windows sign in there.
+/// Judged by text, because a backup can come from another OS.
+pub fn is_local_path(path: &str) -> bool {
+    let b = path.as_bytes();
+    let slash = |c: Option<&u8>| matches!(c, Some(b'/' | b'\\'));
+    let drive = b.first().is_some_and(u8::is_ascii_alphabetic) && b.get(1) == Some(&b':');
+    (drive && slash(b.get(2))) || (b.first() == Some(&b'/') && !slash(b.get(1)))
+}
+
 /// Extensions we play, any case. Content is not checked: a broken file just plays nothing.
 pub const EXTENSIONS: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
 
@@ -150,6 +159,25 @@ pub use imp::{play, stop};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_and_relative_paths_are_not_local() {
+        for p in ["C:\\s\\ding.wav", "d:/ding.wav", "/home/u/ding.wav"] {
+            assert!(is_local_path(p), "{p}");
+        }
+        for p in [
+            "\\\\evil\\s\\a.wav",
+            "//evil/s/a.wav",
+            "/\\evil/s/a.wav",
+            "\\\\?\\UNC\\evil\\s\\a.wav",
+            "C:a.wav",
+            "-a.wav",
+            "a.wav",
+            "",
+        ] {
+            assert!(!is_local_path(p), "{p}");
+        }
+    }
 
     #[test]
     fn parses_config_entries() {

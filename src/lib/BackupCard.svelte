@@ -7,7 +7,7 @@
   let savedTo = $state("");
   let error = $state("");
   /** The checked backup, waiting for the confirmation. */
-  let pending = $state<{ text: string; programs: string[] } | null>(null);
+  let pending = $state<{ text: string; programs: string[]; commands: string[]; addresses: string[] } | null>(null);
   let picker: HTMLInputElement;
 
   const fail = (e: unknown) => (error = String(e));
@@ -24,7 +24,7 @@
     if (!file) return;
     try {
       const text = await file.text();
-      pending = { text, programs: await invoke<string[]>("check_backup", { text }) };
+      pending = { text, ...(await invoke<Omit<NonNullable<typeof pending>, "text">>("check_backup", { text })) };
     } catch (e) {
       fail(e);
     }
@@ -39,12 +39,14 @@
   <div class="with-help"><h2 id="backup">{t.backup}</h2><Help text={t.backupHint} about={t.backup} /></div>
   {#if pending}
     <p role="alert">{t.restoreConfirm}</p>
-    {#if pending.programs.length > 0}
-      <p>{t.restorePrograms}</p>
-      <ul>
-        {#each pending.programs as p}<li><code>{p}</code></li>{/each}
-      </ul>
-    {/if}
+    {#each [[t.restorePrograms, pending.programs], [t.restoreCommands, pending.commands], [t.restoreAddresses, pending.addresses]] as const as [label, items]}
+      {#if items.length > 0}
+        <p>{label}</p>
+        <ul>
+          {#each items as item}<li><code>{item}</code></li>{/each}
+        </ul>
+      {/if}
+    {/each}
     <button type="button" onclick={restore}>{t.restoreYes}</button>
     <button type="button" class="secondary" onclick={() => (pending = null)}>{t.cancel}</button>
   {:else}

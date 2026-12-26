@@ -4,6 +4,7 @@
 use super::settings::{FAST_INTERVAL_RANGE, SENSOR_INTERVAL_RANGE, Settings};
 use super::util::{lock, require_main};
 use super::{AppState, hotkeys};
+use crate::os::sound;
 use crate::{actions, sensors::script};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
@@ -51,6 +52,11 @@ fn parse(text: &str) -> Result<Settings, String> {
     if let Some(layout) = s.panel_layout.take() {
         s.set_layout(layout.validated()?);
     }
+    if let sound::Choice::File(path) = sound::Choice::parse(&s.notification_sound)
+        && !sound::is_local_path(&path)
+    {
+        return Err("the notification sound must be a file on this PC".into());
+    }
     Ok(s)
 }
 
@@ -85,6 +91,33 @@ fn programs(s: &Settings) -> Vec<String> {
     commands.chain(scripts).collect()
 }
 
+/// What the user should know before the restore.
+#[derive(Serialize)]
+pub struct Changes {
+    programs: Vec<String>,
+    /// `command_*` messages that Home Assistant may not send yet.
+    commands: Vec<&'static str>,
+    /// Full addresses this PC does not use yet.
+    addresses: Vec<String>,
+}
+
+fn changes(old: &Settings, new: Settings) -> Changes {
+    let new = restore(old, new);
+    let allowed = old.commands.messages();
+    let known = [&old.ha_url, &old.dashboard_url];
+    Changes {
+        programs: programs(&new),
+        commands: (new.commands.messages().into_iter())
+            .filter(|c| !allowed.contains(c))
+            .collect(),
+        addresses: [&new.ha_url, &new.dashboard_url]
+            .into_iter()
+            .filter(|u| u.contains("://") && !known.contains(u))
+            .cloned()
+            .collect(),
+    }
+}
+
 /// Writes the backup and returns its path.
 #[tauri::command]
 pub fn export_settings(
@@ -110,11 +143,16 @@ pub fn export_settings(
     Ok(path.display().to_string())
 }
 
-/// Checks a backup without changing anything; returns the programs it brings along.
+/// Checks a backup without changing anything.
 #[tauri::command]
-pub fn check_backup(window: WebviewWindow, text: String) -> Result<Vec<String>, String> {
+pub fn check_backup(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+    text: String,
+) -> Result<Changes, String> {
     require_main(&window)?;
-    parse(&text).map(|s| programs(&s))
+    let new = parse(&text)?;
+    Ok(changes(&lock(&state.settings), new))
 }
 
 #[tauri::command]
@@ -129,6 +167,10 @@ pub fn restore_settings(
     {
         let mut s = lock(&state.settings);
         let restored = restore(&s, new);
+        if restored.ha_url != s.ha_url {
+            // A token left from lost settings must not go to an address of the file.
+            super::connect::forget_token(state.secrets.as_ref()).map_err(|e| e.to_string())?;
+        }
         restored
             .save(&state.settings_path)
             .map_err(|e| format!("could not save settings: {e}"))?;
@@ -183,6 +225,38 @@ mod tests {
         );
         let r = restore(&settings(serde_json::json!({"device_id": "new"})), new);
         assert_eq!((&*r.device_id, &*r.ha_url), ("new", "http://other:8123"));
+    }
+
+    #[test]
+    fn names_new_commands_and_addresses() {
+        let old = settings(serde_json::json!({
+            "ha_url": "http://ha:8123", "commands": {"lock": true},
+        }));
+        let new = settings(serde_json::json!({
+            "ha_url": "http://other:8123", "dashboard_url": "https://evil.example/x",
+            "commands": {"lock": true, "shutdown": true},
+        }));
+        let c = changes(&old, new.clone());
+        assert_eq!(c.commands, ["command_shutdown"]);
+        assert_eq!(c.addresses, ["https://evil.example/x"]);
+        let c = changes(&Settings::default(), new.clone());
+        assert_eq!(c.addresses, ["http://other:8123", "https://evil.example/x"]);
+        let c = changes(&new, new.clone());
+        assert!(c.commands.is_empty() && c.addresses.is_empty());
+    }
+
+    #[test]
+    fn rejects_a_sound_on_a_network_share() {
+        let with = |sound: &str| {
+            let s = Settings {
+                notification_sound: sound.into(),
+                ..Settings::default()
+            };
+            parse(&export(&s).unwrap())
+        };
+        assert!(with(r"file:\\evil.example\s\a.wav").is_err());
+        assert!(with(r"file:C:\s\a.wav").is_ok());
+        assert!(with("silent").is_ok());
     }
 
     #[test]
