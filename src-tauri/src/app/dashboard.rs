@@ -8,6 +8,7 @@ use super::util::lock;
 use super::{AppState, flyout, popup_geometry};
 use crate::actions::Action;
 use crate::ha::dashboard::{self as rules, DEFAULT_SIZE, Nav, clamp_size};
+use crate::ha::guard;
 use crate::os;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -128,10 +129,23 @@ fn toggle(app: &AppHandle, click: Click) {
     if click.is_some() && just_blurred {
         return;
     }
+    // The Wi-Fi name read last can be from before standby, so it is read again before a page loads.
+    let url = page_url(app).and_then(|url| {
+        tauri::async_runtime::block_on(guard::check(&url)).map_err(|e| e.to_string())?;
+        Ok(url)
+    });
+    let url = match url {
+        Ok(url) => url,
+        Err(e) => {
+            discard(app);
+            log::warn!("could not open dashboard: {e}");
+            return super::notifications::show_notice(app, format!("Dashboard: {e}"));
+        }
+    };
     match existing {
         Some(w) => {
             // Loaded from the other address of HA: load it from the one in use.
-            if let (Ok(now), Ok(url)) = (w.url(), page_url(app))
+            if let Ok(now) = w.url()
                 && now.origin() != url.origin()
             {
                 let _ = w.navigate(url);
@@ -139,16 +153,27 @@ fn toggle(app: &AppHandle, click: Click) {
             show(&w);
         }
         None => {
-            if let Err(e) = create(app, click) {
+            if let Err(e) = create(app, url, click) {
                 log::error!("could not open dashboard: {e}");
             }
         }
     }
 }
 
-pub fn discard(app: &AppHandle) {
+fn discard(app: &AppHandle) {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.destroy();
+    }
+}
+
+/// Closes a page that must not be used on this Wi-Fi: it signs in again by itself, even while the
+/// app already uses the other address.
+pub async fn leave_foreign_wifi(app: &AppHandle) {
+    let loaded = app.get_webview_window(LABEL).and_then(|w| w.url().ok());
+    if let Some(url) = loaded
+        && guard::check(&url).await.is_err()
+    {
+        discard(app);
     }
 }
 
@@ -161,14 +186,13 @@ fn page_url(app: &AppHandle) -> Result<Url, String> {
     let url = rules::resolve(active, &s.dashboard_url).map_err(|e| e.to_string())?;
     let url = rules::on_active(url, &s.ha_url, active);
     drop(s);
-    if crate::ha::guard::was_foreign(&url) {
+    if guard::was_foreign(&url) {
         return Err(crate::ha::HaError::ForeignWifi.to_string());
     }
     Ok(url)
 }
 
-fn create(app: &AppHandle, click: Click) -> Result<(), String> {
-    let url = page_url(app)?;
+fn create(app: &AppHandle, url: Url, click: Click) -> Result<(), String> {
     let size = lock(&app.state::<AppState>().settings).dashboard_size;
     let size = clamp_size(size.unwrap_or(DEFAULT_SIZE));
     let style = popup_geometry::style_of(app, LABEL);

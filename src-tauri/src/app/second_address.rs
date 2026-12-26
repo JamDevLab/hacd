@@ -36,7 +36,13 @@ pub fn install_guard(app: &AppHandle) {
         names: Box::new(move |url| {
             let state = app.state::<AppState>();
             let s = lock(&state.settings);
-            guard::names(&s.ha_url, &s.ha_url_second, &s.home_wifi, url)
+            guard::names(
+                &s.ha_url,
+                &s.ha_url_second,
+                &s.dashboard_url,
+                &s.home_wifi,
+                url,
+            )
         }),
         wifi: || SystemWifi.read().ok().flatten().map(|w| w.ssid),
     });
@@ -51,6 +57,7 @@ pub async fn watch(app: AppHandle) {
 }
 
 async fn check(app: &AppHandle) {
+    super::dashboard::leave_foreign_wifi(app).await;
     let state = app.state::<AppState>();
     let (first, second) = {
         let s = lock(&state.settings);
@@ -64,10 +71,6 @@ async fn check(app: &AppHandle) {
     };
     let on_first = first.base_url().as_str() == active;
     let foreign = guard::check(first.base_url()).await.is_err();
-    if foreign && on_first {
-        // Its page signs in to HA again by itself.
-        super::dashboard::discard(app);
-    }
     let wanted = if second.is_empty() {
         // The second address was removed while it was in use.
         (!on_first).then_some(first)

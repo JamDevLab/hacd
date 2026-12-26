@@ -27,14 +27,23 @@ pub fn install(guard: Guard) {
 }
 
 /// The rule for `url`: only the first address, only if it is plain `http`, and only if there is a second one to
-/// use instead (with a VPN the local address is right on a foreign Wi-Fi too).
-pub fn names(first: &str, second: &str, home_wifi: &[String], url: &Url) -> Option<Vec<String>> {
+/// use instead (with a VPN the local address is right on a foreign Wi-Fi too). A `dashboard` with its own `http`
+/// address counts as well: its page has a login that a device with the same address could read.
+pub fn names(
+    first: &str,
+    second: &str,
+    dashboard: &str,
+    home_wifi: &[String],
+    url: &Url,
+) -> Option<Vec<String>> {
     let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    let on_first = parse_base_url(first).is_ok_and(|f| f.origin() == url.origin());
+    let own_dashboard =
+        !on_first && Url::parse(dashboard.trim()).is_ok_and(|d| d.origin() == url.origin());
     let applies = url.scheme() == "http"
         && !local
-        && !second.is_empty()
         && !home_wifi.is_empty()
-        && parse_base_url(first).is_ok_and(|f| f.origin() == url.origin());
+        && (own_dashboard || on_first && !second.is_empty());
     applies.then(|| home_wifi.to_vec())
 }
 
@@ -88,7 +97,26 @@ mod tests {
 
     fn rule(first: &str, second: &str, home: &[&str], url: &str) -> bool {
         let home: Vec<String> = home.iter().map(|s| s.to_string()).collect();
-        names(first, second, &home, &parse_base_url(url).unwrap()).is_some()
+        names(first, second, "", &home, &parse_base_url(url).unwrap()).is_some()
+    }
+
+    #[test]
+    fn a_dashboard_with_its_own_http_address_is_guarded() {
+        let rule = |first: &str, dashboard: &str, url: &str| {
+            let url = parse_base_url(url).unwrap();
+            names(first, "", dashboard, &["Home".into()], &url).is_some()
+        };
+        let page = format!("{FIRST}/lovelace/0");
+        assert!(rule(SECOND, &page, FIRST));
+        assert!(!rule(SECOND, &page, SECOND));
+        assert!(!rule(SECOND, "/lovelace/0", FIRST));
+        assert!(!rule(
+            SECOND,
+            "https://192.168.1.10",
+            "https://192.168.1.10"
+        ));
+        // Home Assistant itself without a second address stays usable, also through a VPN.
+        assert!(!rule(FIRST, &page, FIRST));
     }
 
     #[test]
