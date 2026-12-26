@@ -78,6 +78,16 @@ mod imp {
 mod imp {
     use super::*;
 
+    /// Services with `body-markup` read the body as simple HTML.
+    pub(super) fn body(text: &str, capabilities: &[String]) -> String {
+        if !capabilities.iter().any(|c| c == "body-markup") {
+            return text.into();
+        }
+        text.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    }
+
     /// True if a notification service runs (missing in minimal Linux setups).
     pub fn available() -> bool {
         notify_rust::get_server_information().is_ok()
@@ -88,11 +98,12 @@ mod imp {
         // notification lives on its own thread, which reports back whether showing worked.
         let (shown_tx, shown_rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
+            let capabilities = notify_rust::get_capabilities().unwrap_or_default();
             let mut notification = notify_rust::Notification::new();
             notification
                 .appname("HA Companion Desktop")
                 .summary(&n.title)
-                .body(&n.body);
+                .body(&body(&n.body, &capabilities));
             if n.silent {
                 notification.hint(notify_rust::Hint::SuppressSound(true));
             } else if let Some(name) = &n.sound_name {
@@ -145,6 +156,17 @@ pub use imp::{available, show};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn text_from_ha_is_no_markup() {
+        let text = "<b>5 < 6</b> & more";
+        assert_eq!(imp::body(text, &["body".into()]), text);
+        assert_eq!(
+            imp::body(text, &["body".into(), "body-markup".into()]),
+            "&lt;b&gt;5 &lt; 6&lt;/b&gt; &amp; more"
+        );
+    }
 
     #[test]
     fn only_our_button_ids_count_as_actions() {
