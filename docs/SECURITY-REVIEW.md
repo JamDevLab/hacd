@@ -94,35 +94,25 @@ but a known advisory between releases now fails CI.
 
 ## Still open
 
-### External notification images (SSRF)
-
-With `allow_external_images` enabled, any HA user who can send a notification makes the PC issue
-GET requests to arbitrary http(s) URLs (`ha/client.rs`). The response is only displayed for allowed
-image MIME types and capped at 5 MiB, but the request itself can hit routers, NAS boxes or cloud
-metadata endpoints. The fetch also runs inside the push loop and can delay later notifications.
-
-Options: drop the feature (HA-origin images cover cameras), or add a host allowlist, and load
-images off the push task.
-
 ### `command_open_url`
 
 Opt-in and documented, but a compromised HA account can open arbitrary pages in the user's browser.
 Acceptable for a personal tool; an optional domain allowlist or a confirmation for non-HA URLs would
 reduce phishing risk.
 
-### Notification threads on Linux
-
-`os/notify.rs` blocks one thread per notification that has action buttons until it is closed. A
-malicious HA user can send many. Set `expire_timeout` and/or cap concurrent native notifications.
-
-### Rate limit for media keys and volume
-
-`actions/mod.rs` exempts media keys and volume from the rate limiter. On Linux each media key spawns
-a `playerctl` process, so a burst is possible. A token bucket would be more robust than "unlimited".
-
 ### CSP
 
 `style-src 'unsafe-inline'` is common with Svelte. If nonces or hashes become practical, tighten it.
+
+## Closed since the first review
+
+- External notification images: the name lookup drops addresses of this machine, the LAN and
+  Tailscale (`ha/public_dns.rs`), redirects stay off, and images load in their own task. The option
+  is off by default.
+- Notification threads on Linux: about 20 notifications with buttons can wait at once, further ones
+  use the app's own window (`os/notify.rs`). There is no timeout.
+- Bursts of pushes: at most 32 notifications and 16 commands run at once, the rest is dropped and
+  logged (`app/notifications.rs`). This also covers media keys and volume, which have no rate limit.
 
 ## Already solid
 

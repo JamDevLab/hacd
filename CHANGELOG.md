@@ -23,9 +23,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Restoring a backup lists new PC commands and server addresses, not only programs. A new Home Assistant address makes the app forget the saved token. Backups with a sound on a network share are refused.
 - "Disconnect" also deletes the token of an older installation, which could come back at the next start.
 - Shutdown and restart stop when the toast window with the Cancel button is lost, when you disconnect, or when you switch the command off during the countdown.
-- Many notifications, sounds or images at once no longer fill the memory. Answers from the server have a size limit.
-- Images from other servers: names that lead to a local address are blocked. With a proxy on a local address these images no longer load.
+- Many notifications, sounds or images at once no longer fill the memory. Answers from the server have a size limit. At most 32 notifications and 16 commands run at the same time, the rest is dropped.
+- Images from other servers: names that lead to a local address are blocked, and so are Tailscale addresses (`100.64.0.0/10`). With a proxy on a local address these images no longer load.
 - The browser login no longer hangs when another program keeps a connection to its local port open.
+- Integration: the volume slider shows the real volume when the sensor "Volume level" is on.
 - Integration: the list of PCs shows which user registered each one.
 
 ## [0.5.0] - 2026-12-25

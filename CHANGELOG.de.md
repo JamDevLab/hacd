@@ -23,9 +23,10 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Beim Wiederherstellen einer Sicherung nennt die App auch neue PC-Befehle und Serveradressen, bisher nur Programme. Bei einer neuen Home-Assistant-Adresse vergisst sie das gespeicherte Token. Sicherungen mit einem Ton auf einer Netzwerkfreigabe werden abgelehnt.
 - „Trennen“ löscht auch das Token einer älteren Installation, das beim nächsten Start zurückkommen konnte.
 - Herunterfahren und Neustart brechen ab, wenn das Fenster mit dem Abbrechen-Knopf verloren geht, du die Verbindung trennst oder den Befehl während des Countdowns ausschaltest.
-- Viele Benachrichtigungen, Töne oder Bilder auf einmal füllen nicht mehr den Speicher. Antworten vom Server haben eine Größengrenze.
-- Bilder von anderen Servern: Namen, die auf eine lokale Adresse führen, sind gesperrt. Mit einem Proxy auf einer lokalen Adresse laden diese Bilder nicht mehr.
+- Viele Benachrichtigungen, Töne oder Bilder auf einmal füllen nicht mehr den Speicher. Antworten vom Server haben eine Größengrenze. Höchstens 32 Benachrichtigungen und 16 Befehle laufen gleichzeitig, der Rest wird verworfen.
+- Bilder von anderen Servern: Namen, die auf eine lokale Adresse führen, sind gesperrt, ebenso Tailscale-Adressen (`100.64.0.0/10`). Mit einem Proxy auf einer lokalen Adresse laden diese Bilder nicht mehr.
 - Die Browser-Anmeldung hängt nicht mehr, wenn ein anderes Programm eine Verbindung zu ihrem lokalen Port offen hält.
+- Integration: Der Lautstärkeregler zeigt die echte Lautstärke, wenn der Sensor „Lautstärke“ eingeschaltet ist.
 - Integration: Die PC-Liste zeigt, welcher Benutzer ein Gerät registriert hat.
 
 ## [0.5.0] - 2026-12-25
