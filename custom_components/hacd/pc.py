@@ -20,10 +20,10 @@ _MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
 class PcDevice:
     def __init__(self, hass: HomeAssistant, mobile: ConfigEntry, known_mac: str | None = None) -> None:
         self.hass = hass
+        self._mobile = mobile
         self.webhook_id: str = mobile.data["webhook_id"]
         self.name: str = mobile.data["device_name"]
         self.device_info = DeviceInfo(identifiers={(MOBILE_APP, mobile.data["device_id"])})
-        self.service = f"mobile_app_{slugify(self.name)}"
         self._seen = self._capabilities(self.state)
         # The sensor loses its attributes while the PC is off, when the address is needed.
         self.mac = self._mac(self.state) or known_mac
@@ -81,4 +81,15 @@ class PcDevice:
         payload: dict[str, Any] = {"message": message}
         if data:
             payload["data"] = data
-        await self.hass.services.async_call("notify", self.service, payload, blocking=True)
+        # Looked up per call: the PC can be renamed at any time.
+        name = slugify(self._mobile.data["device_name"])
+        service = f"{MOBILE_APP}_{name}"
+        if any(
+            slugify(other.data.get("device_name", "")) == name
+            for other in self.hass.config_entries.async_entries(MOBILE_APP)
+            if other.entry_id != self._mobile.entry_id
+        ):
+            # Devices with the same name share one service, which reaches only one of them.
+            service = MOBILE_APP
+            payload["target"] = [self.webhook_id]
+        await self.hass.services.async_call("notify", service, payload, blocking=True)

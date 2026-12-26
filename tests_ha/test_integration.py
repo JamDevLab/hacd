@@ -138,6 +138,34 @@ async def test_buttons_and_controls_call_notify(hass: HomeAssistant, sent) -> No
     ]
 
 
+async def _press_lock(hass: HomeAssistant) -> None:
+    (button,) = _ids(hass, "button")
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+
+
+async def test_commands_follow_a_renamed_pc(hass: HomeAssistant, sent) -> None:
+    _capabilities(hass)
+    mobile = _mobile(hass)
+    await _setup(hass, mobile)
+    renamed: list[ServiceCall] = []
+    hass.services.async_register("notify", "mobile_app_office", renamed.append)
+    hass.config_entries.async_update_entry(mobile, data={**mobile.data, "device_name": "Office"})
+    await _press_lock(hass)
+    assert not sent and [c.data for c in renamed] == [{"message": "command_lock"}]
+
+
+async def test_commands_reach_the_right_one_of_two_pcs_with_the_same_name(hass: HomeAssistant, sent) -> None:
+    _capabilities(hass)
+    await _setup(hass, _mobile(hass))
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "desk-pc", "device_id": "dev2", "webhook_id": "other"}
+    ).add_to_hass(hass)
+    direct: list[ServiceCall] = []
+    hass.services.async_register("notify", "mobile_app", direct.append)
+    await _press_lock(hass)
+    assert not sent and [c.data for c in direct] == [{"message": "command_lock", "target": [WEBHOOK]}]
+
+
 async def test_wake_button_survives_a_restart_while_the_pc_is_off(hass: HomeAssistant, sent) -> None:
     entity_id = _capabilities(hass, commands=[], mac="ab:cd:ef:01:02:03")
     entry = await _setup(hass, _mobile(hass))
