@@ -101,7 +101,11 @@ pub fn resolve_image(base: &Url, image: &str) -> Result<(Url, bool), HaError> {
 /// caught, not names that resolve to such addresses; add a resolver check if that matters.
 fn is_internal_host(url: &Url) -> bool {
     match url.host() {
-        Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
+        // `Url` has already lowercased the name.
+        Some(url::Host::Domain(d)) => {
+            let d = d.trim_end_matches('.');
+            d == "localhost" || d.ends_with(".localhost")
+        }
         Some(url::Host::Ipv4(ip)) => is_local_ip(ip.into()),
         Some(url::Host::Ipv6(ip)) => is_local_ip(ip.into()),
         None => true,
@@ -109,7 +113,8 @@ fn is_internal_host(url: &Url) -> bool {
 }
 
 pub(crate) fn is_local_ip(ip: IpAddr) -> bool {
-    match ip {
+    // `::ffff:192.168.1.1` reaches the IPv4 address.
+    match ip.to_canonical() {
         IpAddr::V4(ip) => {
             ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified()
         }
@@ -437,6 +442,10 @@ mod tests {
             "http://[::1]/a.png",
             "http://[fd00::1]/a.png",
             "http://localhost/a.png",
+            "http://localhost./a.png",
+            "http://printer.localhost/a.png",
+            "http://[::ffff:192.168.1.1]/a.png",
+            "http://[::ffff:127.0.0.1]/a.png",
         ] {
             assert!(is_internal_host(&Url::parse(u).unwrap()), "{u}");
         }
@@ -445,6 +454,9 @@ mod tests {
         ));
         assert!(!is_internal_host(
             &Url::parse("http://8.8.8.8/a.png").unwrap()
+        ));
+        assert!(!is_internal_host(
+            &Url::parse("http://[::ffff:8.8.8.8]/a.png").unwrap()
         ));
     }
 
