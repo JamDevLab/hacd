@@ -9,7 +9,7 @@ use super::util::lock;
 use super::windows::{Area, FLYOUT_WINDOW, monitor_at};
 use crate::panel;
 use std::io::{BufRead, BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -60,16 +60,17 @@ impl Panel {
     }
 }
 
-/// Next to the app; in a dev checkout the release build of `light-panel/`.
 fn binary() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let beside = exe.parent()?.join(BINARY);
-    let dev = exe
-        .ancestors()
-        .nth(4)?
-        .join("light-panel/target/release")
-        .join(BINARY);
-    [beside, dev].into_iter().find(|p| p.is_file())
+    candidates(&exe, cfg!(debug_assertions)).find(|p| p.is_file())
+}
+
+/// Next to the app; in a dev checkout also the release build of `light-panel/`.
+fn candidates(exe: &Path, dev: bool) -> impl Iterator<Item = PathBuf> {
+    let beside = exe.parent().map(|dir| dir.join(BINARY));
+    let checkout = exe.ancestors().nth(4).filter(|_| dev);
+    let built = checkout.map(|dir| dir.join("light-panel/target/release").join(BINARY));
+    beside.into_iter().chain(built)
 }
 
 pub fn available() -> bool {
@@ -438,6 +439,21 @@ fn listen(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_installed_app_finds_the_panel_beside_it() {
+        let found = |exe: &str, dev| candidates(Path::new(exe), dev).collect::<Vec<_>>();
+        // The .deb puts both here: too few parents for the dev path.
+        let beside = Path::new("/usr/bin").join(BINARY);
+        assert_eq!(found("/usr/bin/hacd", true), std::slice::from_ref(&beside));
+        assert_eq!(found("/usr/bin/hacd", false), [beside]);
+        // An AppImage is mounted under /tmp, where others could place a program.
+        assert_eq!(found("/tmp/.mount_x/usr/bin/hacd", false).len(), 1);
+        assert_eq!(
+            found("/src/hacd/src-tauri/target/debug/hacd", true)[1],
+            Path::new("/src/hacd/light-panel/target/release").join(BINARY)
+        );
+    }
 
     #[test]
     fn only_an_early_error_counts_as_a_failed_start() {
