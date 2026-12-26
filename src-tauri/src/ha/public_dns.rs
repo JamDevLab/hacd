@@ -1,6 +1,6 @@
 //! Name lookup for external images: drops local addresses, so a public name cannot lead into the LAN.
 
-use super::client::is_local_ip;
+use super::client::is_internal_ip;
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use std::net::SocketAddr;
 
@@ -10,7 +10,7 @@ impl Resolve for PublicOnly {
     fn resolve(&self, name: Name) -> Resolving {
         Box::pin(async move {
             let found = tokio::net::lookup_host((name.as_str(), 0)).await?;
-            let public: Vec<SocketAddr> = found.filter(|a| !is_local_ip(a.ip())).collect();
+            let public: Vec<SocketAddr> = found.filter(|a| !is_internal_ip(a.ip())).collect();
             if public.is_empty() {
                 return Err("the name leads to this machine or LAN".into());
             }

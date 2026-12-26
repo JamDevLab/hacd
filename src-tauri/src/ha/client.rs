@@ -108,10 +108,18 @@ fn is_internal_host(url: &Url) -> bool {
             let d = d.trim_end_matches('.');
             d == "localhost" || d.ends_with(".localhost")
         }
-        Some(url::Host::Ipv4(ip)) => is_local_ip(ip.into()),
-        Some(url::Host::Ipv6(ip)) => is_local_ip(ip.into()),
+        Some(url::Host::Ipv4(ip)) => is_internal_ip(ip.into()),
+        Some(url::Host::Ipv6(ip)) => is_internal_ip(ip.into()),
         None => true,
     }
+}
+
+/// Also covers 100.64.0.0/10, the devices of a Tailscale network. `is_local_ip` leaves them out:
+/// Home Assistant behind a VPN address does not mean that this PC is at home.
+pub(super) fn is_internal_ip(ip: IpAddr) -> bool {
+    let shared = matches!(ip.to_canonical(), IpAddr::V4(v4)
+        if v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64);
+    shared || is_local_ip(ip)
 }
 
 pub(crate) fn is_local_ip(ip: IpAddr) -> bool {
@@ -460,6 +468,9 @@ mod tests {
             "http://printer.localhost/a.png",
             "http://[::ffff:192.168.1.1]/a.png",
             "http://[::ffff:127.0.0.1]/a.png",
+            "http://100.64.0.1/a.png",
+            "http://100.127.255.254/a.png",
+            "http://[::ffff:100.100.1.1]/a.png",
         ] {
             assert!(is_internal_host(&Url::parse(u).unwrap()), "{u}");
         }
@@ -469,6 +480,10 @@ mod tests {
         assert!(!is_internal_host(
             &Url::parse("http://8.8.8.8/a.png").unwrap()
         ));
+        for public in ["100.63.255.255", "100.128.0.1"] {
+            assert!(!is_internal_ip(public.parse().unwrap()), "{public}");
+        }
+        assert!(!is_local_ip("100.100.1.1".parse().unwrap()));
         assert!(!is_internal_host(
             &Url::parse("http://[::ffff:8.8.8.8]/a.png").unwrap()
         ));
