@@ -28,7 +28,8 @@ pub fn install(guard: Guard) {
 
 /// The rule for `url`: only the first address, only if it is plain `http`, and only if there is a second one to
 /// use instead (with a VPN the local address is right on a foreign Wi-Fi too). A `dashboard` with its own `http`
-/// address counts as well: its page has a login that a device with the same address could read.
+/// address counts as well: its page has a login that a device with the same address could read. The second address
+/// never counts, else nothing would be left to use away from home.
 pub fn names(
     first: &str,
     second: &str,
@@ -37,9 +38,11 @@ pub fn names(
     url: &Url,
 ) -> Option<Vec<String>> {
     let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
-    let on_first = parse_base_url(first).is_ok_and(|f| f.origin() == url.origin());
-    let own_dashboard =
-        !on_first && Url::parse(dashboard.trim()).is_ok_and(|d| d.origin() == url.origin());
+    let is = |address: &str| parse_base_url(address).is_ok_and(|a| a.origin() == url.origin());
+    let on_first = is(first);
+    let own_dashboard = !on_first
+        && !is(second)
+        && Url::parse(dashboard.trim()).is_ok_and(|d| d.origin() == url.origin());
     let applies = url.scheme() == "http"
         && !local
         && !home_wifi.is_empty()
@@ -115,6 +118,11 @@ mod tests {
             "https://192.168.1.10",
             "https://192.168.1.10"
         ));
+        // A dashboard on the second address must not block the connection that uses it.
+        let vpn = "http://100.64.0.5:8123";
+        let at_vpn = parse_base_url(vpn).unwrap();
+        let home = ["Home".to_string()];
+        assert!(names(FIRST, vpn, vpn, &home, &at_vpn).is_none());
         // Home Assistant itself without a second address stays usable, also through a VPN.
         assert!(!rule(FIRST, &page, FIRST));
     }
