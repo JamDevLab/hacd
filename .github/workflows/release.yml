@@ -102,6 +102,7 @@ jobs:
             cp "$b"/appimage/*.AppImage "$out/hacd-$v-linux-x64.AppImage"
             cp "$b"/appimage/*.AppImage.sig "$out/hacd-$v-linux-x64.AppImage.sig"
             cp "$b"/deb/*.deb "$out/hacd-$v-linux-x64.deb"
+            cp "$b"/deb/*.deb.sig "$out/hacd-$v-linux-x64.deb.sig"
           fi
           ls -l "$out"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2

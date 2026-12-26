@@ -9,6 +9,8 @@ const base = `https://github.com/JamDevLab/hacd/releases/download/v${version}`;
 const bundles = {
   "windows-x86_64": `hacd-${version}-windows-x64-setup.exe`,
   "linux-x86_64": `hacd-${version}-linux-x64.AppImage`,
+  // An app installed from the .deb looks for this key first and cannot install an AppImage.
+  "linux-x86_64-deb": `hacd-${version}-linux-x64.deb`,
 };
 const platforms = {};
 for (const [target, file] of Object.entries(bundles)) {
