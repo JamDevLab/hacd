@@ -25,7 +25,7 @@ Protocol details with sources: [docs/research/ha-protocol.md](docs/research/ha-p
 ## Done (0.1.0)
 
 - **Connection:** registration with a fixed device id, credentials in the keyring, reconnect with backoff, status in tray and UI, `http://` warning.
-- **Sensors:** CPU, memory, last boot (on by default). Optional: disk, CPU and GPU temperature, GPU load, battery, local IP, network rates, idle time, user active, camera and microphone in use, session locked, active window, volume, muted, now playing. Each can be switched off, which disables the entity in HA.
+- **Sensors:** CPU, memory, last boot (on by default). Optional: disk, CPU and GPU temperature, GPU load, battery, local IP, network rates, idle time, user active, camera and microphone in use, session locked, active window (program, title as its own sensor, title rules), volume, muted, now playing. Each can be switched off, which disables the entity in HA.
 - **Commands:** allowlisted PC commands (lock, sleep, shutdown and restart with countdown, volume, media keys, open URL, own programs), all off by default, result event back to HA, rate limit except media and volume.
 - **Media player:** YAML for a universal media player built from the `now_playing` sensor and the media commands.
 - **Notifications:** push channel with images and action buttons, system notifications or own toast window, image safety limits.
