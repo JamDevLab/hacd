@@ -55,10 +55,11 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Installs, tests and builds run code of dependencies, which must not find the write token.
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
@@ -83,7 +84,7 @@ jobs:
         run: node tools/build-light-panel.mjs
       - name: Build the installers
         shell: bash
-        # Only this step signs, so install, check and test steps never see the key.
+        # Only this step gets the key. Build scripts of dependencies still run inside it.
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -113,6 +114,8 @@ jobs:
             release-files/*.deb
       - name: Upload to the draft release
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh release upload "$GITHUB_REF_NAME" release-files/* --clobber
 
   publish:
