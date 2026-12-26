@@ -100,6 +100,27 @@ async def test_flow_lists_only_hacd_pcs(hass: HomeAssistant) -> None:
     assert done["type"] == "create_entry" and done["title"] == "Desk PC"
 
 
+async def test_volume_slider_follows_the_sensor(hass: HomeAssistant, sent) -> None:
+    mobile = _mobile(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor", "mobile_app", f"{WEBHOOK}_volume_level", suggested_object_id="desk_pc_level"
+    )
+    hass.states.async_set("sensor.desk_pc_level", "40")
+    _capabilities(hass, commands=["command_volume", "command_brightness"])
+    await _setup(hass, mobile)
+
+    state = hass.states.get("number.desk_pc_volume")
+    assert float(state.state) == 40
+    assert "assumed_state" not in state.attributes
+    hass.states.async_set("sensor.desk_pc_level", "15")
+    await hass.async_block_till_done()
+    assert float(hass.states.get("number.desk_pc_volume").state) == 15
+    hass.states.async_set("sensor.desk_pc_level", "unavailable")
+    await hass.async_block_till_done()
+    assert hass.states.get("number.desk_pc_volume").state == "unknown"
+    assert hass.states.get("number.desk_pc_screen_brightness").attributes["assumed_state"]
+
+
 async def test_flow_shows_who_registered_a_pc(hass: HomeAssistant, hass_admin_user) -> None:
     hass_admin_user.name = "Anna"
     mine, other = _mobile(hass), _mobile(hass)

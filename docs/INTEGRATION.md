@@ -28,7 +28,9 @@ Only commands you switched on in the app get an entity. The app reports them in 
 
 The media player shows title, artist and state from the sensors "Now playing" (off by default, switch it on under Sensors), "Volume level" and "Volume muted". Without them it still sends the keys, but shows no state.
 
-Volume, screen brightness, mute, keep awake, the audio output and the microphone are "assumed state": Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
+The volume slider follows the PC when the sensor "Volume level" is on (off by default). If you switch the sensor on later, reload the integration once.
+
+Screen brightness, mute, keep awake, the audio output and the microphone are "assumed state", and so is the volume slider without that sensor: Home Assistant shows what it last sent, not what the PC reports. If you change them on the PC, the entity does not follow.
 
 ### Turning the PC on (Wake-on-LAN)
 

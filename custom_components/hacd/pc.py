@@ -34,6 +34,13 @@ class PcDevice:
             domain, MOBILE_APP, f"{self.webhook_id}_{unique_id}"
         )
 
+    def volume(self) -> float | None:
+        """Volume in percent as the app reports it, None if it does not."""
+        entity_id = self.sensor_id("volume_level")
+        state = self.hass.states.get(entity_id) if entity_id else None
+        known = state and state.state.replace(".", "", 1).isdigit()
+        return float(state.state) if known else None
+
     @property
     def capabilities_entity_id(self) -> str | None:
         return self.sensor_id(CAPABILITIES_UNIQUE_ID)

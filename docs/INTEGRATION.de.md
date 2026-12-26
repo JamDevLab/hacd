@@ -28,7 +28,9 @@ Nur eingeschaltete Befehle bekommen eine Entität. Die App meldet sie im Diagnos
 
 Der Mediaplayer zeigt Titel, Interpret und Zustand aus den Sensoren „Now playing“ (standardmäßig aus, unter Sensoren einschalten), „Volume level“ und „Volume muted“. Ohne sie sendet er die Tasten trotzdem, zeigt aber keinen Zustand.
 
-Lautstärke, Bildschirmhelligkeit, Stumm, Wachhalten, Audioausgabe und Mikrofon sind „angenommener Zustand“: Home Assistant zeigt, was es zuletzt gesendet hat, nicht was der PC meldet. Änderst du sie am PC, zieht die Entität nicht nach.
+Der Lautstärkeregler folgt dem PC, wenn der Sensor „Lautstärke“ eingeschaltet ist (standardmäßig aus). Schaltest du den Sensor erst später ein, lade die Integration einmal neu.
+
+Bildschirmhelligkeit, Stumm, Wachhalten, Audioausgabe und Mikrofon sind „angenommener Zustand“, ohne diesen Sensor auch der Lautstärkeregler: Home Assistant zeigt, was es zuletzt gesendet hat, nicht was der PC meldet. Änderst du sie am PC, zieht die Entität nicht nach.
 
 ### PC einschalten (Wake-on-LAN)
 
