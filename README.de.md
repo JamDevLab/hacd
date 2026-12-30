@@ -82,7 +82,7 @@ Der PC erscheint jetzt unter Einstellungen → Geräte & Dienste → Mobile App.
 
 ## Entwicklung
 
-Voraussetzungen: Rust (stable), Node 20+ und unter Linux die [Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/).
+Voraussetzungen: Rust (stable), Node 22.17+ und unter Linux die [Tauri-Voraussetzungen](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm ci
