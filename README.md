@@ -82,7 +82,7 @@ The PC now appears under Settings → Devices & services → Mobile App. The `de
 
 ## Development
 
-Requirements: Rust (stable), Node 20+, and on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Requirements: Rust (stable), Node 22.17+, and on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm ci

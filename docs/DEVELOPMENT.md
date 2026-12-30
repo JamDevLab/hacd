@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](DEVELOPMENT.de.md)
 
-Requirements: Rust (stable), Node 20+, on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and a running Secret Service (e.g. gnome-keyring).
+Requirements: Rust (stable), Node 22.17+, on Linux the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and a running Secret Service (e.g. gnome-keyring).
 
 ```bash
 npm ci
