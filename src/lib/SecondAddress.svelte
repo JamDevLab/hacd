@@ -42,16 +42,19 @@
   }
 </script>
 
-<section class="card" aria-label={t.secondUrl}>
-  <div class="with-help">
-    <h2>{t.secondUrl}</h2>
-    <Help text={t.secondUrlHelp} about={t.secondUrl} />
-  </div>
+<details class="card">
+  <summary>
+    {t.secondUrl}
+    {#if info.ha_url_second && info.active_url}<small role="status">{t.addressInUse(info.active_url)}</small>{/if}
+  </summary>
   <form onsubmit={save}>
+    <div class="with-help">
+      <small>{t.secondUrlSame}</small>
+      <Help text={t.secondUrlHelp} about={t.secondUrl} />
+    </div>
     <label>
       {t.haUrl}
       <input bind:value={url} type="url" placeholder="https://ha.example.org" />
-      <small>{t.secondUrlSame}</small>
     </label>
     {#if insecureUrl(url)}<p class="warn" role="note">{t.httpWarning}</p>{/if}
     {#if guarded}
@@ -61,14 +64,18 @@
         <small>{t.homeWifiGuard}</small>
       </label>
     {/if}
-    {#if info.ha_url_second && info.active_url}<small role="status">{t.addressInUse(info.active_url)}</small>{/if}
     {#if error}<p class="error-text" role="alert">{error}</p>{/if}
     <div><button type="submit" disabled={!changed}>{t.save}</button></div>
   </form>
-</section>
+</details>
 
 <style>
+  summary small {
+    margin-left: var(--space-2);
+    font-weight: 400;
+  }
   form {
+    margin-top: var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);

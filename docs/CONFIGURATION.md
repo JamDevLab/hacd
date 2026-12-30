@@ -18,7 +18,7 @@ Enter the Home Assistant URL and a device name, then choose how to sign in: "Bro
 
 ### Second address
 
-For a laptop that leaves the house, enter a second address of the same Home Assistant under "Second address", for example the external one. Every 20 seconds the app checks both: it uses the first address whenever that one answers and the second one otherwise. The page shows the address in use.
+For a laptop that leaves the house, enter a second address of the same Home Assistant under "Second address" at the bottom of the Connection page (click to open), for example the external one. Every 20 seconds the app checks both: it uses the first address whenever that one answers and the second one otherwise. The page shows the address in use.
 
 - The token goes to the address in use, so enter only your own addresses. Before it switches, the app reads a public file (`manifest.json`) without the token and checks that Home Assistant answers there.
 - Use `https://` for both addresses if you can. In a foreign network, a local `http://` address can belong to another device, which could pose as Home Assistant and get the token.

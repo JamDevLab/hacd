@@ -78,9 +78,6 @@
       <button type="button" class="secondary" onclick={() => (confirming = true)}>{t.disconnect}</button>
     {/if}
   </section>
-  {#key info.ha_url_second}
-    <SecondAddress {info} onsaved={onconnected} />
-  {/key}
 {/if}
 
 <section class="card" aria-label={t.connection}>
@@ -125,6 +122,12 @@
     {#if formError}<p class="error-text" role="alert">{formError}</p>{/if}
   </form>
 </section>
+
+{#if info.configured}
+  {#key info.ha_url_second}
+    <SecondAddress {info} onsaved={onconnected} />
+  {/key}
+{/if}
 
 <style>
   .row {

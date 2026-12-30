@@ -18,7 +18,7 @@ Trage die Home-Assistant-URL und einen Gerätenamen ein und wähle die Anmeldung
 
 ### Zweite Adresse
 
-Für einen Laptop, der auch unterwegs läuft, trägst du unter „Zweite Adresse“ eine weitere Adresse desselben Home Assistant ein, zum Beispiel die externe. Die App prüft alle 20 Sekunden beide: Sie nutzt die erste Adresse, sobald diese antwortet, und sonst die zweite. Die Seite zeigt, welche gerade benutzt wird.
+Für einen Laptop, der auch unterwegs läuft, trägst du unten auf der Seite Verbindung unter „Zweite Adresse“ (zum Aufklappen anklicken) eine weitere Adresse desselben Home Assistant ein, zum Beispiel die externe. Die App prüft alle 20 Sekunden beide: Sie nutzt die erste Adresse, sobald diese antwortet, und sonst die zweite. Die Seite zeigt, welche gerade benutzt wird.
 
 - Das Token geht an die benutzte Adresse, trage also nur eigene ein. Vor dem Wechsel liest die App ohne Token eine öffentliche Datei (`manifest.json`) und prüft, ob dort Home Assistant antwortet.
 - Nutze wenn möglich für beide Adressen `https://`. Eine lokale `http://`-Adresse kann in einem fremden Netz zu einem anderen Gerät gehören, das sich als Home Assistant ausgeben und das Token bekommen könnte.

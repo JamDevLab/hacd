@@ -13,6 +13,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 ### Geändert
 
 - **Prüfe deine Automationen:** Der Sensor „Aktives Fenster“ sendet jetzt nur noch das Programm, zum Beispiel `firefox.exe`, und nicht mehr den Fenstertitel. Der Titel hat den eigenen Sensor „Titel des aktiven Fensters“, der nach dem Update aus ist. Nutzt eine Automation den Titel, schalte diesen Sensor ein oder lege eine Titel-Regel an. Bereits gesendete Titel bleiben im Verlauf von Home Assistant.
+- Verbindung: Die zweite Adresse steht unten auf der Seite und ist eingeklappt. Ist eine eingetragen, zeigt die Titelzeile die gerade benutzte Adresse.
 
 ### Behoben
 

@@ -13,6 +13,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Changed
 
 - **Check your automations:** the sensor "Active window" now sends only the program, for example `firefox.exe`, and no longer the window title. The title has its own sensor "Active window title", which is off after the update. If an automation uses the title, switch that sensor on or add a title rule. Titles that were already sent stay in the history of Home Assistant.
+- Connection: the second address is at the bottom of the page and collapsed. If you use one, its title line shows the address in use.
 
 ### Fixed
 
