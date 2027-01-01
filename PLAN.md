@@ -99,6 +99,16 @@ The background service (see Open) is large and gets its own design first.
   - Camera window opened from HA by a command (camera entity and duration, floating in a corner). The camera entity is checked against the cameras on the panel or an own allowlist.
   - Sensor for the screen brightness, off by default, polled rarely (DDC/CI is slow), main screen only.
   - Looks for the panels: a few presets on top of the design tokens. No blur, no animated borders.
+- Also 0.6.0, agreed on 2027-01-01. The privacy items come first; the PC evaluates, HA gets only the result:
+  - Sensor "activity": user rules from program, window title, full screen and microphone give one word such as "work" or "meeting". Title rules are then checked every few seconds instead of once per sensor round.
+  - Private mode in the tray: window, media, camera and microphone sensors, title rules and the activity sensor are unavailable for an hour or until switched off.
+  - Now playing without details: an option to send only playing, paused or idle (no title, artist, album or app). Existing installs keep the details.
+  - Quick panel, light and web: the mouse back button leaves a card's detail view like Escape, but never closes the panel; the forward button opens the last card again.
+  - Ask before disarming the alarm panel.
+  - Translate the texts from Rust (countdown, notices, errors).
+  - An invalid value in the settings file resets only itself. Today all settings go back to the defaults.
+  - Limit the map tile cache of the person card.
+  - Docs: an example that keeps private sensors out of the recorder of HA.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Remove the web view quick panel once the light one has proved itself as the default (it cannot be moved yet, and needs OpenGL 2).
 - macOS.
