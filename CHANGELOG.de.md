@@ -39,7 +39,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Die Browser-Anmeldung hängt nicht mehr, wenn ein anderes Programm eine Verbindung zu ihrem lokalen Port offen hält.
 - Integration: Der Lautstärkeregler zeigt die echte Lautstärke, wenn der Sensor „Lautstärke“ eingeschaltet ist.
 - Integration: Die PC-Liste zeigt, welcher Benutzer ein Gerät registriert hat.
-- Linux: `zbus` und `zvariant` sind wegen RUSTSEC-2026-0724, RUSTSEC-2026-0740 und RUSTSEC-2026-0741 aktualisiert.
+- Linux: `zbus` und `zvariant` sind wegen RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741 und RUSTSEC-2026-0752 aktualisiert.
 
 ## [0.5.0] - 2026-12-25
 

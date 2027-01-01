@@ -39,7 +39,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - The browser login no longer hangs when another program keeps a connection to its local port open.
 - Integration: the volume slider shows the real volume when the sensor "Volume level" is on.
 - Integration: the list of PCs shows which user registered each one.
-- Linux: `zbus` and `zvariant` are updated because of RUSTSEC-2026-0724, RUSTSEC-2026-0740 and RUSTSEC-2026-0741.
+- Linux: `zbus` and `zvariant` are updated because of RUSTSEC-2026-0724, RUSTSEC-2026-0740, RUSTSEC-2026-0741 and RUSTSEC-2026-0752.
 
 ## [0.5.0] - 2026-12-25
 
