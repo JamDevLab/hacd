@@ -1,6 +1,6 @@
 # Plan: HA Companion Desktop
 
-Status: 0.5.0 is released (2026-12-25): the light quick panel is the default for new installs. The maintainer tested the last build on 2026-12-25 without open errors, except script sensors on Windows (covered by tests in CI). Last updated 2026-12-25.
+Status: 0.5.1 is released (2027-01-01): fixes from the code audit, window title rules, the .deb finds the light panel. Next is 0.6.0, see Open. Last updated 2027-01-01.
 
 ## Goal
 
@@ -85,6 +85,13 @@ The background service (see Open) is large and gets its own design first.
 - **Settings window:** two columns, larger, remembers its size.
 - Not yet confirmed on real hardware: printer card, second address, monitor sensor after the fix, brightness (DDC/CI and laptop), window and Bluetooth sensors, window size.
 
+## Done (0.5.1)
+
+- 24 fixes from a code audit, see the changelog.
+- **Window title rules** (`title_<text>`, Windows). `active_window` sends only the program, the title is its own sensor and off by default.
+- Second address at the bottom of the connection page, collapsed.
+- Not yet confirmed: foreign Wi-Fi, the updater for the .deb.
+
 ## Known gaps
 
 - Windows-only code (idle time, battery, camera and microphone detection, volume, dashboard pause) is covered by unit tests and cross-compilation, but has had little testing on real Windows machines.
@@ -98,7 +105,6 @@ The background service (see Open) is large and gets its own design first.
 - Next (0.6.0), agreed on 2026-12-24:
   - Camera window opened from HA by a command (camera entity and duration, floating in a corner). The camera entity is checked against the cameras on the panel or an own allowlist.
   - Sensor for the screen brightness, off by default, polled rarely (DDC/CI is slow), main screen only.
-  - Looks for the panels: a few presets on top of the design tokens. No blur, no animated borders.
 - Also 0.6.0, agreed on 2027-01-01. The privacy items come first; the PC evaluates, HA gets only the result:
   - Sensor "activity": user rules from program, window title, full screen and microphone give one word such as "work" or "meeting". Title rules are then checked every few seconds instead of once per sensor round.
   - Private mode in the tray: window, media, camera and microphone sensors, title rules and the activity sensor are unavailable for an hour or until switched off.
@@ -111,10 +117,11 @@ The background service (see Open) is large and gets its own design first.
   - Docs: an example that keeps private sensors out of the recorder of HA.
 - Native dashboard view (favorite tiles from the WebSocket API) instead of a webview.
 - Remove the web view quick panel once the light one has proved itself as the default (it cannot be moved yet, and needs OpenGL 2).
+- Later, no version set: looks for the panels, a few presets on top of the design tokens. No blur, no animated borders.
 - macOS.
 - winget: `tools/winget-manifest.mjs` writes the manifest after a release, see `docs/DEVELOPMENT.md`. Not submitted yet.
 - Later: Linux arm64 build in CI (Windows ARM dropped: not testable), SMART values (needs admin rights or `smartctl`).
-- Service for the time when nobody is logged in (`hacd-service`, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
+- Optional add-on, needs its own design before any code: service for the time when nobody is logged in (`hacd-service`, installed only on request, Windows service as SYSTEM, systemd linger on Linux): system sensors and fixed power commands only, same device and `unique_id`s, secrets in a machine-wide store, no own programs and no editable allowlist (privilege escalation). Large; needs UAC in the installer.
 - Later (checked only from memory, not verified): Bluetooth connect/disconnect. Linux is easy (`bluetoothctl connect <MAC>`), but Windows has no public API to connect an already paired headset, so it would be Linux-only.
 - Dropped: parental controls / screen time, clipboard sync.
 - Browser login, mDNS search, the history graph and `netsh` Wi-Fi are untested against real systems (Windows, real HA).

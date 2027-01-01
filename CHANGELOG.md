@@ -6,6 +6,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-01
+
 ### Added
 
 - Sensors: rules for the title of the active window (Windows). You enter a text such as "Zoom" and Home Assistant gets on or off. The title is checked on the PC and is not sent.
@@ -22,7 +24,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - If the settings file could not be written, a PC command or the option for external images could stay switched on although the settings showed it as off.
 - Notification images from other servers: more spellings of local addresses are blocked, for example `[::ffff:192.168.1.1]`.
 - Linux (.deb): the light quick panel was installed but not found, so the web view panel opened instead.
-- Linux (.deb): "Install and restart" failed because the app was offered the AppImage. This works for updates from the next release on.
+- Linux (.deb): "Install and restart" failed because the app was offered the AppImage. This works from the update to 0.5.1 on.
 - Linux: `<` and `&` in notifications are shown as text on desktops that support markup.
 - The Wi-Fi sensors kept the last network and signal after the Wi-Fi was disconnected. They now become unavailable.
 - Script sensors: after a change the program runs at once. Before, the old value could stay until the old interval had passed.
@@ -310,7 +312,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - WebSocket messages are limited to 2 MiB.
 - `nvidia-smi` is stopped after 5 seconds.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/JamDevLab/hacd/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/JamDevLab/hacd/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JamDevLab/hacd/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0

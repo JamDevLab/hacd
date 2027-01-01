@@ -6,6 +6,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-01
+
 ### Hinzugefügt
 
 - Sensoren: Regeln für den Titel des aktiven Fensters (Windows). Du gibst einen Text wie „Zoom“ ein, und Home Assistant bekommt an oder aus. Der Titel wird auf dem PC geprüft und nicht gesendet.
@@ -22,7 +24,7 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - Ließ sich die Einstellungsdatei nicht schreiben, konnte ein PC-Befehl oder die Option für externe Bilder eingeschaltet bleiben, obwohl die Einstellungen „aus“ zeigten.
 - Bilder von anderen Servern in Benachrichtigungen: Weitere Schreibweisen lokaler Adressen sind gesperrt, zum Beispiel `[::ffff:192.168.1.1]`.
 - Linux (.deb): Der leichte Schnellzugriff war installiert, wurde aber nicht gefunden. Stattdessen öffnete sich der Web-Schnellzugriff.
-- Linux (.deb): „Installieren und neu starten“ schlug fehl, weil der App das AppImage angeboten wurde. Das klappt für Updates ab der nächsten Version.
+- Linux (.deb): „Installieren und neu starten“ schlug fehl, weil der App das AppImage angeboten wurde. Das klappt ab dem Update auf 0.5.1.
 - Linux: `<` und `&` in Benachrichtigungen erscheinen auch auf Desktops mit Markup-Unterstützung als Text.
 - Die WLAN-Sensoren behielten nach dem Trennen das letzte Netz und Signal. Jetzt werden sie „nicht verfügbar“.
 - Skript-Sensoren: Nach einer Änderung läuft das Programm sofort. Vorher konnte der alte Wert stehen bleiben, bis das alte Intervall abgelaufen war.
@@ -310,7 +312,8 @@ Alle wichtigen Änderungen stehen hier. Das Format folgt [Keep a Changelog](http
 - WebSocket-Nachrichten sind auf 2 MiB begrenzt.
 - `nvidia-smi` wird nach 5 Sekunden beendet.
 
-[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/JamDevLab/hacd/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/JamDevLab/hacd/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/JamDevLab/hacd/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/JamDevLab/hacd/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/JamDevLab/hacd/compare/v0.3.4...v0.4.0
